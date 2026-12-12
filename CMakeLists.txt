@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(hx-desk-lyrics VERSION 0.4.0 LANGUAGES C CXX)
+project(hx-desk-lyrics VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -87,6 +87,8 @@ add_executable(hx-desk-lyrics
     src/app/tray.h
     src/ui/perf_monitor.cpp
     src/ui/perf_monitor.h
+    src/ui/cache_info.cpp
+    src/ui/cache_info.h
 )
 
 # 主窗口 (QML), 资源前缀 qrc:/qt/qml/HxMusic/
@@ -110,6 +112,8 @@ qt_add_qml_module(hx-desk-lyrics
         src/ui/PerfPage.qml
         src/ui/Sparkline.qml
         src/ui/FolderPicker.qml
+        src/ui/SortMenu.qml
+        src/ui/MarqueeText.qml
 )
 # 图标由 tools/make-icons.py 从博客 logo 生成
 qt_add_resources(hx-desk-lyrics "icons"

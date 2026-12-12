@@ -31,6 +31,7 @@ OverlayConfig loadConfig() {
     cfg.overlayLayer = root.value(QStringLiteral("layer")).toString() == QLatin1String("overlay");
     cfg.locked = root.value(QStringLiteral("locked")).toBool(true);
     cfg.keepAspect = root.value(QStringLiteral("keepAspect")).toBool(false);
+    cfg.quality = std::clamp(root.value(QStringLiteral("quality")).toInt(cfg.quality), 0, 2);
     cfg.port = quint16(root.value(QStringLiteral("port")).toInt(cfg.port));
     cfg.shown = root.value(QStringLiteral("shown")).toBool(true);
     cfg.maxFps = std::clamp(root.value(QStringLiteral("maxFps")).toInt(cfg.maxFps), 1, 120);
@@ -58,6 +59,7 @@ bool saveConfig(const OverlayConfig &cfg) {
         {QStringLiteral("layer"), cfg.overlayLayer ? QStringLiteral("overlay") : QStringLiteral("top")},
         {QStringLiteral("locked"), cfg.locked},
         {QStringLiteral("keepAspect"), cfg.keepAspect},
+        {QStringLiteral("quality"), cfg.quality},
         {QStringLiteral("port"), cfg.port},
         {QStringLiteral("maxFps"), cfg.maxFps},
         {QStringLiteral("shown"), cfg.shown},
@@ -84,6 +86,11 @@ bool saveConfig(const OverlayConfig &cfg) {
         return false;
     f.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
     return f.commit();
+}
+
+double canvasScaleCap(int quality) {
+    // 画布越大 libass 越慢 (像素数成正比): ×1.5 约是 ×1 的 2 倍耗时, ×3 约 6 倍
+    return quality <= 0 ? 1.0 : quality == 1 ? 1.5 : 3.0;
 }
 
 } // namespace hxdl

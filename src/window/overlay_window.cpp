@@ -374,6 +374,20 @@ void OverlayWindow::paintBar(QPainter &p) {
     p.drawText(tr, Qt::AlignVCenter | Qt::AlignLeft, p.fontMetrics().elidedText(text, Qt::ElideRight, tr.width()));
 }
 
+// 加载中/失败提示: 粉色字加暗描边, 在任何壁纸上都看得清
+void OverlayWindow::paintStatus(QPainter &p, const QRect &area) const {
+    QFont f = p.font();
+    f.setPixelSize(std::clamp(area.height() / 4, 14, 28));
+    f.setBold(true);
+    p.setFont(f);
+    const QString text = p.fontMetrics().elidedText(hub_->statusText(), Qt::ElideRight, area.width() - 24);
+    p.setPen(QColor(0, 0, 0, 160));
+    for (const QPoint d : {QPoint(1, 1), QPoint(-1, 1), QPoint(1, -1), QPoint(-1, -1)})
+        p.drawText(area.translated(d), Qt::AlignCenter, text);
+    p.setPen(QColor(0xff, 0x88, 0xff));
+    p.drawText(area, Qt::AlignCenter, text);
+}
+
 void OverlayWindow::paintEvent(QPaintEvent *event) {
     ++paints_;
     QPainter p(this);
@@ -398,6 +412,8 @@ void OverlayWindow::paintEvent(QPaintEvent *event) {
     }
     if (!hub_->frame().isNull())
         p.drawImage(QPointF(0, OverlayHub::kBarHeight), hub_->frame());
+    else if (!hub_->statusText().isEmpty())
+        paintStatus(p, QRect(0, OverlayHub::kBarHeight, b.width(), b.height() - OverlayHub::kBarHeight));
     paintBar(p);
     if (paints_ <= 2 || paints_ % 2000 == 0)
         qInfo("[window] paint #%d on %s dpr=%.3f", paints_, qPrintable(output_->name()), devicePixelRatio());

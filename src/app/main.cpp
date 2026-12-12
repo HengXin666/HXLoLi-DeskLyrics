@@ -3,6 +3,7 @@
 #include "app/cli.h"
 
 #include <QApplication>
+#include <QCoreApplication>
 #include <QIcon>
 #include <QQuickStyle>
 #include <cstdio>
@@ -12,6 +13,21 @@ int main(int argc, char *argv[]) {
     if (!qEnvironmentVariableIsSet("QT_FORCE_STDERR_LOGGING"))
         qputenv("QT_FORCE_STDERR_LOGGING", "1");
     qSetMessagePattern(QStringLiteral("%{time hh:mm:ss.zzz} %{message}"));
+    // 遥控命令 (--toggle/--next/--prev/--play/--seek) 只连本地套接字, 不需要图形会话: 从快捷键脚本, tty 或 ssh 里也能用
+    for (int i = 1; i < argc; ++i) {
+        const QByteArray a(argv[i]);
+        if (a == "--toggle" || a == "--next" || a == "--prev" || a.startsWith("--play") || a.startsWith("--seek")) {
+            QCoreApplication core(argc, argv);
+            QCoreApplication::setApplicationName(QStringLiteral("hx-desk-lyrics"));
+            const auto cli = hxdl::parseCli(QCoreApplication::arguments());
+            if (!cli)
+                return 2;
+            if (hxdl::App::handOffToRunning(cli->command))
+                return 0;
+            std::fprintf(stderr, "hx-desk-lyrics: no running instance\n");
+            return 1;
+        }
+    }
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("hx-desk-lyrics"));
     QApplication::setApplicationDisplayName(QStringLiteral("HXLoLi Music"));

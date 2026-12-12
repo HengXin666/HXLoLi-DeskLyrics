@@ -16,7 +16,6 @@ namespace {
 constexpr int kFrameW = 1920;
 constexpr int kFrameH = 1080;
 // 画布最多放大到 3 倍 (5760x3240); 再大 libass 每帧的像素量太多
-constexpr double kMaxCanvasScale = 3.0;
 
 double msSince(std::chrono::steady_clock::time_point t0) {
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
@@ -91,6 +90,11 @@ void RenderWorker::loadTrack(const TrackAssets &a, quint64 token) {
     emit trackLoaded(token, EventIndex::build(std::move(spans)), msSince(t0));
 }
 
+void RenderWorker::setMaxCanvasScale(double k) {
+    maxScale_ = std::max(1.0, k);
+    scaledFor_ = {}; // 下一帧重算倍数
+}
+
 void RenderWorker::render(const FrameRequest &req) {
     const auto t0 = std::chrono::steady_clock::now();
     if (!renderer_ || req.devicePx.isEmpty()) {
@@ -100,7 +104,7 @@ void RenderWorker::render(const FrameRequest &req) {
     // 浮窗变了才重算画布倍数: 取整首歌最需要放大的那一块, 向上取到 0.25 档, 让每块都是从更大的图缩小画出
     if (req.devicePx != scaledFor_) {
         scaledFor_ = req.devicePx;
-        const double k = std::clamp(std::ceil(crop_.maxScaleFor(req.devicePx) * 4 - 1e-6) / 4, 1.0, kMaxCanvasScale);
+        const double k = std::clamp(std::ceil(crop_.maxScaleFor(req.devicePx) * 4 - 1e-6) / 4, 1.0, maxScale_);
         if (k != canvasScale_) {
             canvasScale_ = k;
             const QSize c(int(std::lround(kFrameW * k)), int(std::lround(kFrameH * k)));

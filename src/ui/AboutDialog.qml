@@ -58,17 +58,27 @@ Popup {
                 height: 46
                 radius: Theme.radiusMd
                 color: linkArea.containsMouse ? Theme.surface1 : "transparent"
-                RowLayout {
-                    anchors.fill: parent
+                // 文字靠左, 外链图标钉在右边并垂直居中: 每行图标在同一列
+                Column {
+                    anchors.left: parent.left
+                    anchors.right: arrow.left
                     anchors.leftMargin: 12
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+                    Text { text: link.modelData.t; color: linkArea.containsMouse ? Theme.accent : Theme.text; font.pixelSize: 14 }
+                    Text { text: link.modelData.d; color: Theme.textFaint; font.pixelSize: 11 }
+                }
+                IconButton {
+                    id: arrow
+                    anchors.right: parent.right
                     anchors.rightMargin: 12
-                    ColumnLayout {
-                        spacing: 1
-                        Layout.fillWidth: true
-                        Text { text: link.modelData.t; color: linkArea.containsMouse ? Theme.accent : Theme.text; font.pixelSize: 14 }
-                        Text { text: link.modelData.d; color: Theme.textFaint; font.pixelSize: 11 }
-                    }
-                    Text { text: "↗"; color: Theme.textFaint; font.pixelSize: 14 }
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 20
+                    iconSize: 16
+                    enabled: false
+                    opacity: linkArea.containsMouse ? 1 : 0.5
+                    path: Theme.icon.external
                 }
                 MouseArea {
                     id: linkArea

@@ -256,22 +256,17 @@ ApplicationWindow {
                                     anchors.centerIn: parent
                                     spacing: 6
                                     IconButton { size: 18; iconSize: 16; path: Theme.icon.sort; enabled: false }
-                                    Text { text: ["默认", "歌名", "歌手", "最近添加", "时长"][tracks.sortBy]; color: Theme.textDim; font.pixelSize: 12 }
+                                    Text { text: ["默认顺序", "歌名", "歌手", "最近添加", "时长"][tracks.sortBy]; color: Theme.textDim; font.pixelSize: 12 }
+                                    Text { text: "▾"; color: Theme.textFaint; font.pixelSize: 11 }
                                 }
-                                MouseArea { id: sortArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sortMenu.popup() }
-                                Menu {
+                                MouseArea { id: sortArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sortMenu.opened ? sortMenu.close() : sortMenu.open() }
+                                SortMenu {
                                     id: sortMenu
-                                    Repeater {
-                                        model: ["默认顺序", "按歌名", "按歌手", "最近添加", "按时长"]
-                                        MenuItem {
-                                            required property string modelData
-                                            required property int index
-                                            text: modelData
-                                            checkable: true
-                                            checked: tracks.sortBy === index
-                                            onTriggered: tracks.sortBy = index
-                                        }
-                                    }
+                                    y: parent.height + 6
+                                    x: parent.width - width
+                                    options: ["默认顺序", "歌名", "歌手", "最近添加", "时长"]
+                                    current: tracks.sortBy
+                                    onPicked: i => tracks.sortBy = i
                                 }
                             }
                         }
@@ -341,7 +336,7 @@ ApplicationWindow {
                 // ---- 播放条 ----
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 88
+                    Layout.preferredHeight: 92
                     color: Theme.surface0
                     radius: win.r
                     // 只留右下角圆角

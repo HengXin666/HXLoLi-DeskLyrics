@@ -33,6 +33,7 @@ LyricsSession::LyricsSession(OverlayHub *window, SessionOptions opt, QObject *pa
     qRegisterMetaType<TrackAssets>();
     qRegisterMetaType<EventIndex>();
     qRegisterMetaType<FrameRequest>();
+    worker_->setMaxCanvasScale(opt_.maxCanvasScale);
     worker_->moveToThread(&renderThread_);
     connect(&renderThread_, &QThread::finished, worker_, &QObject::deleteLater);
     renderThread_.setObjectName(QStringLiteral("hxdl-render"));
@@ -135,6 +136,9 @@ void LyricsSession::reportPhase() {
         },
         track_);
     qInfo("[session] phase -> %s %s", phaseName(p), qPrintable(detail));
+    window_->setStatusText(p == Phase::Loading ? QStringLiteral("歌词加载中…")
+                           : p == Phase::Error ? QStringLiteral("歌词加载失败")
+                                               : QString());
     bridge_.sendStatus(proto::status(QString::fromLatin1(phaseName(p)), trackId, detail));
     emit phaseChanged(p);
 }
@@ -144,6 +148,8 @@ void LyricsSession::setTrackState(TrackState s) {
     forceNext_ = true;
     if (!std::holds_alternative<Ready>(track_)) {
         timer_.stop();
+        // 换歌时立刻清空: 作废还在渲染线程里的上一首的帧, 否则它回来后会卡在屏上
+        ++seq_;
         window_->setFrame(QImage());
         showing_ = false;
     }
@@ -229,6 +235,12 @@ void LyricsSession::onState(const proto::State &s) {
         forceNext_ = true;
     }
     reportPhase();
+    schedule(0);
+}
+
+void LyricsSession::setMaxCanvasScale(double k) {
+    QMetaObject::invokeMethod(worker_, "setMaxCanvasScale", Qt::QueuedConnection, Q_ARG(double, k));
+    forceNext_ = true;
     schedule(0);
 }
 

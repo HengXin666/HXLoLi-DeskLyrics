@@ -172,6 +172,11 @@ void Controller::setOverlayLayer(bool on) {
     emit stateChanged();
 }
 
+void Controller::setQuality(int q) {
+    cfg_.quality = std::clamp(q, 0, 2);
+    saveConfig(cfg_);
+}
+
 void Controller::moveTo(const QString &connector) {
     QScreen *to = screenByConnector(connector);
     QScreen *from = hub_.home();

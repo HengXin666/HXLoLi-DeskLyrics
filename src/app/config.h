@@ -23,6 +23,7 @@ struct OverlayConfig {
     bool overlayLayer = false; // 默认 Top 层
     bool locked = true;        // 锁定即点击穿透
     bool keepAspect = false;   // 拖边缩放时保持歌词区宽高比
+    int quality = 1;           // 歌词清晰度: 0 省电 (画布 ×1, 与博客同大), 1 均衡 (≤×1.5), 2 清晰 (≤×3)
     quint16 port = 47821;      // 博客连接的 ws://127.0.0.1:<port>
     int maxFps = 24;           // 动画帧上限, 与博客 Worker 的 targetFps 相同
     bool shown = true;         // 桌面歌词显示与否 (托盘与浮层上的隐藏键)
@@ -30,6 +31,8 @@ struct OverlayConfig {
 
 QString configPath();
 OverlayConfig loadConfig();
+// 清晰度档位对应的画布倍数上限
+double canvasScaleCap(int quality);
 // 先写临时文件再 rename
 bool saveConfig(const OverlayConfig &cfg);
 

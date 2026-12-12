@@ -191,6 +191,15 @@ void OverlayHub::setFrame(const QImage &frame, const QRectF &drawnPx) {
         w->refresh(lyrics); // 只重画歌词区, 整屏 surface 其余部分不动
 }
 
+void OverlayHub::setStatusText(const QString &text) {
+    if (text == statusText_)
+        return;
+    statusText_ = text;
+    const QRect lyrics = box_.adjusted(0, kBarHeight, 0, 0);
+    for (OverlayWindow *w : std::as_const(windows_))
+        w->refresh(lyrics);
+}
+
 QSize OverlayHub::lyricsSize() const {
     return QSize(box_.width(), std::max(1, box_.height() - kBarHeight));
 }

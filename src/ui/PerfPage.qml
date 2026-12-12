@@ -111,6 +111,49 @@ Flickable {
             }
         }
 
+        Card {
+            title: "本地缓存  ·  " + cache.human(cache.total) + (cache.busy ? "  ·  统计中…" : "")
+            Repeater {
+                model: cache.entries
+                delegate: RowLayout {
+                    id: ce
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 12
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text { text: ce.modelData.name; color: Theme.text; font.pixelSize: 13 }
+                        Text { text: ce.modelData.hint; color: Theme.textFaint; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
+                    }
+                    Text {
+                        text: cache.human(ce.modelData.bytes) + "  ·  " + ce.modelData.files + " 个文件"
+                        color: Theme.textDim
+                        font.pixelSize: 12
+                        font.features: { "tnum": 1 }
+                    }
+                    IconButton {
+                        size: 30
+                        iconSize: 18
+                        path: Theme.icon.trash
+                        tip: "清理" + ce.modelData.name
+                        enabled: !cache.busy && ce.modelData.bytes > 0
+                        onClicked: cache.clear(ce.modelData.key)
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Text { text: cache.root; color: Theme.textFaint; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideMiddle }
+                IconButton { size: 28; iconSize: 16; path: Theme.icon.refresh; tip: "重新统计"; enabled: !cache.busy; onClicked: cache.refresh() }
+            }
+        }
+        // 打开本页时统计一次缓存, 不常驻
+        Connections {
+            target: perf
+            function onActiveChanged() { if (perf.active) cache.refresh() }
+        }
+
         Text { text: "设置"; color: Theme.text; font.pixelSize: 18; font.bold: true; Layout.topMargin: 10 }
         Card {
             title: "播放"
@@ -138,6 +181,34 @@ Flickable {
             title: "桌面歌词"
             Toggle { text: "显示桌面歌词"; checked: app.overlayShown; onToggled: on => app.overlayShown = on }
             Toggle { text: "锁定 (点击穿透)"; hint: "锁定后只有浮窗上的锁按钮能点"; checked: app.locked; onToggled: on => app.locked = on }
+            RowLayout {
+                Layout.fillWidth: true
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+                    Text { text: "歌词清晰度"; color: Theme.text; font.pixelSize: 13 }
+                    Text {
+                        text: ["画布与博客同大, CPU 最低; 浮窗很大时略糊", "浮窗变大时画布最多放大 1.5 倍", "最多放大 3 倍, 最锐利, CPU 约为省电的数倍"][app.renderQuality]
+                        color: Theme.textFaint; font.pixelSize: 11
+                    }
+                }
+                Row {
+                    spacing: 4
+                    Repeater {
+                        model: ["省电", "均衡", "清晰"]
+                        delegate: Rectangle {
+                            id: q
+                            required property string modelData
+                            required property int index
+                            width: 52; height: 28; radius: 14
+                            color: app.renderQuality === index ? Theme.accentSoft : qa.containsMouse ? Theme.surface2 : Theme.surface1
+                            border.color: app.renderQuality === index ? Theme.accent : Theme.border
+                            Text { anchors.centerIn: parent; text: q.modelData; color: app.renderQuality === q.index ? Theme.accent : Theme.textDim; font.pixelSize: 12 }
+                            MouseArea { id: qa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.renderQuality = q.index }
+                        }
+                    }
+                }
+            }
             Toggle { text: "盖住全屏窗口"; hint: "放到 Overlay 层, 全屏视频与游戏上也能看到"; checked: app.overlayLayer; onToggled: on => app.overlayLayer = on }
         }
         Card {

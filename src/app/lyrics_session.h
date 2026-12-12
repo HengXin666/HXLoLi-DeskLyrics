@@ -22,6 +22,7 @@ struct SessionOptions {
     int maxFps = 30;
     QString cacheRoot;
     QStringList localMusicRoots;
+    double maxCanvasScale = 1.5;
 };
 
 // 资源区: 没有曲目 / 正在加载 / 可渲染 / 出错; 播放与否来自 PlaybackClock, 隐藏与否来自窗口
@@ -65,6 +66,7 @@ public:
     Phase phase() const;
     // 窗口重建或换屏后调用: 按新尺寸重画
     void windowChanged();
+    void setMaxCanvasScale(double k);
     // 本机播放器的曲目与进度, 与页面消息同一形状
     void feed(const proto::Message &msg, Source from);
     const RenderCounters &counters() const { return counters_; }

@@ -21,6 +21,7 @@ public:
 
     void setLocked(bool locked);
     void setOverlayLayer(bool on);
+    void setQuality(int q);
     // 换到另一块屏, 保留在屏内的相对位置, 写盘
     void moveTo(const QString &connector);
     void setShown(bool shown);

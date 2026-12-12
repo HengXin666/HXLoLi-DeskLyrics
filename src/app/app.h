@@ -24,6 +24,7 @@ class Tray;
 class TrackModel;
 class TrackFilter;
 class PerfMonitor;
+class CacheInfo;
 enum class Control;
 
 struct AppOptions {
@@ -43,6 +44,7 @@ class App : public QObject {
     Q_PROPERTY(bool autostart READ autostart WRITE setAutostart NOTIFY autostartChanged)
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(bool overlayLayer READ overlayLayer WRITE setOverlayLayer NOTIFY overlayChanged)
+    Q_PROPERTY(int renderQuality READ renderQuality WRITE setRenderQuality NOTIFY overlayChanged)
 public:
     explicit App(AppOptions opt, QObject *parent = nullptr);
     ~App() override;
@@ -65,6 +67,8 @@ public:
     bool locked() const;
     bool overlayLayer() const;
     void setOverlayLayer(bool on);
+    int renderQuality() const;
+    void setRenderQuality(int q);
     void setLocked(bool on);
     QString overlayScreen() const;
     QStringList musicDirs() const;
@@ -99,6 +103,7 @@ private:
     std::unique_ptr<TrackModel> model_;
     std::unique_ptr<TrackFilter> filter_;
     std::unique_ptr<PerfMonitor> perf_;
+    std::unique_ptr<CacheInfo> cache_;
     std::unique_ptr<Tray> tray_;
     std::unique_ptr<QQmlApplicationEngine> engine_;
     std::unique_ptr<QMenu> songMenu_;

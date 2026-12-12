@@ -1,10 +1,10 @@
-// 底部播放条: 当前曲目 | 播放控制与进度 | 歌词版本, 桌面歌词, 锁, 音量
+// 底部播放条: 顶边一整条进度 (横跨窗口, 好拖); 下面是 当前曲目 | 播放控制 | 歌词版本, 桌面歌词, 锁, 音量
 import QtQuick
 import QtQuick.Layouts
 
 Item {
     id: pb
-    implicitHeight: 88
+    implicitHeight: 92
 
     function fmt(ms) {
         if (ms <= 0 || isNaN(ms)) return "0:00";
@@ -12,8 +12,23 @@ Item {
         return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
     }
 
+    ThinSlider {
+        id: seek
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.topMargin: -9   // 线压在播放条顶边, 上下各 9px 都能抓到
+        implicitHeight: 22
+        from: 0
+        to: Math.max(1, player.duration)
+        buffer: player.buffering
+        onPressedChanged: if (!pressed) player.seek(value)
+        Binding on value { when: !seek.pressed; value: player.position }
+    }
+
     RowLayout {
         anchors.fill: parent
+        anchors.topMargin: 10
         anchors.leftMargin: 18
         anchors.rightMargin: 18
         spacing: 18
@@ -21,32 +36,31 @@ Item {
         RowLayout {
             Layout.preferredWidth: 280
             spacing: 12
-            Cover {
-                source: player.cover
-                size: 56
-                // 播放时封面轻微呼吸
-                SequentialAnimation on scale {
-                    running: player.playing
-                    loops: Animation.Infinite
-                    NumberAnimation { to: 1.04; duration: 1600; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 1.0; duration: 1600; easing.type: Easing.InOutSine }
-                }
-            }
+            // 不做常驻呼吸动画: 循环动画会让 QML 每个 vsync 重画整个窗口
+            Cover { source: player.cover; size: 56 }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                Text {
+                MarqueeText {
+                    id: title
                     Layout.fillWidth: true
                     text: player.title
                     color: Theme.text
                     font.pixelSize: 15
                     font.bold: true
-                    elide: Text.ElideRight
+                    // 悬停时滚; 换歌后先滚 10 秒让人看全
+                    running: titleHover.hovered || fresh.running
+                    HoverHandler { id: titleHover }
+                    Timer { id: fresh; interval: 10000 }
+                    onTextChanged: fresh.restart()
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: player.status !== "" ? player.status : player.artist
-                    color: player.status !== "" ? Theme.gold : Theme.textDim
+                    readonly property string note: player.status !== "" ? player.status
+                                                 : app.lyricsPhase === "loading" ? "歌词加载中…"
+                                                 : app.lyricsPhase === "error" ? "歌词加载失败" : ""
+                    text: note !== "" ? note : player.artist
+                    color: note !== "" ? Theme.gold : Theme.textDim
                     font.pixelSize: 12
                     elide: Text.ElideRight
                 }
@@ -55,7 +69,7 @@ Item {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: 4
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 10
@@ -82,20 +96,12 @@ Item {
                     onClicked: player.cycleLyric()
                 }
             }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-                Text { text: pb.fmt(seek.pressed ? seek.value : player.position); color: Theme.textFaint; font.pixelSize: 11 }
-                ThinSlider {
-                    id: seek
-                    Layout.fillWidth: true
-                    from: 0
-                    to: Math.max(1, player.duration)
-                    buffer: player.buffering
-                    onPressedChanged: if (!pressed) player.seek(value)
-                    Binding on value { when: !seek.pressed; value: player.position }
-                }
-                Text { text: pb.fmt(player.duration); color: Theme.textFaint; font.pixelSize: 11 }
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                text: pb.fmt(seek.pressed ? seek.value : player.position) + " / " + pb.fmt(player.duration)
+                color: Theme.textFaint
+                font.pixelSize: 11
+                font.features: { "tnum": 1 }
             }
         }
 

@@ -52,21 +52,25 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: 2
                 visible: row.isCurrent && player.playing && !hover.hovered
+                // 8 Hz 跳一下 (酷狗也是一格一格跳): 每秒只重画 8 次, 连续动画会让整个窗口每个 vsync 都重画
+                Timer {
+                    id: eq
+                    property int tick: 0
+                    interval: 125
+                    repeat: true
+                    running: row.isCurrent && player.playing && row.visible && row.Window.visibility !== Window.Minimized && row.Window.visibility !== Window.Hidden
+                    onTriggered: tick++
+                }
                 Repeater {
                     model: 3
                     Rectangle {
                         required property int index
                         width: 3
-                        height: 6
                         radius: 1.5
                         anchors.bottom: parent.bottom
                         color: Theme.accent
-                        SequentialAnimation on height {
-                            running: row.isCurrent && player.playing && row.visible
-                            loops: Animation.Infinite
-                            NumberAnimation { to: 14; duration: 300 + index * 90; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 5; duration: 300 + index * 90; easing.type: Easing.InOutSine }
-                        }
+                        // 三根条各走一段错开的波形
+                        height: 5 + 9 * Math.abs(Math.sin((eq.tick + index * 2.3) * 0.9 + index))
                     }
                 }
             }
@@ -90,12 +94,12 @@ Rectangle {
             Layout.fillWidth: true
             Layout.minimumWidth: 120
             spacing: 2
-            Text {
+            MarqueeText {
                 Layout.fillWidth: true
                 text: row.title
                 color: row.isCurrent ? Theme.accent : Theme.text
                 font.pixelSize: 14
-                elide: Text.ElideRight
+                running: hover.hovered
             }
             Text {
                 Layout.fillWidth: true

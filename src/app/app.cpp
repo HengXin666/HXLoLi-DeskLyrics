@@ -5,6 +5,7 @@
 #include "app/tray.h"
 #include "library/library.h"
 #include "player/player.h"
+#include "ui/cache_info.h"
 #include "ui/perf_monitor.h"
 #include "ui/track_model.h"
 
@@ -60,6 +61,7 @@ App::App(AppOptions opt, QObject *parent) : QObject(parent), opt_(std::move(opt)
     SessionOptions so;
     so.port = opt_.overlay.port;
     so.maxFps = opt_.overlay.maxFps;
+    so.maxCanvasScale = canvasScaleCap(opt_.overlay.quality);
     so.cacheRoot = cache;
     so.localMusicRoots = repos;
     session_ = std::make_unique<LyricsSession>(ctl_->hub(), so);
@@ -88,6 +90,7 @@ App::App(AppOptions opt, QObject *parent) : QObject(parent), opt_(std::move(opt)
     model_ = std::make_unique<TrackModel>(lib_.get(), player_.get());
     filter_ = std::make_unique<TrackFilter>(model_.get(), lib_.get(), player_.get());
     perf_ = std::make_unique<PerfMonitor>(session_.get());
+    cache_ = std::make_unique<CacheInfo>(cache);
 }
 
 App::~App() {
@@ -159,6 +162,7 @@ void App::showMain() {
         ctx->setContextProperty(QStringLiteral("player"), player_.get());
         ctx->setContextProperty(QStringLiteral("tracks"), filter_.get());
         ctx->setContextProperty(QStringLiteral("perf"), perf_.get());
+        ctx->setContextProperty(QStringLiteral("cache"), cache_.get());
         engine_->loadFromModule("HxMusic", "Main");
         if (engine_->rootObjects().isEmpty()) {
             qWarning("[app] main window failed to load");
@@ -274,6 +278,16 @@ bool App::overlayLayer() const {
 
 void App::setOverlayLayer(bool on) {
     ctl_->setOverlayLayer(on);
+    emit overlayChanged();
+}
+
+int App::renderQuality() const {
+    return ctl_->config().quality;
+}
+
+void App::setRenderQuality(int q) {
+    ctl_->setQuality(q);
+    session_->setMaxCanvasScale(canvasScaleCap(ctl_->config().quality));
     emit overlayChanged();
 }
 
