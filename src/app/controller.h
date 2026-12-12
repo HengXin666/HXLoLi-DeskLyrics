@@ -16,6 +16,7 @@ public:
     void start();
     const OverlayConfig &config() const { return cfg_; }
     QString currentConnector() const { return current_; }
+    OverlayWindow *window() { return &window_; }
 
     void setLocked(bool locked);
     void setOverlayLayer(bool on);

@@ -15,6 +15,8 @@ struct CliOptions {
     std::optional<QSize> size;
     std::optional<bool> overlayLayer;
     std::optional<bool> locked;
+    std::optional<int> port;
+    std::optional<int> maxFps;
     bool noTray = false;
     bool exitAfterPin = false;
 };

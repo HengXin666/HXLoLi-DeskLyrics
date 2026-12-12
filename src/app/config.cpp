@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <algorithm>
 
 namespace hxdl {
 
@@ -29,6 +30,8 @@ OverlayConfig loadConfig() {
     cfg.version = root.value(QStringLiteral("version")).toInt(1);
     cfg.overlayLayer = root.value(QStringLiteral("layer")).toString() == QLatin1String("overlay");
     cfg.locked = root.value(QStringLiteral("locked")).toBool(true);
+    cfg.port = quint16(root.value(QStringLiteral("port")).toInt(cfg.port));
+    cfg.maxFps = std::clamp(root.value(QStringLiteral("maxFps")).toInt(cfg.maxFps), 1, 120);
     const QJsonObject pin = root.value(QStringLiteral("pinned")).toObject();
     if (!pin.isEmpty()) {
         PinnedPlacement p;
@@ -52,6 +55,8 @@ bool saveConfig(const OverlayConfig &cfg) {
         {QStringLiteral("version"), cfg.version},
         {QStringLiteral("layer"), cfg.overlayLayer ? QStringLiteral("overlay") : QStringLiteral("top")},
         {QStringLiteral("locked"), cfg.locked},
+        {QStringLiteral("port"), cfg.port},
+        {QStringLiteral("maxFps"), cfg.maxFps},
     };
     if (cfg.pinned) {
         const auto &p = *cfg.pinned;

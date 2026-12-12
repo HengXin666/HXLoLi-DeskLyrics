@@ -2,7 +2,6 @@
 
 #include <LayerShellQt/Window>
 #include <QPainter>
-#include <QPainterPath>
 #include <QScreen>
 #include <QSurfaceFormat>
 
@@ -92,6 +91,7 @@ void OverlayWindow::applyFlags() {
 
 void OverlayWindow::place(const WindowPlacement &p) {
     placement_ = p;
+    exposedDpr_ = 0;
     if (handle()) {
         hide();
         destroy();
@@ -140,16 +140,28 @@ void OverlayWindow::setOverlayLayer(bool on) {
     qInfo("[window] layer=%s", on ? "overlay" : "top");
 }
 
-void OverlayWindow::setLines(const QString &lyric, const QString &info) {
-    lyric_ = lyric;
+void OverlayWindow::setInfo(const QString &info) {
     info_ = info;
+    if (!clickThrough_)
+        update();
+}
+
+void OverlayWindow::setFrame(const QImage &frame) {
+    if (frame.isNull() && frame_.isNull())
+        return;
+    frame_ = frame;
     update();
 }
 
 void OverlayWindow::exposeEvent(QExposeEvent *event) {
     QRasterWindow::exposeEvent(event);
-    if (isExposed())
+    if (isExposed()) {
         logState("exposed");
+        if (devicePixelRatio() != exposedDpr_) {
+            exposedDpr_ = devicePixelRatio();
+            emit exposedChanged();
+        }
+    }
 }
 
 void OverlayWindow::logState(const char *why) const {
@@ -167,41 +179,16 @@ void OverlayWindow::paintEvent(QPaintEvent *) {
     p.setCompositionMode(QPainter::CompositionMode_Source);
     p.fillRect(QRect(QPoint(), size()), Qt::transparent);
     p.setCompositionMode(QPainter::CompositionMode_SourceOver);
-    p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
+    if (!frame_.isNull())
+        p.drawImage(QPointF(0, 0), frame_); // frame_ 带 dpr, 物理像素 1:1
 
-    const QRectF area(0, 0, width(), height());
     if (!clickThrough_) {
-        // 解锁时画出边界, 让用户看到可交互区域
+        // 解锁时画出边界与状态, 让用户看到可交互区域
+        const QRectF area(0, 0, width(), height());
+        p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
         p.setPen(QPen(QColor(255, 255, 255, 160), 1.5, Qt::DashLine));
         p.setBrush(QColor(0, 0, 0, 70));
         p.drawRoundedRect(area.adjusted(1, 1, -1, -1), 10, 10);
-    }
-
-    QFont font(QStringLiteral("Noto Sans CJK SC"));
-    font.setPixelSize(int(height() * 0.36));
-    font.setWeight(QFont::DemiBold);
-    font.setHintingPreference(QFont::PreferNoHinting);
-    QPainterPath path;
-    path.addText(0, 0, font, lyric_);
-    const QRectF br = path.boundingRect();
-    const qreal scale = br.width() > area.width() - 24 ? (area.width() - 24) / br.width() : 1.0;
-    QTransform t;
-    t.translate(area.center().x(), area.center().y() + height() * 0.08);
-    t.scale(scale, scale);
-    t.translate(-br.center().x(), -br.center().y());
-    const QPainterPath placed = t.map(path);
-
-    p.setPen(QPen(QColor(40, 20, 60, 220), 5.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    p.setBrush(Qt::NoBrush);
-    p.drawPath(placed);
-    QLinearGradient g(placed.boundingRect().topLeft(), placed.boundingRect().bottomLeft());
-    g.setColorAt(0, QColor(255, 255, 255));
-    g.setColorAt(1, QColor(255, 182, 215));
-    p.setPen(Qt::NoPen);
-    p.setBrush(g);
-    p.drawPath(placed);
-
-    if (!info_.isEmpty()) {
         QFont small(QStringLiteral("Noto Sans CJK SC"));
         small.setPixelSize(14);
         p.setFont(small);
@@ -209,8 +196,9 @@ void OverlayWindow::paintEvent(QPaintEvent *) {
         p.drawText(area.adjusted(12, 6, -12, -6), Qt::AlignTop | Qt::AlignHCenter,
                    info_ + QStringLiteral(" · dpr %1").arg(devicePixelRatio(), 0, 'f', 2));
     }
-    qInfo("[window] paint #%d on %s dpr=%.3f", paints_, screen() ? qPrintable(screen()->name()) : "-",
-          devicePixelRatio());
+    if (paints_ <= 3 || paints_ % 1000 == 0)
+        qInfo("[window] paint #%d on %s dpr=%.3f frame=%dx%d", paints_, screen() ? qPrintable(screen()->name()) : "-",
+              devicePixelRatio(), frame_.width(), frame_.height());
 }
 
 } // namespace hxdl

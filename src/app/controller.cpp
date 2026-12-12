@@ -76,7 +76,7 @@ void Controller::refreshLines() {
                              .arg(current_)
                              .arg(cfg_.overlayLayer ? QStringLiteral("overlay") : QStringLiteral("top"))
                              .arg(cfg_.locked ? QStringLiteral("locked") : QStringLiteral("unlocked"));
-    window_.setLines(QStringLiteral("君の声が聞こえる ♪ HXLoLi 桌面歌词测试行"), info);
+    window_.setInfo(info);
 }
 
 void Controller::setLocked(bool locked) {

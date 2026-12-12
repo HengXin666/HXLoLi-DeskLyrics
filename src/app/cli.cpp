@@ -4,6 +4,7 @@
 #include <QGuiApplication>
 #include <QScreen>
 #include <cstdio>
+#include <tuple>
 
 namespace hxdl {
 
@@ -47,7 +48,10 @@ std::optional<CliOptions> parseCli(const QStringList &args) {
     const QCommandLineOption unlock(QStringLiteral("unlocked"), QStringLiteral("启动时不穿透点击"));
     const QCommandLineOption noTray(QStringLiteral("no-tray"), QStringLiteral("不显示托盘图标"));
     const QCommandLineOption pinOnly(QStringLiteral("pin-only"), QStringLiteral("写完配置就退出"));
-    p.addOptions({list, pin, anchor, margin, size, layer, unlock, noTray, pinOnly});
+    const QCommandLineOption port(QStringLiteral("port"), QStringLiteral("WebSocket 端口 (默认 47821)"),
+                                  QStringLiteral("port"));
+    const QCommandLineOption fps(QStringLiteral("fps"), QStringLiteral("动画帧上限 (默认 30)"), QStringLiteral("fps"));
+    p.addOptions({list, pin, anchor, margin, size, layer, unlock, noTray, pinOnly, port, fps});
     p.process(args);
 
     CliOptions o;
@@ -57,6 +61,17 @@ std::optional<CliOptions> parseCli(const QStringList &args) {
     o.exitAfterPin = p.isSet(pinOnly);
     if (p.isSet(unlock))
         o.locked = false;
+    for (const auto &[opt, out, lo, hi] : {std::tuple{&port, &o.port, 1, 65535}, std::tuple{&fps, &o.maxFps, 1, 120}}) {
+        if (!p.isSet(*opt))
+            continue;
+        bool ok = false;
+        const int v = p.value(*opt).toInt(&ok);
+        if (!ok || v < lo || v > hi) {
+            fail(QStringLiteral("--%1 wants %2..%3").arg(opt->names().first()).arg(lo).arg(hi));
+            return std::nullopt;
+        }
+        *out = v;
+    }
     if (p.isSet(anchor)) {
         o.anchor = parseAnchor(p.value(anchor));
         if (!o.anchor) {
@@ -133,6 +148,10 @@ bool applyCli(const CliOptions &cli, OverlayConfig &cfg) {
         cfg.overlayLayer = *cli.overlayLayer;
     if (cli.locked)
         cfg.locked = *cli.locked;
+    if (cli.port)
+        cfg.port = quint16(*cli.port);
+    if (cli.maxFps)
+        cfg.maxFps = *cli.maxFps;
     return true;
 }
 

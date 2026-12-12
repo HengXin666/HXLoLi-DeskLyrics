@@ -1,6 +1,7 @@
-// 透明, 点击穿透, 绑定到指定输出的 layer-shell 浮层窗口
+// 透明, 点击穿透, 绑定到指定输出的 layer-shell 浮层窗口; 只负责显示给它的歌词帧
 #pragma once
 
+#include <QImage>
 #include <QPoint>
 #include <QRasterWindow>
 #include <QSize>
@@ -35,10 +36,15 @@ public:
     void setClickThrough(bool on);
     bool clickThrough() const { return clickThrough_; }
     void setOverlayLayer(bool on);
-    void setLines(const QString &lyric, const QString &info);
+    // 解锁时显示的状态行
+    void setInfo(const QString &info);
+    // 已按物理像素缩放好的歌词帧 (带 devicePixelRatio); 空图清空
+    void setFrame(const QImage &frame);
 
 signals:
     void placedOn(const QString &connector);
+    // 映射到屏幕或缩放比变了: 歌词要按新的物理尺寸重画
+    void exposedChanged();
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -50,9 +56,10 @@ private:
 
     WindowPlacement placement_;
     bool clickThrough_ = true;
-    QString lyric_;
+    QImage frame_;
     QString info_;
     int paints_ = 0;
+    qreal exposedDpr_ = 0;
 };
 
 } // namespace hxdl

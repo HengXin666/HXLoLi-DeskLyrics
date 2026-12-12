@@ -22,6 +22,8 @@ struct OverlayConfig {
     std::optional<PinnedPlacement> pinned;
     bool overlayLayer = false; // 默认 Top 层
     bool locked = true;        // 锁定即点击穿透
+    quint16 port = 47821;      // 博客连接的 ws://127.0.0.1:<port>
+    int maxFps = 30;           // 动画帧上限
 };
 
 QString configPath();
