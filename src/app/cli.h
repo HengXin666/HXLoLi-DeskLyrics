@@ -1,0 +1,28 @@
+// 命令行: --list-outputs, --pin 及其参数
+#pragma once
+
+#include "app/config.h"
+
+#include <QStringList>
+
+namespace hxdl {
+
+struct CliOptions {
+    bool listOutputs = false;
+    QString pinConnector; // 空表示不改钉住的输出
+    std::optional<Anchor9> anchor;
+    std::optional<QPoint> margin;
+    std::optional<QSize> size;
+    std::optional<bool> overlayLayer;
+    std::optional<bool> locked;
+    bool noTray = false;
+    bool exitAfterPin = false;
+};
+
+// 解析失败时打印错误并返回 nullopt
+std::optional<CliOptions> parseCli(const QStringList &args);
+void printOutputs();
+// 把 --pin 等参数合并进配置; 连接器不存在返回 false
+bool applyCli(const CliOptions &cli, OverlayConfig &cfg);
+
+} // namespace hxdl

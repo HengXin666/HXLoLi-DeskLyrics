@@ -1,0 +1,139 @@
+#include "app/cli.h"
+
+#include <QCommandLineParser>
+#include <QGuiApplication>
+#include <QScreen>
+#include <cstdio>
+
+namespace hxdl {
+
+namespace {
+
+std::optional<QPoint> parsePair(const QString &s) {
+    const auto parts = s.split(QLatin1Char(','));
+    if (parts.size() != 2)
+        return std::nullopt;
+    bool okA = false;
+    bool okB = false;
+    const int a = parts[0].trimmed().toInt(&okA);
+    const int b = parts[1].trimmed().toInt(&okB);
+    if (!okA || !okB)
+        return std::nullopt;
+    return QPoint(a, b);
+}
+
+void fail(const QString &msg) {
+    std::fprintf(stderr, "hx-desk-lyrics: %s\n", qPrintable(msg));
+}
+
+} // namespace
+
+std::optional<CliOptions> parseCli(const QStringList &args) {
+    QCommandLineParser p;
+    p.setApplicationDescription(QStringLiteral("HXLoLi 桌面歌词浮层"));
+    p.addHelpOption();
+    p.addVersionOption();
+    const QCommandLineOption list(QStringLiteral("list-outputs"), QStringLiteral("列出显示器及其身份后退出"));
+    const QCommandLineOption pin(QStringLiteral("pin"), QStringLiteral("钉到该连接器的显示器并写入配置"),
+                                 QStringLiteral("connector"));
+    const QCommandLineOption anchor(QStringLiteral("anchor"),
+                                    QStringLiteral("top-left|top|top-right|left|center|right|bottom-left|bottom|"
+                                                   "bottom-right"),
+                                    QStringLiteral("anchor"));
+    const QCommandLineOption margin(QStringLiteral("margin"), QStringLiteral("距锚边的逻辑像素 x,y"),
+                                    QStringLiteral("x,y"));
+    const QCommandLineOption size(QStringLiteral("size"), QStringLiteral("浮层逻辑尺寸 w,h"), QStringLiteral("w,h"));
+    const QCommandLineOption layer(QStringLiteral("layer"), QStringLiteral("top|overlay"), QStringLiteral("layer"));
+    const QCommandLineOption unlock(QStringLiteral("unlocked"), QStringLiteral("启动时不穿透点击"));
+    const QCommandLineOption noTray(QStringLiteral("no-tray"), QStringLiteral("不显示托盘图标"));
+    const QCommandLineOption pinOnly(QStringLiteral("pin-only"), QStringLiteral("写完配置就退出"));
+    p.addOptions({list, pin, anchor, margin, size, layer, unlock, noTray, pinOnly});
+    p.process(args);
+
+    CliOptions o;
+    o.listOutputs = p.isSet(list);
+    o.pinConnector = p.value(pin);
+    o.noTray = p.isSet(noTray);
+    o.exitAfterPin = p.isSet(pinOnly);
+    if (p.isSet(unlock))
+        o.locked = false;
+    if (p.isSet(anchor)) {
+        o.anchor = parseAnchor(p.value(anchor));
+        if (!o.anchor) {
+            fail(QStringLiteral("unknown anchor ") + p.value(anchor));
+            return std::nullopt;
+        }
+    }
+    if (p.isSet(margin)) {
+        o.margin = parsePair(p.value(margin));
+        if (!o.margin) {
+            fail(QStringLiteral("--margin wants x,y"));
+            return std::nullopt;
+        }
+    }
+    if (p.isSet(size)) {
+        const auto s = parsePair(p.value(size));
+        if (!s || s->x() <= 0 || s->y() <= 0) {
+            fail(QStringLiteral("--size wants w,h"));
+            return std::nullopt;
+        }
+        o.size = QSize(s->x(), s->y());
+    }
+    if (p.isSet(layer)) {
+        const QString v = p.value(layer);
+        if (v != QLatin1String("top") && v != QLatin1String("overlay")) {
+            fail(QStringLiteral("--layer wants top or overlay"));
+            return std::nullopt;
+        }
+        o.overlayLayer = v == QLatin1String("overlay");
+    }
+    return o;
+}
+
+void printOutputs() {
+    const QScreen *primary = QGuiApplication::primaryScreen();
+    for (QScreen *s : QGuiApplication::screens()) {
+        const OutputIdentity id = identityOf(s);
+        const QRect g = s->geometry();
+        std::printf("%s%s\n  make=%s model=%s serial=%s\n  edidHash=%s\n  geometry=%d,%d %dx%d dpr=%.3f\n",
+                    qPrintable(id.connector), s == primary ? " (primary)" : "", qPrintable(id.make),
+                    qPrintable(id.model), qPrintable(id.serial.isEmpty() ? QStringLiteral("-") : id.serial),
+                    qPrintable(id.edidHash.isEmpty() ? QStringLiteral("(no edid)") : id.edidHash), g.x(), g.y(),
+                    g.width(), g.height(), s->devicePixelRatio());
+    }
+}
+
+bool applyCli(const CliOptions &cli, OverlayConfig &cfg) {
+    if (!cli.pinConnector.isEmpty()) {
+        QScreen *s = screenByConnector(cli.pinConnector);
+        if (!s) {
+            fail(QStringLiteral("no output named ") + cli.pinConnector + QStringLiteral(", see --list-outputs"));
+            return false;
+        }
+        PinnedPlacement pin = cfg.pinned.value_or(PinnedPlacement{});
+        pin.output = identityOf(s);
+        cfg.pinned = pin;
+    }
+    const bool touchesPlacement = cli.anchor || cli.margin || cli.size;
+    if (touchesPlacement && !cfg.pinned) {
+        fail(QStringLiteral("--anchor/--margin/--size need --pin the first time"));
+        return false;
+    }
+    if (cli.anchor)
+        cfg.pinned->anchor = *cli.anchor;
+    if (cli.margin) {
+        cfg.pinned->marginX = cli.margin->x();
+        cfg.pinned->marginY = cli.margin->y();
+    }
+    if (cli.size) {
+        cfg.pinned->width = cli.size->width();
+        cfg.pinned->height = cli.size->height();
+    }
+    if (cli.overlayLayer)
+        cfg.overlayLayer = *cli.overlayLayer;
+    if (cli.locked)
+        cfg.locked = *cli.locked;
+    return true;
+}
+
+} // namespace hxdl
