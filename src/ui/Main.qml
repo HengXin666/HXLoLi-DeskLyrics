@@ -43,6 +43,8 @@ ApplicationWindow {
 
     // 性能页只在看得见时采样
     Binding { target: perf; property: "active"; value: win.visible && win.page === 1 && win.visibility !== Window.Minimized }
+    // 列表的正在播放标记只在看得见时算电平
+    Binding { target: player.meter; property: "enabled"; value: win.visible && win.page === 0 && win.visibility !== Window.Minimized }
 
     AboutDialog { id: about }
     FolderPicker { id: folderPicker; onPicked: folder => app.addMusicDir(folder) }

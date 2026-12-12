@@ -87,7 +87,7 @@ bool savePlayerPrefs(const PlayerPrefs &p) {
 
 Player::Player(Library *lib, QObject *parent)
     : QObject(parent), lib_(lib), mp_(new QMediaPlayer(this)), out_(new QAudioOutput(this)),
-      nam_(new QNetworkAccessManager(this)), prefs_(loadPlayerPrefs()) {
+      meter_(new LevelMeter(mp_, this)), nam_(new QNetworkAccessManager(this)), prefs_(loadPlayerPrefs()) {
     mp_->setAudioOutput(out_);
     out_->setVolume(float(prefs_.volume));
 

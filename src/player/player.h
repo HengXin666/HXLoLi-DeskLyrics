@@ -3,6 +3,7 @@
 
 #include "bridge/protocol.h"
 #include "library/library.h"
+#include "player/level_meter.h"
 
 #include <QHash>
 #include <QObject>
@@ -50,6 +51,7 @@ class Player : public QObject {
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(bool lossless READ lossless WRITE setLossless NOTIFY losslessChanged)
     Q_PROPERTY(double lyricOffset READ lyricOffset NOTIFY lyricOffsetChanged)
+    Q_PROPERTY(hxdl::LevelMeter *meter READ meter CONSTANT)
 public:
     using Sink = std::function<void(const proto::Message &)>;
 
@@ -89,6 +91,7 @@ public:
     // 歌词偏移加 ms (歌词时间 = 播放位置 + 偏移), 返回新的偏移
     Q_INVOKABLE double addLyricOffset(double ms);
     double lyricOffset() const { return prefs_.offsetMs; }
+    LevelMeter *meter() const { return meter_; }
     void setVolume(double v);
     void setLossless(bool on);
 
@@ -122,6 +125,7 @@ private:
     Library *lib_;
     QMediaPlayer *mp_;
     QAudioOutput *out_;
+    LevelMeter *meter_;
     QNetworkAccessManager *nam_;
     QNetworkReply *dl_ = nullptr;
     PlayerPrefs prefs_;

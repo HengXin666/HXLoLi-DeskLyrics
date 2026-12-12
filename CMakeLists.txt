@@ -62,6 +62,8 @@ add_library(hxdl_player STATIC
     src/library/library.h
     src/player/player.cpp
     src/player/player.h
+    src/player/level_meter.cpp
+    src/player/level_meter.h
     src/ui/track_model.cpp
     src/ui/track_model.h
 )
@@ -105,6 +107,7 @@ qt_add_qml_module(hx-desk-lyrics
         src/ui/AboutDialog.qml
         src/ui/TitleBar.qml
         src/ui/TrackRow.qml
+        src/ui/NowPlaying.qml
         src/ui/NavItem.qml
         src/ui/Cover.qml
         src/ui/Badge.qml

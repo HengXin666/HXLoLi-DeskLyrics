@@ -42,37 +42,18 @@ Rectangle {
             Layout.fillHeight: true
             Text {
                 anchors.centerIn: parent
-                visible: !(row.isCurrent && player.playing) && !hover.hovered
+                visible: !row.isCurrent && !hover.hovered
                 text: row.index + 1
-                color: row.isCurrent ? Theme.accent : Theme.textFaint
+                color: Theme.textFaint
                 font.pixelSize: 12
             }
-            // 正在播放: 跳动的三根条; 悬停: 播放键
-            Row {
+            // 当前这首: 播放时三根条跟着实时电平跳, 暂停时静止; 悬停: 播放键
+            NowPlaying {
                 anchors.centerIn: parent
-                spacing: 2
-                visible: row.isCurrent && player.playing && !hover.hovered
-                // 8 Hz 跳一下 (酷狗也是一格一格跳): 每秒只重画 8 次, 连续动画会让整个窗口每个 vsync 都重画
-                Timer {
-                    id: eq
-                    property int tick: 0
-                    interval: 125
-                    repeat: true
-                    running: row.isCurrent && player.playing && row.visible && row.Window.visibility !== Window.Minimized && row.Window.visibility !== Window.Hidden
-                    onTriggered: tick++
-                }
-                Repeater {
-                    model: 3
-                    Rectangle {
-                        required property int index
-                        width: 3
-                        radius: 1.5
-                        anchors.bottom: parent.bottom
-                        color: Theme.accent
-                        // 三根条各走一段错开的波形
-                        height: 5 + 9 * Math.abs(Math.sin((eq.tick + index * 2.3) * 0.9 + index))
-                    }
-                }
+                visible: row.isCurrent && !hover.hovered
+                playing: player.playing
+                // 只有当前行订阅电平, 其他行不随之重算
+                levels: visible && playing ? player.meter.levels : []
             }
             IconButton {
                 anchors.centerIn: parent
