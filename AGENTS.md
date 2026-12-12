@@ -1,0 +1,9 @@
+# AGENTS.md
+
+- 文本规则遵循 HX-Home `.agents/rules.md`: 中文正文用英文标点, 句末不加句号, 单文件 ≤500 行
+- 提交格式 `[type(scope)]: 说明`, 正文写为什么; 本仓库只在本地, 不推送
+- 提交前 `clang-format -i src/*/*.cpp src/*/*.h` 并 `cmake --build build` 无警告
+- 每份状态一个所有者: 配置只有 `src/app/config` 写; 窗口不知道歌词来源; 输出匹配不碰窗口
+- 空闲时不得有定时器或轮询, 只在内容变化时重绘
+- GUI 验证要用用户会话环境 (`WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`, `DBUS_SESSION_BUS_ADDRESS`), 截图用 `spectacle -b -n -f -o <png>`; 用 `WAYLAND_DEBUG=client` 看 `set_input_region` 确认点击穿透
+- `render/` 归渲染工作线, 其他工作线不要改
