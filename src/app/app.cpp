@@ -232,6 +232,10 @@ void App::popupContextMenu(QWindow *w, QPoint pos) {
     lyrics->setEnabled(labels.size() > 1);
     songMenu_->addSeparator();
     songMenu_->addAction(QStringLiteral("裁到歌词大小 (双击空白处同样)"), ctl_.get(), &Controller::fitToLyrics);
+    QAction *aspect = songMenu_->addAction(QStringLiteral("缩放时锁定比例"));
+    aspect->setCheckable(true);
+    aspect->setChecked(ctl_->config().keepAspect);
+    connect(aspect, &QAction::toggled, this, [this](bool on) { ctl_->setKeepAspect(on); });
     songMenu_->addAction(QStringLiteral("打开播放器"), this, &App::showMain);
     songMenu_->addAction(QStringLiteral("锁定"), this, [this] { setLocked(true); });
     // 菜单要以浮窗 (layer surface) 为父才能在 Wayland 上作为 popup 弹出

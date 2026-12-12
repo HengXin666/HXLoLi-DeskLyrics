@@ -40,6 +40,7 @@ QScreen *screenNear(QPoint p) {
 
 Controller::Controller(OverlayConfig cfg, QObject *parent) : QObject(parent), cfg_(std::move(cfg)) {
     hub_.setClickThrough(cfg_.locked);
+    hub_.setKeepAspect(cfg_.keepAspect);
     hub_.setOverlayLayer(cfg_.overlayLayer);
     connect(&hub_, &OverlayHub::rectChanging, this, &Controller::onChanging);
     connect(&hub_, &OverlayHub::rectFinished, this, &Controller::onFinished);
@@ -208,6 +209,12 @@ void Controller::centerHorizontally() {
     r.moveLeft(home->geometry().x() + (home->geometry().width() - r.width()) / 2);
     hub_.setBox(r);
     save(home, r);
+}
+
+void Controller::setKeepAspect(bool on) {
+    cfg_.keepAspect = on;
+    hub_.setKeepAspect(on);
+    saveConfig(cfg_);
 }
 
 void Controller::fitToLyrics() {

@@ -22,6 +22,7 @@ struct OverlayConfig {
     std::optional<PinnedPlacement> pinned;
     bool overlayLayer = false; // 默认 Top 层
     bool locked = true;        // 锁定即点击穿透
+    bool keepAspect = false;   // 拖边缩放时保持歌词区宽高比
     quint16 port = 47821;      // 博客连接的 ws://127.0.0.1:<port>
     int maxFps = 24;           // 动画帧上限, 与博客 Worker 的 targetFps 相同
     bool shown = true;         // 桌面歌词显示与否 (托盘与浮层上的隐藏键)

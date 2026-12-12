@@ -42,6 +42,7 @@ protected:
     void mouseMoveEvent(QMouseEvent *e) override;
     void mouseReleaseEvent(QMouseEvent *e) override;
     void mouseDoubleClickEvent(QMouseEvent *e) override;
+    QRect keepAspect(QRect r) const;
 
 private:
     enum Edge { None = 0, L = 1, R = 2, T = 4, B = 8 };

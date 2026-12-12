@@ -8,6 +8,7 @@
 #include <QSurfaceFormat>
 #include <QSvgRenderer>
 #include <algorithm>
+#include <cmath>
 
 namespace hxdl {
 
@@ -244,6 +245,8 @@ void OverlayWindow::mouseMoveEvent(QMouseEvent *e) {
                 r.setTop(std::min(r.bottom() - m.height(), r.top() + d.y()));
             if (pressEdge_ & B)
                 r.setBottom(std::max(r.top() + m.height(), r.bottom() + d.y()));
+            if (hub_->keepAspect())
+                r = keepAspect(r);
         }
         if (r != hub_->box())
             emit hub_->rectChanging(r);
@@ -256,6 +259,26 @@ void OverlayWindow::mouseMoveEvent(QMouseEvent *e) {
         hot_ = hot;
         refresh(hub_->box());
     }
+}
+
+// 按下时歌词区 (去掉控制条) 的宽高比不变: 拖左右边跟着改高, 拖上下边跟着改宽 (以中线对称)
+QRect OverlayWindow::keepAspect(QRect r) const {
+    const int bar = OverlayHub::kBarHeight;
+    const double ratio = double(pressBox_.width()) / std::max(1, pressBox_.height() - bar);
+    const QSize m = OverlayHub::kMinSize;
+    if (pressEdge_ & (L | R)) {
+        const int h = std::max(m.height(), int(std::lround(r.width() / ratio)) + bar);
+        if (pressEdge_ & T)
+            r.setTop(r.bottom() - h + 1);
+        else
+            r.setHeight(h);
+    } else {
+        const int w = std::max(m.width(), int(std::lround((r.height() - bar) * ratio)));
+        const int cx = pressBox_.center().x();
+        r.setLeft(cx - w / 2);
+        r.setWidth(w);
+    }
+    return r;
 }
 
 void OverlayWindow::mouseReleaseEvent(QMouseEvent *e) {

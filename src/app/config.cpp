@@ -30,6 +30,7 @@ OverlayConfig loadConfig() {
     cfg.version = root.value(QStringLiteral("version")).toInt(1);
     cfg.overlayLayer = root.value(QStringLiteral("layer")).toString() == QLatin1String("overlay");
     cfg.locked = root.value(QStringLiteral("locked")).toBool(true);
+    cfg.keepAspect = root.value(QStringLiteral("keepAspect")).toBool(false);
     cfg.port = quint16(root.value(QStringLiteral("port")).toInt(cfg.port));
     cfg.shown = root.value(QStringLiteral("shown")).toBool(true);
     cfg.maxFps = std::clamp(root.value(QStringLiteral("maxFps")).toInt(cfg.maxFps), 1, 120);
@@ -56,6 +57,7 @@ bool saveConfig(const OverlayConfig &cfg) {
         {QStringLiteral("version"), cfg.version},
         {QStringLiteral("layer"), cfg.overlayLayer ? QStringLiteral("overlay") : QStringLiteral("top")},
         {QStringLiteral("locked"), cfg.locked},
+        {QStringLiteral("keepAspect"), cfg.keepAspect},
         {QStringLiteral("port"), cfg.port},
         {QStringLiteral("maxFps"), cfg.maxFps},
         {QStringLiteral("shown"), cfg.shown},

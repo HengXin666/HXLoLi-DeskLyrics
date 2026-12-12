@@ -49,6 +49,8 @@ public:
 
     void setClickThrough(bool on);
     bool clickThrough() const { return clickThrough_; }
+    void setKeepAspect(bool on) { keepAspect_ = on; }
+    bool keepAspect() const { return keepAspect_; }
     void setOverlayLayer(bool on);
     bool overlayLayer() const { return overlayLayer_; }
     void setFullscreenState(bool on);
@@ -101,6 +103,7 @@ private:
     bool dragging_ = false;
     QImage frame_;
     QRectF drawn_;
+    bool keepAspect_ = false;
     QString title_;
     bool playing_ = false;
     QString flash_;
