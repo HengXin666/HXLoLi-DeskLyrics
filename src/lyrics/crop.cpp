@@ -51,7 +51,33 @@ CropSource CropSource::fromDetail(const QJsonObject &detail) {
         if (b.hasContent())
             s.fixed = b;
     }
+    auto add = [&s](const Bounds &b) {
+        if (!b.hasTop() && !b.hasBtm())
+            return;
+        const QSize e = cropExtent(b);
+        if (e.width() > 0 && e.height() > 0)
+            s.extents.push_back(e);
+    };
+    for (const BoundsPoint &p : s.timeline)
+        add(p.b);
+    if (s.fixed)
+        add(*s.fixed);
     return s;
+}
+
+double CropSource::maxScaleFor(QSize dst) const {
+    // 时间轴空区间与没有包围盒时整帧铺满
+    const double frame = std::min(dst.width() / 1920.0, dst.height() / 1080.0);
+    if (extents.empty())
+        return frame;
+    // 取 80 分位而不是最大: 个别很短的块 (一个字) 要放大很多, 为它把整首歌的画布都放大太费 CPU, 它略微拉伸即可
+    std::vector<double> need;
+    need.reserve(extents.size());
+    for (const QSize &e : extents)
+        need.push_back(std::min(dst.width() / double(e.width()), dst.height() / double(e.height())));
+    const size_t k = std::min(need.size() - 1, size_t(double(need.size()) * 0.8));
+    std::nth_element(need.begin(), need.begin() + std::ptrdiff_t(k), need.end());
+    return std::max(frame, need[k]);
 }
 
 std::optional<Bounds> boundsAt(const std::vector<BoundsPoint> &tl, double t) {
@@ -102,48 +128,78 @@ std::optional<Bounds> boundsAt(const std::vector<BoundsPoint> &tl, double t) {
     return out;
 }
 
-std::vector<DrawOp> cropLayout(const Bounds &b, QSize canvas, QSize dst) {
-    constexpr int kPadX = 30;
-    constexpr int kPadY = 10;
+namespace {
+
+constexpr int kBaseW = 1920;
+constexpr int kPadX = 30;
+constexpr int kPadY = 10;
+
+// 两块的源矩形 (画布坐标); k 为画布相对 1920x1080 的倍数
+struct Blocks {
+    QRect top, btm;
+};
+
+Blocks blocksOf(const Bounds &b, QSize canvas) {
+    const double k = canvas.width() / double(kBaseW);
+    auto sc = [k](int v) { return k == 1.0 ? v : int(std::lround(v * k)); };
     const bool hasTop = b.hasTop();
     const bool hasBtm = b.hasBtm();
-    if (!hasTop && !hasBtm)
-        return {};
     const int cw = canvas.width();
     const int ch = canvas.height();
     auto pad = [](int v, int d, int lo, int hi) { return std::max(lo, std::min(hi, v + d)); };
     const bool splitT = b.leftT && b.rightT && *b.rightT > 0;
     const bool splitB = b.leftB && b.rightB && *b.rightB > 0;
-    const int topL = pad(splitT ? *b.leftT : b.left, -kPadX, 0, cw);
-    const int topR = pad(splitT ? *b.rightT : b.right, kPadX, 0, cw);
-    const int btmL = pad(splitB ? *b.leftB : b.left, -kPadX, 0, cw);
-    const int btmR = pad(splitB ? *b.rightB : b.right, kPadX, 0, cw);
-    const int topY0 = hasTop ? pad(b.topYMin, -kPadY, 0, ch) : 0;
-    const int topY1 = hasTop ? pad(b.topYMax, kPadY, 0, ch) : 0;
-    const int btmY0 = hasBtm ? pad(b.btmYMin, -kPadY, 0, ch) : 0;
-    const int btmY1 = hasBtm ? pad(b.btmYMax, kPadY, 0, ch) : 0;
-    const int topW = topR - topL;
-    const int btmW = btmR - btmL;
-    const int topH = hasTop ? topY1 - topY0 : 0;
-    const int btmH = hasBtm ? btmY1 - btmY0 : 0;
+    const int px = sc(kPadX);
+    const int py = sc(kPadY);
+    const int topL = pad(sc(splitT ? *b.leftT : b.left), -px, 0, cw);
+    const int topR = pad(sc(splitT ? *b.rightT : b.right), px, 0, cw);
+    const int btmL = pad(sc(splitB ? *b.leftB : b.left), -px, 0, cw);
+    const int btmR = pad(sc(splitB ? *b.rightB : b.right), px, 0, cw);
+    const int topY0 = hasTop ? pad(sc(b.topYMin), -py, 0, ch) : 0;
+    const int topY1 = hasTop ? pad(sc(b.topYMax), py, 0, ch) : 0;
+    const int btmY0 = hasBtm ? pad(sc(b.btmYMin), -py, 0, ch) : 0;
+    const int btmY1 = hasBtm ? pad(sc(b.btmYMax), py, 0, ch) : 0;
+    Blocks out;
+    if (hasTop)
+        out.top = QRect(topL, topY0, topR - topL, topY1 - topY0);
+    if (hasBtm)
+        out.btm = QRect(btmL, btmY0, btmR - btmL, btmY1 - btmY0);
+    return out;
+}
+
+} // namespace
+
+QSize cropExtent(const Bounds &b) {
+    const Blocks k = blocksOf(b, QSize(1920, 1080));
+    return QSize(std::max(k.top.width(), k.btm.width()), k.top.height() + k.btm.height());
+}
+
+std::vector<DrawOp> cropLayout(const Bounds &b, QSize canvas, QSize dst) {
+    if (!b.hasTop() && !b.hasBtm())
+        return {};
+    const Blocks k = blocksOf(b, canvas);
+    const int topW = k.top.width();
+    const int btmW = k.btm.width();
+    const int topH = k.top.height();
+    const int btmH = k.btm.height();
     const int totalH = topH + btmH;
     if (totalH <= 0)
         return {};
     const double maxW = std::max({topW, btmW, 1});
-    const double scale = std::min({dst.width() / maxW, dst.height() / double(totalH), 1.0});
+    // 铺满浮窗的高或宽 (博客这里还有 1.0 的上限: 只缩不放)
+    const double scale = std::min(dst.width() / maxW, dst.height() / double(totalH));
     const double offY = (dst.height() - totalH * scale) / 2;
     std::vector<DrawOp> ops;
-    if (hasTop && topH > 0 && topW > 0)
-        ops.push_back({QRect(topL, topY0, topW, topH),
-                       QRectF((dst.width() - topW * scale) / 2, offY, topW * scale, topH * scale)});
-    if (hasBtm && btmH > 0 && btmW > 0)
-        ops.push_back({QRect(btmL, btmY0, btmW, btmH),
-                       QRectF((dst.width() - btmW * scale) / 2, offY + topH * scale, btmW * scale, btmH * scale)});
+    if (topH > 0 && topW > 0)
+        ops.push_back({k.top, QRectF((dst.width() - topW * scale) / 2, offY, topW * scale, topH * scale)});
+    if (btmH > 0 && btmW > 0)
+        ops.push_back(
+            {k.btm, QRectF((dst.width() - btmW * scale) / 2, offY + topH * scale, btmW * scale, btmH * scale)});
     return ops;
 }
 
 std::vector<DrawOp> fitLayout(QSize canvas, QSize dst) {
-    const double scale = std::min({dst.width() / double(canvas.width()), dst.height() / double(canvas.height()), 1.0});
+    const double scale = std::min(dst.width() / double(canvas.width()), dst.height() / double(canvas.height()));
     const double w = canvas.width() * scale;
     const double h = canvas.height() * scale;
     return {{QRect(QPoint(), canvas), QRectF((dst.width() - w) / 2, (dst.height() - h) / 2, w, h)}};

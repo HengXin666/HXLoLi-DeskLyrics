@@ -1,0 +1,93 @@
+// 关于: 版本, 说明, 相关仓库与博客的链接
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+
+Popup {
+    id: about
+    modal: true
+    anchors.centerIn: Overlay.overlay
+    width: 440
+    padding: 28
+    background: Rectangle {
+        radius: Theme.radiusLg
+        color: Theme.surface0
+        border.color: Theme.border
+    }
+    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.5) }
+
+    readonly property var links: [
+        { t: "HXLoLi-DeskLyrics", d: "本程序的源码", u: "https://github.com/HengXin666/HXLoLi-DeskLyrics" },
+        { t: "HXLoLi 博客", d: "km.woa.qzz.io", u: "https://km.woa.qzz.io" },
+        { t: "HXLoLi-Music", d: "曲库: 音频, 歌词, 字体与 ASS 特效", u: "https://github.com/HengXin666/HXLoLi-Music" },
+        { t: "HX-Music", d: "浮窗交互的来源", u: "https://github.com/HengXin666/HX-Music" },
+        { t: "Heng_Xin", d: "作者的 GitHub", u: "https://github.com/HengXin666" }
+    ]
+
+    contentItem: ColumnLayout {
+        spacing: 14
+        RowLayout {
+            spacing: 14
+            Image {
+                source: "qrc:/icons/hx-desk-lyrics.png"
+                sourceSize: Qt.size(128, 128)
+                Layout.preferredWidth: 64
+                Layout.preferredHeight: 64
+            }
+            ColumnLayout {
+                spacing: 2
+                Text { text: "HXLoLi Music"; color: Theme.text; font.pixelSize: 20; font.bold: true }
+                Text { text: "版本 " + app.version; color: Theme.textFaint; font.pixelSize: 12 }
+            }
+        }
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: "播放博客曲库与本地歌曲; 桌面歌词用与博客同一份 libass 渲染, 钉在选定的显示器上, 透明置顶, 锁定后点击穿透."
+            color: Theme.textDim
+            font.pixelSize: 13
+            lineHeight: 1.3
+        }
+        Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
+        Repeater {
+            model: about.links
+            delegate: Rectangle {
+                id: link
+                required property var modelData
+                Layout.fillWidth: true
+                height: 46
+                radius: Theme.radiusMd
+                color: linkArea.containsMouse ? Theme.surface1 : "transparent"
+                // 文字靠左, 外链图标钉在右边并垂直居中: 每行图标在同一列
+                Column {
+                    anchors.left: parent.left
+                    anchors.right: arrow.left
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+                    Text { text: link.modelData.t; color: linkArea.containsMouse ? Theme.accent : Theme.text; font.pixelSize: 14 }
+                    Text { text: link.modelData.d; color: Theme.textFaint; font.pixelSize: 11 }
+                }
+                IconButton {
+                    id: arrow
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 20
+                    iconSize: 16
+                    enabled: false
+                    opacity: linkArea.containsMouse ? 1 : 0.5
+                    path: Theme.icon.external
+                }
+                MouseArea {
+                    id: linkArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Qt.openUrlExternally(link.modelData.u)
+                }
+            }
+        }
+    }
+}

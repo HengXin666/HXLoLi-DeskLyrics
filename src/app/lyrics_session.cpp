@@ -1,6 +1,6 @@
 #include "app/lyrics_session.h"
 
-#include "window/overlay_window.h"
+#include "window/overlay_hub.h"
 
 #include <QDateTime>
 #include <cmath>
@@ -27,12 +27,13 @@ const char *phaseName(Phase p) {
     return "?";
 }
 
-LyricsSession::LyricsSession(OverlayWindow *window, SessionOptions opt, QObject *parent)
+LyricsSession::LyricsSession(OverlayHub *window, SessionOptions opt, QObject *parent)
     : QObject(parent), window_(window), opt_(std::move(opt)), bridge_(opt_.port),
       loader_(opt_.cacheRoot, opt_.localMusicRoots), worker_(new RenderWorker) {
     qRegisterMetaType<TrackAssets>();
     qRegisterMetaType<EventIndex>();
     qRegisterMetaType<FrameRequest>();
+    worker_->setMaxCanvasScale(opt_.maxCanvasScale);
     worker_->moveToThread(&renderThread_);
     connect(&renderThread_, &QThread::finished, worker_, &QObject::deleteLater);
     renderThread_.setObjectName(QStringLiteral("hxdl-render"));
@@ -44,8 +45,10 @@ LyricsSession::LyricsSession(OverlayWindow *window, SessionOptions opt, QObject 
     goneTimer_.setSingleShot(true);
     connect(&goneTimer_, &QTimer::timeout, this, [this] { goIdle("page gone"); });
 
-    connect(&bridge_, &BridgeServer::message, this, &LyricsSession::onMessage);
+    connect(&bridge_, &BridgeServer::message, this, [this](const proto::Message &m) { onMessage(m, Source::Bridge); });
     connect(&bridge_, &BridgeServer::clientGone, this, [this] {
+        if (owner_ != Source::Bridge)
+            return;
         // 暂停画面, 给页面刷新或换 Leader 留时间
         clock_.reset();
         goneTimer_.start(kGoneIdleMs);
@@ -84,6 +87,12 @@ LyricsSession::LyricsSession(OverlayWindow *window, SessionOptions opt, QObject 
             setTrackState(Failed{l->track, why});
     });
     connect(worker_, &RenderWorker::frameReady, this, &LyricsSession::onFrame);
+    connect(worker_, &RenderWorker::frameStats, this, [this](double blend, double compose, double k) {
+        ++counters_.frames;
+        counters_.blendMs += blend;
+        counters_.composeMs += compose;
+        counters_.canvasScale = k;
+    });
     reportPhase();
 }
 
@@ -127,6 +136,9 @@ void LyricsSession::reportPhase() {
         },
         track_);
     qInfo("[session] phase -> %s %s", phaseName(p), qPrintable(detail));
+    window_->setStatusText(p == Phase::Loading ? QStringLiteral("歌词加载中…")
+                           : p == Phase::Error ? QStringLiteral("歌词加载失败")
+                                               : QString());
     bridge_.sendStatus(proto::status(QString::fromLatin1(phaseName(p)), trackId, detail));
     emit phaseChanged(p);
 }
@@ -136,6 +148,8 @@ void LyricsSession::setTrackState(TrackState s) {
     forceNext_ = true;
     if (!std::holds_alternative<Ready>(track_)) {
         timer_.stop();
+        // 换歌时立刻清空: 作废还在渲染线程里的上一首的帧, 否则它回来后会卡在屏上
+        ++seq_;
         window_->setFrame(QImage());
         showing_ = false;
     }
@@ -152,19 +166,32 @@ void LyricsSession::goIdle(const char *why) {
     setTrackState(NoTrack{});
 }
 
-void LyricsSession::onMessage(const proto::Message &msg) {
-    goneTimer_.stop();
+void LyricsSession::feed(const proto::Message &msg, Source from) {
+    onMessage(msg, from);
+}
+
+void LyricsSession::onMessage(const proto::Message &msg, Source from) {
+    if (from == Source::Bridge)
+        goneTimer_.stop();
     std::visit(
-        [this](const auto &m) {
+        [this, from](const auto &m) {
             using T = std::decay_t<decltype(m)>;
-            if constexpr (std::is_same_v<T, proto::Hello>)
+            if constexpr (std::is_same_v<T, proto::Hello>) {
                 reported_.reset(); // 新连接要收到一次当前状态
-            else if constexpr (std::is_same_v<T, proto::Track>)
+            } else if constexpr (std::is_same_v<T, proto::Track>) {
+                if (owner_ != from) {
+                    qInfo("[session] owner -> %s", from == Source::Player ? "player" : "bridge");
+                    owner_ = from;
+                    clock_.reset();
+                }
                 onTrack(m);
-            else if constexpr (std::is_same_v<T, proto::State>)
+            } else if (owner_ != from) {
+                return; // 另一个来源的进度与停止不影响当前曲目
+            } else if constexpr (std::is_same_v<T, proto::State>) {
                 onState(m);
-            else
+            } else {
                 goIdle(qPrintable(QStringLiteral("stop: ") + m.reason));
+            }
         },
         msg);
     reportPhase();
@@ -194,6 +221,8 @@ void LyricsSession::onState(const proto::State &s) {
     const auto c = clock_.update({s.positionMs, s.playing, s.rate, s.sentAtEpochMs, s.seek},
                                  PlaybackClock::Steady::now(), double(QDateTime::currentMSecsSinceEpoch()));
     if (!c.hard) {
+        ++counters_.driftN;
+        counters_.driftAbsMs += std::abs(c.driftMs);
         ++driftN_;
         driftAbsSum_ += std::abs(c.driftMs);
         driftAbsMax_ = std::max(driftAbsMax_, std::abs(c.driftMs));
@@ -206,6 +235,12 @@ void LyricsSession::onState(const proto::State &s) {
         forceNext_ = true;
     }
     reportPhase();
+    schedule(0);
+}
+
+void LyricsSession::setMaxCanvasScale(double k) {
+    QMetaObject::invokeMethod(worker_, "setMaxCanvasScale", Qt::QueuedConnection, Q_ARG(double, k));
+    forceNext_ = true;
     schedule(0);
 }
 
@@ -252,21 +287,23 @@ void LyricsSession::tick() {
     req.seq = ++seq_;
     req.timeMs = t;
     req.dpr = window_->devicePixelRatio();
-    req.devicePx = window_->size() * req.dpr;
+    req.devicePx = window_->lyricsSize() * req.dpr;
     req.force = forceNext_;
+    ++counters_.requests;
+    counters_.outPx = req.devicePx;
     forceNext_ = false;
     inFlight_ = true;
     QMetaObject::invokeMethod(worker_, "render", Qt::QueuedConnection, Q_ARG(hxdl::FrameRequest, req));
 }
 
-void LyricsSession::onFrame(quint64 seq, const QImage &image, bool changed, double renderMs) {
+void LyricsSession::onFrame(quint64 seq, const QImage &image, bool changed, double renderMs, const QRectF &drawn) {
     inFlight_ = false;
     ++frames_;
     renderMsSum_ += renderMs;
     if (frames_ % 600 == 0)
         qInfo("[render] %d frames, mean %.2f ms", frames_, renderMsSum_ / frames_);
     if (seq == seq_ && changed) {
-        window_->setFrame(image);
+        window_->setFrame(image, drawn);
         showing_ = !image.isNull();
     }
     if (wantFrame_) {

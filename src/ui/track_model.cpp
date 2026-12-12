@@ -1,0 +1,244 @@
+#include "ui/track_model.h"
+
+#include "library/library.h"
+#include "player/player.h"
+
+#include <QHash>
+#include <QVariantMap>
+#include <algorithm>
+
+namespace hxdl {
+
+TrackModel::TrackModel(Library *lib, Player *player, QObject *parent)
+    : QAbstractListModel(parent), lib_(lib), player_(player) {
+    connect(lib_, &Library::changed, this, [this] {
+        beginResetModel();
+        current_ = player_->current();
+        endResetModel();
+    });
+    connect(player_, &Player::trackChanged, this, [this] {
+        const int old = current_;
+        current_ = player_->current();
+        for (int r : {old, current_})
+            if (r >= 0 && r < rowCount())
+                emit dataChanged(index(r), index(r), {Current});
+    });
+}
+
+int TrackModel::rowCount(const QModelIndex &parent) const {
+    return parent.isValid() ? 0 : int(lib_->tracks().size());
+}
+
+QVariant TrackModel::data(const QModelIndex &index, int role) const {
+    const auto &all = lib_->tracks();
+    if (!index.isValid() || index.row() >= all.size())
+        return {};
+    const LibraryTrack &t = all[index.row()];
+    switch (role) {
+    case Title: return t.title;
+    case Artist: return t.artist;
+    case Group: return t.group;
+    case Album: return t.origin == Origin::Local ? t.album : t.group; // 列表里 "专辑 / 番剧" 一列
+    case Folder: return t.folder;
+    case Local: return t.origin == Origin::Local;
+    case Cover: return lib_->coverUrl(t);
+    case LyricCount: return int(t.lyrics.size());
+    case LibIndex: return index.row();
+    case Current: return index.row() == current_;
+    case Duration: return t.durationMs;
+    case AddedAt: return t.addedAt;
+    case SearchText:
+        return QString(t.title + QLatin1Char(' ') + t.artist + QLatin1Char(' ') + t.group + QLatin1Char(' ') + t.album)
+            .toLower();
+    default: return {};
+    }
+}
+
+QHash<int, QByteArray> TrackModel::roleNames() const {
+    return {{Title, "title"},       {Artist, "artist"},     {Group, "group"},           {Album, "album"},
+            {Folder, "folder"},     {Local, "local"},       {Cover, "cover"},           {LyricCount, "lyricCount"},
+            {LibIndex, "libIndex"}, {Current, "isCurrent"}, {SearchText, "searchText"}, {Duration, "duration"},
+            {AddedAt, "addedAt"}};
+}
+
+TrackFilter::TrackFilter(TrackModel *src, Library *lib, Player *player, QObject *parent)
+    : QSortFilterProxyModel(parent), lib_(lib), player_(player) {
+    setSourceModel(src);
+    setDynamicSortFilter(false); // 只在换排序方式与曲库刷新时排, 播放中不动
+    connect(this, &QAbstractItemModel::modelReset, this, &TrackFilter::countChanged);
+    connect(this, &QAbstractItemModel::rowsInserted, this, &TrackFilter::countChanged);
+    connect(this, &QAbstractItemModel::rowsRemoved, this, &TrackFilter::countChanged);
+    connect(player_, &Player::trackChanged, this, &TrackFilter::countChanged);
+    connect(lib_, &Library::changed, this, [this] {
+        rebuildGroups();
+        sort(0);
+    });
+    rebuildGroups();
+    sort(0);
+}
+
+bool TrackFilter::originAccepts(bool local) const {
+    return !((origin_ == 1 && local) || (origin_ == 2 && !local));
+}
+
+QString TrackFilter::groupOf(const LibraryTrack &t) const {
+    if (t.origin != Origin::Local)
+        return t.group;
+    switch (groupBy_) {
+    case GroupBy::Album: return t.album;
+    case GroupBy::Artist: return t.artist.isEmpty() ? QStringLiteral("未知歌手") : t.artist;
+    case GroupBy::Folder: break;
+    }
+    return t.folder;
+}
+
+void TrackFilter::setQuery(const QString &q) {
+    if (q == query_)
+        return;
+    beginFilterChange();
+    query_ = q;
+    endFilterChange(Direction::Rows);
+    emit filterChanged();
+}
+
+void TrackFilter::setGroup(const QString &g) {
+    if (g == group_)
+        return;
+    beginFilterChange();
+    group_ = g;
+    endFilterChange(Direction::Rows);
+    emit filterChanged();
+}
+
+void TrackFilter::setOrigin(int o) {
+    if (o == origin_)
+        return;
+    beginFilterChange();
+    origin_ = o;
+    group_.clear();
+    endFilterChange(Direction::Rows);
+    rebuildGroups();
+    emit filterChanged();
+}
+
+void TrackFilter::setGroupBy(int g) {
+    const GroupBy v = GroupBy(std::clamp(g, 0, 2));
+    if (v == groupBy_)
+        return;
+    beginFilterChange();
+    groupBy_ = v;
+    group_.clear();
+    endFilterChange(Direction::Rows);
+    rebuildGroups();
+    emit filterChanged();
+}
+
+void TrackFilter::setSortBy(int s) {
+    const SortBy v = SortBy(std::clamp(s, 0, 4));
+    if (v == sortBy_)
+        return;
+    sortBy_ = v;
+    invalidate();
+    sort(0);
+    emit filterChanged();
+}
+
+int TrackFilter::currentRow() const {
+    const int lib = player_->current();
+    if (lib < 0)
+        return -1;
+    return mapFromSource(sourceModel()->index(lib, 0)).row();
+}
+
+void TrackFilter::play(int row) {
+    QList<int> queue;
+    for (int r = 0; r < rowCount(); ++r)
+        queue << mapToSource(index(r, 0)).row();
+    if (row >= 0 && row < queue.size())
+        player_->playIndex(queue[row], queue);
+}
+
+bool TrackFilter::filterAcceptsRow(int row, const QModelIndex &parent) const {
+    const auto &all = lib_->tracks();
+    if (parent.isValid() || row >= all.size())
+        return false;
+    const LibraryTrack &t = all[row];
+    if (!originAccepts(t.origin == Origin::Local))
+        return false;
+    if (!group_.isEmpty() && groupOf(t) != group_)
+        return false;
+    if (query_.isEmpty())
+        return true;
+    const QString hay = sourceModel()->index(row, 0).data(TrackModel::SearchText).toString();
+    const auto words = query_.toLower().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    return std::all_of(words.begin(), words.end(), [&](const QString &w) { return hay.contains(w); });
+}
+
+bool TrackFilter::lessThan(const QModelIndex &a, const QModelIndex &b) const {
+    const auto &all = lib_->tracks();
+    const LibraryTrack &x = all[a.row()];
+    const LibraryTrack &y = all[b.row()];
+    auto text = [](const QString &p, const QString &q) { return p.localeAwareCompare(q); };
+    switch (sortBy_) {
+    case SortBy::Title:
+        if (const int c = text(x.title, y.title))
+            return c < 0;
+        break;
+    case SortBy::Artist:
+        if (const int c = text(x.artist, y.artist))
+            return c < 0;
+        if (const int c = text(x.album, y.album))
+            return c < 0;
+        break;
+    case SortBy::Added:
+        if (x.addedAt != y.addedAt)
+            return x.addedAt > y.addedAt; // 新的在前
+        break;
+    case SortBy::Duration:
+        if (x.durationMs != y.durationMs)
+            return x.durationMs < y.durationMs;
+        break;
+    case SortBy::Default:
+        // 博客曲库保持 playlist.json 的顺序, 本地按分组再按标题
+        if ((x.origin == Origin::Local) != (y.origin == Origin::Local))
+            return x.origin != Origin::Local;
+        if (x.origin == Origin::Local) {
+            if (const int c = text(groupOf(x), groupOf(y)))
+                return c < 0;
+            if (const int c = text(x.title, y.title))
+                return c < 0;
+        }
+        break;
+    }
+    return a.row() < b.row();
+}
+
+// 侧栏分组: 名字, 封面 (组里第一张), 曲目数; 顺序同第一次出现
+void TrackFilter::rebuildGroups() {
+    QVariantList out;
+    QHash<QString, int> at;
+    for (const LibraryTrack &t : lib_->tracks()) {
+        if (!originAccepts(t.origin == Origin::Local))
+            continue;
+        const QString g = groupOf(t);
+        auto it = at.find(g);
+        if (it == at.end()) {
+            it = at.insert(g, int(out.size()));
+            out << QVariantMap{{QStringLiteral("name"), g},
+                               {QStringLiteral("cover"), QUrl()},
+                               {QStringLiteral("count"), 0},
+                               {QStringLiteral("local"), t.origin == Origin::Local}};
+        }
+        QVariantMap m = out[*it].toMap();
+        m[QStringLiteral("count")] = m.value(QStringLiteral("count")).toInt() + 1;
+        if (m.value(QStringLiteral("cover")).toUrl().isEmpty())
+            m[QStringLiteral("cover")] = lib_->coverUrl(t);
+        out[*it] = m;
+    }
+    if (out != groups_) {
+        groups_ = out;
+        emit groupsChanged();
+    }
+}
+
+} // namespace hxdl

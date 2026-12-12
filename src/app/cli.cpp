@@ -31,7 +31,7 @@ void fail(const QString &msg) {
 
 std::optional<CliOptions> parseCli(const QStringList &args) {
     QCommandLineParser p;
-    p.setApplicationDescription(QStringLiteral("HXLoLi 桌面歌词浮层"));
+    p.setApplicationDescription(QStringLiteral("HXLoLi Music: 播放器与桌面歌词浮层"));
     p.addHelpOption();
     p.addVersionOption();
     const QCommandLineOption list(QStringLiteral("list-outputs"), QStringLiteral("列出显示器及其身份后退出"));
@@ -47,17 +47,38 @@ std::optional<CliOptions> parseCli(const QStringList &args) {
     const QCommandLineOption layer(QStringLiteral("layer"), QStringLiteral("top|overlay"), QStringLiteral("layer"));
     const QCommandLineOption unlock(QStringLiteral("unlocked"), QStringLiteral("启动时不穿透点击"));
     const QCommandLineOption noTray(QStringLiteral("no-tray"), QStringLiteral("不显示托盘图标"));
+    const QCommandLineOption hidden(QStringLiteral("hidden"), QStringLiteral("启动时不打开播放器窗口"));
+    const QCommandLineOption toggle(QStringLiteral("toggle"), QStringLiteral("让运行中的实例播放/暂停"));
+    const QCommandLineOption next(QStringLiteral("next"), QStringLiteral("让运行中的实例放下一首"));
+    const QCommandLineOption prev(QStringLiteral("prev"), QStringLiteral("让运行中的实例放上一首"));
+    const QCommandLineOption play(QStringLiteral("play"), QStringLiteral("让运行中的实例放曲库第 n 首 (0 起)"),
+                                  QStringLiteral("n"));
+    const QCommandLineOption seek(QStringLiteral("seek"), QStringLiteral("让运行中的实例跳到该毫秒"),
+                                  QStringLiteral("ms"));
     const QCommandLineOption pinOnly(QStringLiteral("pin-only"), QStringLiteral("写完配置就退出"));
     const QCommandLineOption port(QStringLiteral("port"), QStringLiteral("WebSocket 端口 (默认 47821)"),
                                   QStringLiteral("port"));
-    const QCommandLineOption fps(QStringLiteral("fps"), QStringLiteral("动画帧上限 (默认 30)"), QStringLiteral("fps"));
-    p.addOptions({list, pin, anchor, margin, size, layer, unlock, noTray, pinOnly, port, fps});
+    const QCommandLineOption fps(QStringLiteral("fps"), QStringLiteral("动画帧上限 (默认 24, 同博客)"),
+                                 QStringLiteral("fps"));
+    p.addOptions({list, pin, anchor, margin, size, layer, unlock, noTray, hidden, toggle, next, prev, play, seek,
+                  pinOnly, port, fps});
     p.process(args);
 
     CliOptions o;
     o.listOutputs = p.isSet(list);
     o.pinConnector = p.value(pin);
     o.noTray = p.isSet(noTray);
+    o.startHidden = p.isSet(hidden);
+    if (p.isSet(toggle))
+        o.command = "toggle";
+    else if (p.isSet(next))
+        o.command = "next";
+    else if (p.isSet(prev))
+        o.command = "prev";
+    else if (p.isSet(play))
+        o.command = "play " + p.value(play).toUtf8();
+    else if (p.isSet(seek))
+        o.command = "seek " + p.value(seek).toUtf8();
     o.exitAfterPin = p.isSet(pinOnly);
     if (p.isSet(unlock))
         o.locked = false;

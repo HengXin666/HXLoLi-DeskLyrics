@@ -46,16 +46,23 @@ public slots:
     void loadTrack(const hxdl::TrackAssets &assets, quint64 token);
     void unloadTrack();
     void render(const hxdl::FrameRequest &req);
+    void setMaxCanvasScale(double k);
 
 signals:
     void trackLoaded(quint64 token, const hxdl::EventIndex &index, double parseMs);
     void trackFailed(quint64 token, const QString &why);
     // image 为空表示没有可画的内容; changed=false 表示与上一帧相同, 不必重绘
-    void frameReady(quint64 seq, const QImage &image, bool changed, double renderMs);
+    // drawn: 歌词实际画到的范围 (物理像素), 解锁时浮窗把它标出来
+    void frameReady(quint64 seq, const QImage &image, bool changed, double renderMs, const QRectF &drawn);
+    // 合成了一帧: libass+混合与裁剪缩放的耗时, 当前画布倍数 (性能页用)
+    void frameStats(double blendMs, double composeMs, double canvasScale);
 
 private:
     std::unique_ptr<OctopusRenderer> renderer_;
     CropSource crop_;
+    double canvasScale_ = 1.0; // 画布相对 1920x1080 的倍数 (浮窗大时放大)
+    double maxScale_ = 1.5;    // 倍数上限, 由清晰度设置决定
+    QSize scaledFor_;          // canvasScale_ 按这个输出尺寸算的
     QImage canvas_;            // 1920x1080 预乘, 对应博客的 renderCanvas
     std::vector<QRect> dirty_; // 上一帧写过的块, 下一帧先清掉
     QSize lastPx_;

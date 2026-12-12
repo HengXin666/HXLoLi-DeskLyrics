@@ -1,0 +1,62 @@
+# 推送与 PR 时编译 (不打包); 与 release.yml 同一个 Arch 容器与依赖
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["site/**", "docs/**", "**.md"]
+  pull_request:
+    branches: [main]
+    paths-ignore: ["site/**", "docs/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OCTOPUS_REPO: https://github.com/HengXin666/JavascriptSubtitlesOctopus
+  OCTOPUS_REV: 91ba0f765ebdd4abd40b737b44364c4024b85dbb
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - name: 安装依赖
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel git cmake ninja gperf python \
+            qt6-base qt6-declarative qt6-wayland qt6-websockets qt6-multimedia qt6-multimedia-ffmpeg qt6-svg qt6-tools \
+            layer-shell-qt kstatusnotifieritem extra-cmake-modules taglib zlib
+
+      - uses: actions/checkout@v4
+
+      - name: 取 fork 源码
+        run: |
+          git init -q /opt/octopus-fork
+          git -C /opt/octopus-fork fetch -q --depth 1 "$OCTOPUS_REPO" "$OCTOPUS_REV"
+          git -C /opt/octopus-fork checkout -q FETCH_HEAD
+
+      - name: 缓存 fork 依赖
+        id: deps
+        uses: actions/cache@v4
+        with:
+          path: /opt/hxdl-deps
+          key: hxdl-deps-${{ env.OCTOPUS_REV }}-${{ hashFiles('render/deps/build-fork-deps.sh') }}
+
+      - name: 编译 fork 依赖
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: bash render/deps/build-fork-deps.sh /opt/octopus-fork /opt/hxdl-deps
+
+      - name: 编译
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DHXDL_DEPS_PREFIX=/opt/hxdl-deps
+          cmake --build build
+
+      - name: 冒烟
+        run: QT_QPA_PLATFORM=offscreen ./build/hx-desk-lyrics --version

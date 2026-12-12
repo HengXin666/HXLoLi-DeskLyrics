@@ -1,0 +1,133 @@
+// 曲目行 (酷狗式): 序号 | 封面 + 歌名 / 歌手 | 专辑或番剧 | 时长 | 歌词 | 来源; 右侧几列定宽, 不挤专辑
+import QtQuick
+import QtQuick.Layouts
+
+Rectangle {
+    id: row
+    required property int index
+    required property string title
+    required property string artist
+    required property string album
+    required property bool local
+    required property url cover
+    required property int lyricCount
+    required property bool isCurrent
+    required property var duration
+    signal activated()
+
+    // 与表头共用的列宽
+    readonly property int colIndex: 36
+    readonly property int colTime: 56
+    readonly property int colLyric: 76
+    readonly property int colOrigin: 48
+
+    height: 58
+    radius: Theme.radiusMd
+    color: isCurrent ? Theme.accentSoft : (hover.hovered ? Theme.surface1 : "transparent")
+    Behavior on color { ColorAnimation { duration: Theme.dur } }
+
+    function fmt(ms) {
+        if (!ms || ms <= 0) return "";
+        const s = Math.floor(ms / 1000);
+        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 8
+        anchors.rightMargin: 14
+        spacing: 12
+        Item {
+            Layout.preferredWidth: row.colIndex
+            Layout.fillHeight: true
+            Text {
+                anchors.centerIn: parent
+                visible: !row.isCurrent && !hover.hovered
+                text: row.index + 1
+                color: Theme.textFaint
+                font.pixelSize: 12
+            }
+            // 当前这首: 播放时三根条跟着实时电平跳, 暂停时静止; 悬停: 播放键
+            NowPlaying {
+                anchors.centerIn: parent
+                visible: row.isCurrent && !hover.hovered
+                playing: player.playing
+                // 只有当前行订阅电平, 其他行不随之重算
+                levels: visible && playing ? player.meter.levels : []
+            }
+            IconButton {
+                anchors.centerIn: parent
+                visible: hover.hovered
+                size: 28
+                iconSize: 18
+                active: true
+                path: row.isCurrent && player.playing ? Theme.icon.pause : Theme.icon.play
+                onClicked: row.isCurrent ? player.toggle() : row.activated()
+            }
+        }
+        Cover {
+            source: row.cover
+            size: 40
+            scale: hover.hovered ? 1.06 : 1
+            Behavior on scale { NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 120
+            spacing: 2
+            MarqueeText {
+                Layout.fillWidth: true
+                text: row.title
+                color: row.isCurrent ? Theme.accent : Theme.text
+                font.pixelSize: 14
+                running: hover.hovered
+            }
+            Text {
+                Layout.fillWidth: true
+                text: row.artist
+                color: Theme.textDim
+                font.pixelSize: 12
+                elide: Text.ElideRight
+            }
+        }
+        Text {
+            Layout.preferredWidth: Math.max(90, row.width * 0.24)
+            text: row.album
+            color: Theme.textFaint
+            font.pixelSize: 12
+            elide: Text.ElideRight
+        }
+        Text {
+            Layout.preferredWidth: row.colTime
+            horizontalAlignment: Text.AlignRight
+            text: row.fmt(row.duration)
+            color: Theme.textFaint
+            font.pixelSize: 12
+        }
+        Item {
+            Layout.preferredWidth: row.colLyric
+            Layout.fillHeight: true
+            Badge {
+                anchors.centerIn: parent
+                visible: row.lyricCount > 0
+                text: row.lyricCount > 1 ? "ASS ×" + row.lyricCount : "ASS"
+                tint: Theme.accent
+            }
+        }
+        Item {
+            Layout.preferredWidth: row.colOrigin
+            Layout.fillHeight: true
+            Badge {
+                anchors.centerIn: parent
+                text: row.local ? "本地" : "博客"
+                tint: row.local ? Theme.imouto : Theme.gold
+            }
+        }
+    }
+    // 悬停用 HoverHandler: 子项 (播放键) 出现后也不会把整行的悬停抢走, 不会来回闪
+    HoverHandler { id: hover }
+    TapHandler {
+        acceptedButtons: Qt.LeftButton
+        onDoubleTapped: row.activated()
+    }
+}

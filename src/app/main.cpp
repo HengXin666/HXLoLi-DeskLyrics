@@ -1,24 +1,42 @@
-// 入口: 解析命令行, 读配置, 启动浮层与托盘
+// 入口: 解析命令行, 读配置, 已有实例时把它的窗口叫出来, 否则启动播放器, 浮层与托盘
+#include "app/app.h"
 #include "app/cli.h"
-#include "app/controller.h"
-#include "app/lyrics_session.h"
-#include "app/tray.h"
 
 #include <QApplication>
-#include <QDir>
-#include <QStandardPaths>
+#include <QCoreApplication>
+#include <QIcon>
+#include <QQuickStyle>
 #include <cstdio>
-#include <memory>
 
 int main(int argc, char *argv[]) {
     // nohup 启动时 stderr 不是终端, Qt 默认会把日志转给 journald
     if (!qEnvironmentVariableIsSet("QT_FORCE_STDERR_LOGGING"))
         qputenv("QT_FORCE_STDERR_LOGGING", "1");
     qSetMessagePattern(QStringLiteral("%{time hh:mm:ss.zzz} %{message}"));
+    // 遥控命令 (--toggle/--next/--prev/--play/--seek) 只连本地套接字, 不需要图形会话: 从快捷键脚本, tty 或 ssh 里也能用
+    for (int i = 1; i < argc; ++i) {
+        const QByteArray a(argv[i]);
+        if (a == "--toggle" || a == "--next" || a == "--prev" || a.startsWith("--play") || a.startsWith("--seek")) {
+            QCoreApplication core(argc, argv);
+            QCoreApplication::setApplicationName(QStringLiteral("hx-desk-lyrics"));
+            const auto cli = hxdl::parseCli(QCoreApplication::arguments());
+            if (!cli)
+                return 2;
+            if (hxdl::App::handOffToRunning(cli->command))
+                return 0;
+            std::fprintf(stderr, "hx-desk-lyrics: no running instance\n");
+            return 1;
+        }
+    }
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("hx-desk-lyrics"));
+    QApplication::setApplicationDisplayName(QStringLiteral("HXLoLi Music"));
     QApplication::setApplicationVersion(QStringLiteral(PROJECT_VERSION));
+    QApplication::setDesktopFileName(QStringLiteral("hx-desk-lyrics"));
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/hx-desk-lyrics.png")));
     QApplication::setQuitOnLastWindowClosed(false);
+    // 主窗口自己画全部控件, 不跟系统 (Breeze) 风格走
+    QQuickStyle::setStyle(QStringLiteral("Basic"));
 
     const auto cli = hxdl::parseCli(QApplication::arguments());
     if (!cli)
@@ -42,22 +60,14 @@ int main(int argc, char *argv[]) {
     }
     if (cli->exitAfterPin)
         return 0;
+    if (hxdl::App::handOffToRunning(cli->command)) {
+        qInfo("[app] already running, sent '%s'", cli->command.constData());
+        return 0;
+    }
+    if (cli->command != "show")
+        return 1; // 遥控命令却没有实例在跑
 
-    hxdl::Controller ctl(cfg);
-    hxdl::SessionOptions opt;
-    opt.port = cfg.port;
-    opt.maxFps = cfg.maxFps;
-    opt.cacheRoot =
-        QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/hx-desk-lyrics");
-    // 网络都不通时的最后来源: 本机的 HXLoLi-Music 仓库
-    for (const char *rel : {"/Loli/code/HXLoLis/blog/HXLoLi-Music", "/Loli/code/HXLoLis/HXLoLi-Music"})
-        opt.localMusicRoots << QDir::homePath() + QLatin1String(rel);
-    hxdl::LyricsSession session(ctl.window(), opt);
-    QObject::connect(&ctl, &hxdl::Controller::stateChanged, &session, &hxdl::LyricsSession::windowChanged);
-    QObject::connect(ctl.window(), &hxdl::OverlayWindow::exposedChanged, &session, &hxdl::LyricsSession::windowChanged);
-    ctl.start();
-    std::unique_ptr<hxdl::Tray> tray;
-    if (!cli->noTray)
-        tray = std::make_unique<hxdl::Tray>(&ctl);
+    hxdl::App hub({cfg, !cli->noTray, cli->startHidden});
+    hub.start();
     return app.exec();
 }

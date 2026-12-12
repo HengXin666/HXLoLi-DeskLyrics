@@ -6,6 +6,7 @@
 #include <QPainter>
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <unistd.h>
 
 namespace hxdl {
@@ -14,6 +15,7 @@ namespace {
 
 constexpr int kFrameW = 1920;
 constexpr int kFrameH = 1080;
+// 画布最多放大到 3 倍 (5760x3240); 再大 libass 每帧的像素量太多
 
 double msSince(std::chrono::steady_clock::time_point t0) {
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
@@ -79,26 +81,48 @@ void RenderWorker::loadTrack(const TrackAssets &a, quint64 token) {
     for (int i = 0; i < tr->n_events; ++i)
         spans.push_back({tr->events[i].Start, tr->events[i].Start + tr->events[i].Duration});
     crop_ = a.crop;
-    if (canvas_.isNull())
-        canvas_ = QImage(kFrameW, kFrameH, QImage::Format_ARGB32_Premultiplied);
+    canvasScale_ = 1.0;
+    scaledFor_ = {};
+    canvas_ = QImage(kFrameW, kFrameH, QImage::Format_ARGB32_Premultiplied);
     canvas_.fill(Qt::transparent);
     dirty_.clear();
     lastPx_ = {};
     emit trackLoaded(token, EventIndex::build(std::move(spans)), msSince(t0));
 }
 
+void RenderWorker::setMaxCanvasScale(double k) {
+    maxScale_ = std::max(1.0, k);
+    scaledFor_ = {}; // 下一帧重算倍数
+}
+
 void RenderWorker::render(const FrameRequest &req) {
     const auto t0 = std::chrono::steady_clock::now();
     if (!renderer_ || req.devicePx.isEmpty()) {
-        emit frameReady(req.seq, QImage(), true, 0);
+        emit frameReady(req.seq, QImage(), true, 0, QRectF());
         return;
+    }
+    // 浮窗变了才重算画布倍数: 取整首歌最需要放大的那一块, 向上取到 0.25 档, 让每块都是从更大的图缩小画出
+    if (req.devicePx != scaledFor_) {
+        scaledFor_ = req.devicePx;
+        const double k = std::clamp(std::ceil(crop_.maxScaleFor(req.devicePx) * 4 - 1e-6) / 4, 1.0, maxScale_);
+        if (k != canvasScale_) {
+            canvasScale_ = k;
+            const QSize c(int(std::lround(kFrameW * k)), int(std::lround(kFrameH * k)));
+            renderer_->resizeCanvas(c.width(), c.height());
+            canvas_ = QImage(c, QImage::Format_ARGB32_Premultiplied);
+            canvas_.fill(Qt::transparent);
+            dirty_.clear();
+            lastPx_ = {};
+            qInfo("[render] canvas x%.2f (%dx%d) for %dx%d", k, c.width(), c.height(), req.devicePx.width(),
+                  req.devicePx.height());
+        }
     }
     const bool force = req.force || req.devicePx != lastPx_;
     // 与浏览器一样把毫秒换成秒的 double, fork 代码里再 (int)(tm*1000)
     const double tSec = double(req.timeMs) / 1000.0;
     const ClusterFrame &cf = renderer_->renderClusters(tSec, force);
     if (cf.changed == 0 && !force) {
-        emit frameReady(req.seq, QImage(), false, msSince(t0));
+        emit frameReady(req.seq, QImage(), false, msSince(t0), QRectF());
         return;
     }
     lastPx_ = req.devicePx;
@@ -118,26 +142,30 @@ void RenderWorker::render(const FrameRequest &req) {
     cp.end();
 
     if (cf.pieces.empty()) {
-        emit frameReady(req.seq, QImage(), true, msSince(t0));
+        emit frameReady(req.seq, QImage(), true, msSince(t0), QRectF());
         return;
     }
     QImage out(req.devicePx, QImage::Format_ARGB32_Premultiplied);
     out.fill(Qt::transparent);
     QPainter p(&out);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
-    for (const DrawOp &op : layoutAt(crop_, tSec, canvas_.size(), req.devicePx))
+    QRectF drawn;
+    for (const DrawOp &op : layoutAt(crop_, tSec, canvas_.size(), req.devicePx)) {
         p.drawImage(op.dst, canvas_, op.src);
+        drawn = drawn.united(op.dst);
+    }
     p.end();
     out.setDevicePixelRatio(req.dpr);
     const double total = msSince(t0);
     blendMs_ += blendMs;
     composeMs_ += total - blendMs;
+    emit frameStats(blendMs, total - blendMs, canvasScale_);
     if (++stats_ % 300 == 0)
         qInfo("[render] last %d frames: libass+blend %.2f ms, crop+scale %.2f ms (%zu pieces, out %dx%d)", 300,
               blendMs_ / 300, composeMs_ / 300, cf.pieces.size(), req.devicePx.width(), req.devicePx.height());
     if (stats_ % 300 == 0)
         blendMs_ = composeMs_ = 0;
-    emit frameReady(req.seq, out, true, total);
+    emit frameReady(req.seq, out, true, total, drawn);
 }
 
 } // namespace hxdl

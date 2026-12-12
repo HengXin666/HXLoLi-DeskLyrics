@@ -1,4 +1,4 @@
-// 托盘图标: 锁定 (点击穿透), 置顶层, 选择显示器, 退出
+// 托盘图标: 左键打开播放器; 菜单里有播放控制, 桌面歌词的显示, 锁定, 层级, 显示器, 自启与退出
 #pragma once
 
 #include <QObject>
@@ -8,17 +8,17 @@ class QMenu;
 
 namespace hxdl {
 
-class Controller;
+class App;
 
 class Tray : public QObject {
     Q_OBJECT
 public:
-    explicit Tray(Controller *ctl, QObject *parent = nullptr);
+    explicit Tray(App *app, QObject *parent = nullptr);
 
 private:
     void rebuildMenu();
 
-    Controller *ctl_;
+    App *app_;
     KStatusNotifierItem *sni_;
     QMenu *menu_;
 };

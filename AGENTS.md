@@ -1,7 +1,7 @@
 # AGENTS.md
 
 - 文本规则遵循 HX-Home `.agents/rules.md`: 中文正文用英文标点, 句末不加句号, 单文件 ≤500 行
-- 提交格式 `[type(scope)]: 说明`, 正文写为什么; 本仓库只在本地, 不推送
+- 提交格式 `[type(scope)]: 说明`, 正文写为什么; main 公开在 GitHub, 只经由 feat 分支合并; 发版改 CMakeLists 版本号后推 v<版本> 标签, release 工作流打 AppImage 发到 Release
 - 提交前 `clang-format -i src/*/*.cpp src/*/*.h` 并 `cmake --build build` 无警告
 - 每份状态一个所有者: 配置只有 `src/app/config` 写; 窗口不知道歌词来源; 输出匹配不碰窗口
 - 空闲时不得有定时器或轮询, 只在内容变化时重绘
