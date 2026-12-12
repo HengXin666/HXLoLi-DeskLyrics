@@ -1,0 +1,151 @@
+// 曲目行 (酷狗式): 序号 | 封面 + 歌名 / 歌手 | 专辑或番剧 | 时长 | 歌词 | 来源; 右侧几列定宽, 不挤专辑
+import QtQuick
+import QtQuick.Layouts
+
+Rectangle {
+    id: row
+    required property int index
+    required property string title
+    required property string artist
+    required property string album
+    required property bool local
+    required property url cover
+    required property int lyricCount
+    required property bool isCurrent
+    required property var duration
+    signal activated()
+
+    // 与表头共用的列宽
+    readonly property int colIndex: 36
+    readonly property int colTime: 56
+    readonly property int colLyric: 76
+    readonly property int colOrigin: 48
+
+    height: 58
+    radius: Theme.radiusMd
+    color: isCurrent ? Theme.accentSoft : (area.containsMouse ? Theme.surface1 : "transparent")
+    Behavior on color { ColorAnimation { duration: Theme.dur } }
+
+    function fmt(ms) {
+        if (!ms || ms <= 0) return "";
+        const s = Math.floor(ms / 1000);
+        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 8
+        anchors.rightMargin: 14
+        spacing: 12
+        Item {
+            Layout.preferredWidth: row.colIndex
+            Layout.fillHeight: true
+            Text {
+                anchors.centerIn: parent
+                visible: !(row.isCurrent && player.playing) && !area.containsMouse
+                text: row.index + 1
+                color: row.isCurrent ? Theme.accent : Theme.textFaint
+                font.pixelSize: 12
+            }
+            // 正在播放: 跳动的三根条; 悬停: 播放键
+            Row {
+                anchors.centerIn: parent
+                spacing: 2
+                visible: row.isCurrent && player.playing && !area.containsMouse
+                Repeater {
+                    model: 3
+                    Rectangle {
+                        required property int index
+                        width: 3
+                        height: 6
+                        radius: 1.5
+                        anchors.bottom: parent.bottom
+                        color: Theme.accent
+                        SequentialAnimation on height {
+                            running: row.isCurrent && player.playing && row.visible
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 14; duration: 300 + index * 90; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 5; duration: 300 + index * 90; easing.type: Easing.InOutSine }
+                        }
+                    }
+                }
+            }
+            IconButton {
+                anchors.centerIn: parent
+                visible: area.containsMouse
+                size: 28
+                iconSize: 18
+                active: true
+                path: row.isCurrent && player.playing ? Theme.icon.pause : Theme.icon.play
+                onClicked: row.isCurrent ? player.toggle() : row.activated()
+            }
+        }
+        Cover {
+            source: row.cover
+            size: 40
+            scale: area.containsMouse ? 1.06 : 1
+            Behavior on scale { NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 120
+            spacing: 2
+            Text {
+                Layout.fillWidth: true
+                text: row.title
+                color: row.isCurrent ? Theme.accent : Theme.text
+                font.pixelSize: 14
+                elide: Text.ElideRight
+            }
+            Text {
+                Layout.fillWidth: true
+                text: row.artist
+                color: Theme.textDim
+                font.pixelSize: 12
+                elide: Text.ElideRight
+            }
+        }
+        Text {
+            Layout.preferredWidth: Math.max(90, row.width * 0.24)
+            text: row.album
+            color: Theme.textFaint
+            font.pixelSize: 12
+            elide: Text.ElideRight
+        }
+        Text {
+            Layout.preferredWidth: row.colTime
+            horizontalAlignment: Text.AlignRight
+            text: row.fmt(row.duration)
+            color: Theme.textFaint
+            font.pixelSize: 12
+        }
+        Item {
+            Layout.preferredWidth: row.colLyric
+            Layout.fillHeight: true
+            Badge {
+                anchors.centerIn: parent
+                visible: row.lyricCount > 0
+                text: row.lyricCount > 1 ? "ASS ×" + row.lyricCount : "ASS"
+                tint: Theme.accent
+            }
+        }
+        Item {
+            Layout.preferredWidth: row.colOrigin
+            Layout.fillHeight: true
+            Badge {
+                anchors.centerIn: parent
+                text: row.local ? "本地" : "博客"
+                tint: row.local ? Theme.imouto : Theme.gold
+            }
+        }
+    }
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton
+        onDoubleClicked: row.activated()
+        propagateComposedEvents: true
+        z: -1
+    }
+}

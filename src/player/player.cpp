@@ -320,7 +320,8 @@ void Player::cycleMode() {
 }
 
 double Player::addLyricOffset(double ms) {
-    prefs_.offsetMs += ms;
+    prefs_.offsetMs = ms == 0 ? 0 : prefs_.offsetMs + ms; // 0 表示清零
+    emit lyricOffsetChanged();
     saveTimer_.start();
     sendState(false);
     return prefs_.offsetMs;

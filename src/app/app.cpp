@@ -5,11 +5,13 @@
 #include "app/tray.h"
 #include "library/library.h"
 #include "player/player.h"
+#include "ui/perf_monitor.h"
 #include "ui/track_model.h"
 
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QLocalServer>
 #include <QLocalSocket>
@@ -85,10 +87,12 @@ App::App(AppOptions opt, QObject *parent) : QObject(parent), opt_(std::move(opt)
 
     model_ = std::make_unique<TrackModel>(lib_.get(), player_.get());
     filter_ = std::make_unique<TrackFilter>(model_.get(), lib_.get(), player_.get());
+    perf_ = std::make_unique<PerfMonitor>(session_.get());
 }
 
 App::~App() {
     player_->setLyricsSink({});
+    perf_->setActive(false);
     if (engine_)
         engine_.reset();
 }
@@ -154,6 +158,7 @@ void App::showMain() {
         ctx->setContextProperty(QStringLiteral("app"), this);
         ctx->setContextProperty(QStringLiteral("player"), player_.get());
         ctx->setContextProperty(QStringLiteral("tracks"), filter_.get());
+        ctx->setContextProperty(QStringLiteral("perf"), perf_.get());
         engine_->loadFromModule("HxMusic", "Main");
         if (engine_->rootObjects().isEmpty()) {
             qWarning("[app] main window failed to load");
@@ -258,6 +263,15 @@ void App::setLocked(bool on) {
     emit overlayChanged();
 }
 
+bool App::overlayLayer() const {
+    return ctl_->config().overlayLayer;
+}
+
+void App::setOverlayLayer(bool on) {
+    ctl_->setOverlayLayer(on);
+    emit overlayChanged();
+}
+
 QString App::overlayScreen() const {
     return ctl_->currentConnector();
 }
@@ -276,6 +290,15 @@ void App::addMusicDir(const QUrl &dir) {
     player_->prefs().musicDirs = dirs;
     player_->savePrefs();
     emit musicDirsChanged();
+}
+
+void App::pickMusicDir() {
+    const QString start = lib_->musicDirs().isEmpty() ? QDir::homePath() : lib_->musicDirs().constLast();
+    const QString dir = QFileDialog::getExistingDirectory(nullptr, QStringLiteral("添加本地音乐文件夹"), start,
+                                                          QFileDialog::ShowDirsOnly);
+    qInfo("[app] picked music dir: %s", qPrintable(dir));
+    if (!dir.isEmpty())
+        addMusicDir(QUrl::fromLocalFile(dir));
 }
 
 void App::removeMusicDir(int i) {

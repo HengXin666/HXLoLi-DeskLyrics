@@ -86,6 +86,12 @@ LyricsSession::LyricsSession(OverlayHub *window, SessionOptions opt, QObject *pa
             setTrackState(Failed{l->track, why});
     });
     connect(worker_, &RenderWorker::frameReady, this, &LyricsSession::onFrame);
+    connect(worker_, &RenderWorker::frameStats, this, [this](double blend, double compose, double k) {
+        ++counters_.frames;
+        counters_.blendMs += blend;
+        counters_.composeMs += compose;
+        counters_.canvasScale = k;
+    });
     reportPhase();
 }
 
@@ -209,6 +215,8 @@ void LyricsSession::onState(const proto::State &s) {
     const auto c = clock_.update({s.positionMs, s.playing, s.rate, s.sentAtEpochMs, s.seek},
                                  PlaybackClock::Steady::now(), double(QDateTime::currentMSecsSinceEpoch()));
     if (!c.hard) {
+        ++counters_.driftN;
+        counters_.driftAbsMs += std::abs(c.driftMs);
         ++driftN_;
         driftAbsSum_ += std::abs(c.driftMs);
         driftAbsMax_ = std::max(driftAbsMax_, std::abs(c.driftMs));
@@ -269,6 +277,8 @@ void LyricsSession::tick() {
     req.dpr = window_->devicePixelRatio();
     req.devicePx = window_->lyricsSize() * req.dpr;
     req.force = forceNext_;
+    ++counters_.requests;
+    counters_.outPx = req.devicePx;
     forceNext_ = false;
     inFlight_ = true;
     QMetaObject::invokeMethod(worker_, "render", Qt::QueuedConnection, Q_ARG(hxdl::FrameRequest, req));

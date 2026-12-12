@@ -49,6 +49,7 @@ class Player : public QObject {
     Q_PROPERTY(double buffering READ buffering NOTIFY bufferingChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(bool lossless READ lossless WRITE setLossless NOTIFY losslessChanged)
+    Q_PROPERTY(double lyricOffset READ lyricOffset NOTIFY lyricOffsetChanged)
 public:
     using Sink = std::function<void(const proto::Message &)>;
 
@@ -85,8 +86,9 @@ public:
     Q_INVOKABLE void setLyricIndex(int i);
     Q_INVOKABLE void cycleLyric();
     Q_INVOKABLE void cycleMode();
-    // 歌词偏移加 ms (正数延后), 返回新的偏移
-    double addLyricOffset(double ms);
+    // 歌词偏移加 ms (歌词时间 = 播放位置 + 偏移), 返回新的偏移
+    Q_INVOKABLE double addLyricOffset(double ms);
+    double lyricOffset() const { return prefs_.offsetMs; }
     void setVolume(double v);
     void setLossless(bool on);
 
@@ -101,6 +103,7 @@ signals:
     void bufferingChanged();
     void statusChanged();
     void losslessChanged();
+    void lyricOffsetChanged();
 
 private:
     void open(int libIndex, bool autoplay, qint64 startMs);

@@ -40,6 +40,18 @@ struct Failed {
 using TrackState = std::variant<NoTrack, Loading, Ready, Failed>;
 
 enum class Phase { Idle, Loading, Playing, Paused, Hidden, Error };
+
+// 渲染计数, 只累加; 性能页按秒取差值
+struct RenderCounters {
+    quint64 frames = 0;     // 合成出新图的帧
+    quint64 requests = 0;   // 发给渲染线程的帧 (含 libass 报未变化的)
+    double blendMs = 0;     // libass + 混合
+    double composeMs = 0;   // 裁剪缩放
+    double canvasScale = 1; // 当前画布倍数
+    double driftAbsMs = 0;  // 平滑校正样本的 |偏差| 之和
+    quint64 driftN = 0;
+    QSize outPx; // 最近一帧的输出尺寸 (物理像素)
+};
 // 消息来源: 博客页面 (WebSocket) 或本机播放器; 最后发来曲目的那个拥有时钟
 enum class Source { Bridge, Player };
 const char *phaseName(Phase p);
@@ -55,6 +67,10 @@ public:
     void windowChanged();
     // 本机播放器的曲目与进度, 与页面消息同一形状
     void feed(const proto::Message &msg, Source from);
+    const RenderCounters &counters() const { return counters_; }
+    QString ownerName() const {
+        return owner_ == Source::Player ? QStringLiteral("播放器") : QStringLiteral("博客页面");
+    }
 
 signals:
     void phaseChanged(hxdl::Phase p);
@@ -85,6 +101,7 @@ private:
     quint64 loadToken_ = 0;
     double offsetMs_ = 0;
     Source owner_ = Source::Bridge;
+    RenderCounters counters_;
 
     QTimer timer_;
     QTimer goneTimer_; // 页面断开后多久回到 Idle

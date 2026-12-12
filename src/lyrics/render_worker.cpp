@@ -152,6 +152,7 @@ void RenderWorker::render(const FrameRequest &req) {
     const double total = msSince(t0);
     blendMs_ += blendMs;
     composeMs_ += total - blendMs;
+    emit frameStats(blendMs, total - blendMs, canvasScale_);
     if (++stats_ % 300 == 0)
         qInfo("[render] last %d frames: libass+blend %.2f ms, crop+scale %.2f ms (%zu pieces, out %dx%d)", 300,
               blendMs_ / 300, composeMs_ / 300, cf.pieces.size(), req.devicePx.width(), req.devicePx.height());

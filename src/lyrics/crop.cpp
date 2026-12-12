@@ -67,10 +67,17 @@ CropSource CropSource::fromDetail(const QJsonObject &detail) {
 
 double CropSource::maxScaleFor(QSize dst) const {
     // 时间轴空区间与没有包围盒时整帧铺满
-    double m = std::min(dst.width() / 1920.0, dst.height() / 1080.0);
+    const double frame = std::min(dst.width() / 1920.0, dst.height() / 1080.0);
+    if (extents.empty())
+        return frame;
+    // 取 80 分位而不是最大: 个别很短的块 (一个字) 要放大很多, 为它把整首歌的画布都放大太费 CPU, 它略微拉伸即可
+    std::vector<double> need;
+    need.reserve(extents.size());
     for (const QSize &e : extents)
-        m = std::max(m, std::min(dst.width() / double(e.width()), dst.height() / double(e.height())));
-    return m;
+        need.push_back(std::min(dst.width() / double(e.width()), dst.height() / double(e.height())));
+    const size_t k = std::min(need.size() - 1, size_t(double(need.size()) * 0.8));
+    std::nth_element(need.begin(), need.begin() + std::ptrdiff_t(k), need.end());
+    return std::max(frame, need[k]);
 }
 
 std::optional<Bounds> boundsAt(const std::vector<BoundsPoint> &tl, double t) {

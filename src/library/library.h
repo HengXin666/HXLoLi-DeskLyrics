@@ -25,7 +25,11 @@ struct LibraryTrack {
     QString id;
     QString title;
     QString artist;
-    QString group; // 远程: 番剧名, 本地: 所在目录名
+    QString group;         // 远程: 番剧名, 本地: 所在目录名
+    QString album;         // 本地: 标签里的专辑 (没有时为目录名)
+    QString folder;        // 本地: 所在目录名
+    qint64 durationMs = 0; // 本地: 标签读出的时长; 远程未知为 0
+    qint64 addedAt = 0;    // 本地: 文件修改时间 (毫秒), 用于 "最近添加" 排序
     Origin origin = Origin::Remote;
     QString audio;    // 远程: 相对路径; 本地: 绝对路径
     QString audioWeb; // 远程: 大文件的 Opus / AAC 副本 (可选)
@@ -84,7 +88,8 @@ private:
     quint64 scanToken_ = 0;
 };
 
-// 本地扫描: 音频文件配同名 .ass (以及 "名.标签.ass"), 同名或 cover.* 封面; "歌手 - 歌名" 拆标题
-QVector<LibraryTrack> scanMusicDirs(const QStringList &dirs);
+// 本地扫描: 音频文件配同名 .ass (以及 "名.标签.ass"); 标题, 歌手, 专辑, 时长与内嵌封面用 TagLib 读,
+// 没有标签时按 "歌手 - 歌名" 拆文件名; 封面依次取内嵌 (存进 coverCache), 同名图片, cover.* / folder.*
+QVector<LibraryTrack> scanMusicDirs(const QStringList &dirs, const QString &coverCache);
 
 } // namespace hxdl

@@ -1,66 +1,90 @@
-// 播放器主窗口: 左侧来源与分组, 中间曲目列表, 底部播放条; 关窗只是隐藏, 托盘里还在
+// 播放器主窗口: 无边圆角窗口, 自绘标题栏; 左侧曲库与分组 (带封面), 中间曲目列表或设置与性能页, 底部播放条.
+// 关窗只是隐藏, 托盘里还在
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Dialogs
 import QtQuick.Layouts
 
 ApplicationWindow {
     id: win
-    width: 1120
-    height: 720
-    minimumWidth: 860
-    minimumHeight: 540
+    width: 1160
+    height: 740
+    minimumWidth: 900
+    minimumHeight: 560
     visible: false
+    flags: Qt.Window | Qt.FramelessWindowHint
+    color: "transparent"
     title: player.current >= 0 ? player.title + " · HXLoLi Music" : "HXLoLi Music"
-    color: Theme.bg
     font.family: "Noto Sans CJK SC"
+    // Basic 风格的菜单与滚动条按调色板着色, 统一成暗色
+    palette.window: Theme.surface0
+    palette.windowText: Theme.text
+    palette.base: Theme.surface0
+    palette.text: Theme.text
+    palette.button: Theme.surface0
+    palette.buttonText: Theme.text
+    palette.light: "#26222b"
+    palette.midlight: "#2c2732"
+    palette.mid: "#4a4452"
+    palette.dark: "#5a5363"
+    palette.highlight: Theme.accent
+    palette.highlightedText: "#17151a"
 
-    function fmt(ms) {
-        if (ms <= 0 || isNaN(ms)) return "0:00"
-        const s = Math.floor(ms / 1000)
-        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
-    }
+    property int page: 0 // 0 曲库, 1 设置与性能
+    readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
+    readonly property int r: maximized ? 0 : Theme.radiusLg
+
+    function toggleMaximized() { if (maximized) showNormal(); else showMaximized(); }
+    function openAbout() { about.open(); }
 
     Shortcut { sequence: "Space"; onActivated: player.toggle() }
-    Shortcut { sequence: "Ctrl+F"; onActivated: search.forceActiveFocus() }
+    Shortcut { sequence: "Ctrl+F"; onActivated: { win.page = 0; search.forceActiveFocus(); } }
     Shortcut { sequence: "Ctrl+Right"; onActivated: player.next() }
     Shortcut { sequence: "Ctrl+Left"; onActivated: player.prev() }
 
-    FolderDialog {
-        id: folderDialog
-        title: "添加本地音乐目录"
-        onAccepted: app.addMusicDir(selectedFolder)
-    }
+    // 性能页只在看得见时采样
+    Binding { target: perf; property: "active"; value: win.visible && win.page === 1 && win.visibility !== Window.Minimized }
 
-    ColumnLayout {
+    AboutDialog { id: about }
+
+    Rectangle {
+        id: frame
         anchors.fill: parent
-        spacing: 0
+        radius: win.r
+        color: Theme.bg
+        border.color: Theme.borderStrong
+        border.width: win.maximized ? 0 : 1
 
         RowLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            anchors.fill: parent
+            anchors.margins: frame.border.width
             spacing: 0
 
             // ---- 侧栏 ----
             Rectangle {
-                Layout.preferredWidth: 232
+                Layout.preferredWidth: 236
                 Layout.fillHeight: true
                 color: Theme.surface0
+                radius: win.r
+                // 右侧两个角不要圆角
+                Rectangle { anchors.right: parent.right; width: parent.radius; height: parent.height; color: parent.color }
+                Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.border }
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 16
-                    spacing: 6
+                    anchors.margins: 14
+                    anchors.topMargin: 16
+                    spacing: 4
 
                     RowLayout {
                         spacing: 10
                         Layout.bottomMargin: 14
+                        Layout.leftMargin: 4
                         Image {
                             source: "qrc:/icons/hx-desk-lyrics.png"
-                            sourceSize: Qt.size(72, 72)
-                            Layout.preferredWidth: 36
-                            Layout.preferredHeight: 36
-                            smooth: true
+                            sourceSize: Qt.size(76, 76)
+                            Layout.preferredWidth: 38
+                            Layout.preferredHeight: 38
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: about.open() }
                         }
                         ColumnLayout {
                             spacing: 0
@@ -71,16 +95,34 @@ ApplicationWindow {
 
                     SectionLabel { text: "曲库" }
                     Repeater {
-                        model: [{ t: "全部歌曲", o: 0 }, { t: "博客曲库", o: 1 }, { t: "本地音乐", o: 2 }]
+                        model: [{ t: "全部歌曲", o: 0, i: Theme.icon.library },
+                                { t: "博客曲库", o: 1, i: Theme.icon.cloud },
+                                { t: "本地音乐", o: 2, i: Theme.icon.folder }]
                         delegate: NavItem {
                             required property var modelData
                             text: modelData.t
-                            selected: tracks.origin === modelData.o && tracks.group === ""
-                            onClicked: { tracks.origin = modelData.o; tracks.group = "" }
+                            icon: modelData.i
+                            selected: win.page === 0 && tracks.origin === modelData.o && tracks.group === ""
+                            onClicked: { win.page = 0; tracks.origin = modelData.o; tracks.group = ""; }
                         }
                     }
 
-                    SectionLabel { text: "分组"; Layout.topMargin: 12 }
+                    RowLayout {
+                        Layout.topMargin: 12
+                        SectionLabel { text: "分组"; Layout.fillWidth: true }
+                        // 本地音乐的分组方式
+                        Repeater {
+                            model: tracks.origin === 2 ? ["文件夹", "专辑", "歌手"] : []
+                            delegate: Text {
+                                required property string modelData
+                                required property int index
+                                text: modelData
+                                color: tracks.groupBy === index ? Theme.accent : Theme.textFaint
+                                font.pixelSize: 11
+                                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: tracks.groupBy = index }
+                            }
+                        }
+                    }
                     ListView {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -89,373 +131,253 @@ ApplicationWindow {
                         model: tracks.groups
                         boundsBehavior: Flickable.StopAtBounds
                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.durMed } }
                         delegate: NavItem {
-                            required property string modelData
+                            required property var modelData
                             width: ListView.view.width
-                            text: modelData
-                            selected: tracks.group === modelData
-                            onClicked: tracks.group = (tracks.group === modelData ? "" : modelData)
+                            text: modelData.name
+                            cover: modelData.cover
+                            showCover: true
+                            count: modelData.count
+                            selected: win.page === 0 && tracks.group === modelData.name
+                            onClicked: { win.page = 0; tracks.group = (tracks.group === modelData.name ? "" : modelData.name); }
                         }
                     }
 
-                    SectionLabel { text: "本地目录"; Layout.topMargin: 8 }
+                    SectionLabel { text: "本地文件夹"; Layout.topMargin: 6 }
                     Repeater {
                         model: app.musicDirs
                         delegate: RowLayout {
+                            id: dirRow
                             required property string modelData
                             required property int index
                             Layout.fillWidth: true
+                            Layout.leftMargin: 8
                             Text {
                                 Layout.fillWidth: true
-                                text: modelData
+                                text: dirRow.modelData.replace(/^\/home\/[^/]+/, "~")
                                 color: Theme.textDim
                                 font.pixelSize: 12
                                 elide: Text.ElideMiddle
                             }
-                            IconButton { size: 24; iconSize: 14; path: Theme.icon.close; tip: "移除"; onClicked: app.removeMusicDir(index) }
+                            IconButton { size: 24; iconSize: 12; path: Theme.icon.close; tip: "移除这个文件夹"; onClicked: app.removeMusicDir(dirRow.index) }
                         }
                     }
                     RowLayout {
-                        spacing: 4
-                        IconButton { path: Theme.icon.folderAdd; tip: "添加目录"; onClicked: folderDialog.open() }
-                        IconButton { path: Theme.icon.refresh; tip: "刷新曲库"; onClicked: app.refreshLibrary() }
+                        spacing: 2
+                        NavItem { text: "添加文件夹"; icon: Theme.icon.folderAdd; onClicked: app.pickMusicDir() }
+                        IconButton { path: Theme.icon.refresh; tip: "重新扫描曲库"; onClicked: app.refreshLibrary() }
+                    }
+                    NavItem {
+                        text: "设置与性能"
+                        icon: Theme.icon.speed
+                        selected: win.page === 1
+                        onClicked: win.page = 1
                     }
                 }
-                Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.border }
             }
 
-            // ---- 曲目列表 ----
+            // ---- 右侧 ----
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 0
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.margins: 18
-                    spacing: 14
+                TitleBar { window: win; Layout.fillWidth: true }
 
-                    Rectangle {
-                        Layout.preferredWidth: 320
-                        Layout.preferredHeight: 38
-                        radius: 19
-                        color: Theme.surface1
-                        border.color: search.activeFocus ? Theme.accent : Theme.border
+                StackLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    currentIndex: win.page
+
+                    // 曲库页
+                    ColumnLayout {
+                        spacing: 0
+                        opacity: win.page === 0 ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.durMed } }
+
                         RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            IconButton { size: 20; iconSize: 18; path: Theme.icon.search; enabled: false; opacity: 0.6 }
-                            TextField {
-                                id: search
-                                Layout.fillWidth: true
-                                placeholderText: "搜索歌名, 歌手, 番剧"
-                                placeholderTextColor: Theme.textFaint
-                                color: Theme.text
-                                font.pixelSize: 14
-                                background: null
-                                onTextChanged: tracks.query = text
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 20
+                            Layout.rightMargin: 20
+                            Layout.bottomMargin: 10
+                            spacing: 14
+                            ColumnLayout {
+                                spacing: 2
+                                Text {
+                                    text: tracks.group !== "" ? tracks.group : ["全部歌曲", "博客曲库", "本地音乐"][tracks.origin]
+                                    color: Theme.text
+                                    font.pixelSize: 22
+                                    font.bold: true
+                                }
+                                Text {
+                                    text: tracks.count + " 首" + (app.libraryStatus !== "" ? "  ·  " + app.libraryStatus : "")
+                                    color: app.libraryStatus !== "" ? Theme.gold : Theme.textFaint
+                                    font.pixelSize: 12
+                                }
+                            }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                Layout.preferredWidth: search.activeFocus || search.text.length ? 300 : 220
+                                Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.durMed; easing.type: Easing.OutCubic } }
+                                Layout.preferredHeight: 36
+                                radius: 18
+                                color: Theme.surface1
+                                border.color: search.activeFocus ? Theme.accent : Theme.border
+                                Behavior on border.color { ColorAnimation { duration: Theme.dur } }
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 12
+                                    IconButton { size: 20; iconSize: 16; path: Theme.icon.search; enabled: false; opacity: 0.6 }
+                                    TextField {
+                                        id: search
+                                        Layout.fillWidth: true
+                                        placeholderText: "搜索歌名, 歌手, 专辑"
+                                        placeholderTextColor: Theme.textFaint
+                                        color: Theme.text
+                                        font.pixelSize: 13
+                                        background: null
+                                        onTextChanged: tracks.query = text
+                                    }
+                                }
+                            }
+                            // 排序
+                            Rectangle {
+                                Layout.preferredHeight: 36
+                                Layout.preferredWidth: sortRow.implicitWidth + 20
+                                radius: 18
+                                color: sortArea.containsMouse ? Theme.surface2 : Theme.surface1
+                                border.color: Theme.border
+                                Behavior on color { ColorAnimation { duration: Theme.dur } }
+                                RowLayout {
+                                    id: sortRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    IconButton { size: 18; iconSize: 16; path: Theme.icon.sort; enabled: false }
+                                    Text { text: ["默认", "歌名", "歌手", "最近添加", "时长"][tracks.sortBy]; color: Theme.textDim; font.pixelSize: 12 }
+                                }
+                                MouseArea { id: sortArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sortMenu.popup() }
+                                Menu {
+                                    id: sortMenu
+                                    Repeater {
+                                        model: ["默认顺序", "按歌名", "按歌手", "最近添加", "按时长"]
+                                        MenuItem {
+                                            required property string modelData
+                                            required property int index
+                                            text: modelData
+                                            checkable: true
+                                            checked: tracks.sortBy === index
+                                            onTriggered: tracks.sortBy = index
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 表头
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 18
+                            Layout.rightMargin: 32
+                            Layout.preferredHeight: 26
+                            spacing: 12
+                            HeaderText { text: "#"; Layout.preferredWidth: 36; horizontalAlignment: Text.AlignHCenter }
+                            HeaderText { text: "歌曲"; Layout.fillWidth: true; Layout.leftMargin: 52 }
+                            HeaderText { text: tracks.origin === 2 ? "专辑" : "专辑 / 番剧"; Layout.preferredWidth: Math.max(90, (list.width - 20) * 0.24) }
+                            HeaderText { text: "时长"; Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight }
+                            HeaderText { text: "歌词"; Layout.preferredWidth: 76; horizontalAlignment: Text.AlignHCenter }
+                            HeaderText { text: "来源"; Layout.preferredWidth: 48; horizontalAlignment: Text.AlignHCenter }
+                        }
+                        Rectangle { Layout.fillWidth: true; Layout.leftMargin: 20; Layout.rightMargin: 20; height: 1; color: Theme.border }
+
+                        ListView {
+                            id: list
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.leftMargin: 10
+                            Layout.rightMargin: 10
+                            Layout.topMargin: 4
+                            clip: true
+                            model: tracks
+                            spacing: 2
+                            boundsBehavior: Flickable.StopAtBounds
+                            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                            displaced: Transition { NumberAnimation { properties: "y"; duration: Theme.dur; easing.type: Easing.OutCubic } }
+                            delegate: TrackRow {
+                                width: list.width - 12
+                                onActivated: tracks.play(index)
+                            }
+                            Column {
+                                anchors.centerIn: parent
+                                visible: list.count === 0
+                                spacing: 12
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: tracks.origin === 2 ? "这里还没有本地歌曲" : (tracks.query !== "" ? "没有匹配的歌" : "曲库加载中…")
+                                    color: Theme.textFaint
+                                    font.pixelSize: 14
+                                }
+                                Rectangle {
+                                    visible: tracks.origin === 2
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 150; height: 36; radius: 18
+                                    color: addArea.containsMouse ? Theme.accentDark : Theme.accent
+                                    Behavior on color { ColorAnimation { duration: Theme.dur } }
+                                    Text { anchors.centerIn: parent; text: "添加音乐文件夹"; color: "#17151a"; font.pixelSize: 13; font.bold: true }
+                                    MouseArea { id: addArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.pickMusicDir() }
+                                }
                             }
                         }
                     }
-                    Text {
-                        text: (tracks.group !== "" ? tracks.group + " · " : "") + tracks.count + " 首"
-                        color: Theme.textDim
-                        font.pixelSize: 13
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: app.libraryStatus !== "" ? app.libraryStatus : player.status
-                        color: Theme.gold
-                        font.pixelSize: 12
-                        visible: text.length > 0
+
+                    PerfPage {
+                        opacity: win.page === 1 ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.durMed } }
                     }
                 }
 
-                ListView {
-                    id: list
+                // ---- 播放条 ----
+                Rectangle {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.leftMargin: 10
-                    Layout.rightMargin: 10
-                    clip: true
-                    model: tracks
-                    spacing: 2
-                    boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                    delegate: TrackRow {
-                        width: list.width
-                        onActivated: tracks.play(index)
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        visible: list.count === 0
-                        text: tracks.origin === 2 ? "本地目录里还没有歌, 左下角添加目录" : "曲库加载中…"
-                        color: Theme.textFaint
-                        font.pixelSize: 14
-                    }
-                }
-            }
-        }
-
-        // ---- 播放条 ----
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 92
-            color: Theme.surface0
-            Rectangle { width: parent.width; height: 1; color: Theme.border }
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 18
-                anchors.rightMargin: 18
-                spacing: 18
-
-                // 当前曲目
-                RowLayout {
-                    Layout.preferredWidth: 280
-                    spacing: 12
-                    Cover { source: player.cover; size: 56 }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 2
-                        Text {
-                            Layout.fillWidth: true
-                            text: player.title
-                            color: Theme.text
-                            font.pixelSize: 15
-                            font.bold: true
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: player.artist
-                            color: Theme.textDim
-                            font.pixelSize: 12
-                            elide: Text.ElideRight
-                        }
-                    }
-                }
-
-                // 控制与进度
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 4
-                    RowLayout {
-                        Layout.alignment: Qt.AlignHCenter
-                        spacing: 10
-                        IconButton {
-                            path: [Theme.icon.repeat, Theme.icon.repeatOne, Theme.icon.shuffle][player.mode]
-                            tip: ["列表循环", "单曲循环", "随机"][player.mode]
-                            active: player.mode !== 0
-                            onClicked: player.cycleMode()
-                        }
-                        IconButton { path: Theme.icon.prev; tip: "上一首"; onClicked: player.prev() }
-                        IconButton {
-                            size: 44
-                            iconSize: 24
-                            filled: true
-                            path: player.playing ? Theme.icon.pause : Theme.icon.play
-                            onClicked: player.toggle()
-                        }
-                        IconButton { path: Theme.icon.next; tip: "下一首"; onClicked: player.next() }
-                        IconButton {
-                            path: Theme.icon.lyrics
-                            tip: player.lyricLabels.length > 1 ? "歌词: " + player.lyricLabels[player.lyricIndex] : "歌词"
-                            enabled: player.lyricLabels.length > 1
-                            onClicked: player.cycleLyric()
-                        }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 10
-                        Text { text: win.fmt(seekBar.pressed ? seekBar.value : player.position); color: Theme.textFaint; font.pixelSize: 11 }
-                        ThinSlider {
-                            id: seekBar
-                            Layout.fillWidth: true
-                            from: 0
-                            to: Math.max(1, player.duration)
-                            buffer: player.buffering
-                            onPressedChanged: if (!pressed) player.seek(value)
-                            Binding on value { when: !seekBar.pressed; value: player.position }
-                        }
-                        Text { text: win.fmt(player.duration); color: Theme.textFaint; font.pixelSize: 11 }
-                    }
-                }
-
-                // 歌词与音量
-                RowLayout {
-                    Layout.preferredWidth: 280
-                    Layout.alignment: Qt.AlignRight
-                    spacing: 6
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        visible: player.lyricLabels.length > 0
-                        text: player.lyricIndex >= 0 ? player.lyricLabels[player.lyricIndex] : ""
-                        color: Theme.textDim
-                        font.pixelSize: 12
-                        Layout.maximumWidth: 90
-                        elide: Text.ElideRight
-                    }
-                    IconButton {
-                        path: Theme.icon.desktop
-                        tip: app.overlayShown ? "隐藏桌面歌词" : "显示桌面歌词"
-                        active: app.overlayShown
-                        onClicked: app.overlayShown = !app.overlayShown
-                    }
-                    IconButton {
-                        path: Theme.icon.lock
-                        tip: app.locked ? "桌面歌词已锁定 (点击穿透)" : "桌面歌词可拖动"
-                        active: app.locked
-                        enabled: app.overlayShown
-                        onClicked: app.locked = !app.locked
-                    }
-                    IconButton { path: Theme.icon.volume; size: 30; iconSize: 18; enabled: false; opacity: 0.7 }
-                    ThinSlider {
-                        Layout.preferredWidth: 90
-                        from: 0
-                        to: 1
-                        value: player.volume
-                        fill: Theme.textDim
-                        onMoved: player.volume = value
-                    }
+                    Layout.preferredHeight: 88
+                    color: Theme.surface0
+                    radius: win.r
+                    // 只留右下角圆角
+                    Rectangle { width: parent.width; height: parent.radius; color: parent.color }
+                    Rectangle { width: parent.radius; height: parent.height; color: parent.color }
+                    Rectangle { width: parent.width; height: 1; color: Theme.border }
+                    PlayerBar { anchors.fill: parent }
                 }
             }
         }
     }
 
-    // 侧栏小标题
+    // 无边窗口的边缘缩放 (KWin 支持 startSystemResize)
+    component Edge: MouseArea {
+        property int edges
+        hoverEnabled: true
+        enabled: !win.maximized
+        onPressed: win.startSystemResize(edges)
+    }
+    Edge { edges: Qt.LeftEdge; x: 0; y: 8; width: 5; height: parent.height - 16; cursorShape: Qt.SizeHorCursor }
+    Edge { edges: Qt.RightEdge; x: parent.width - 5; y: 8; width: 5; height: parent.height - 16; cursorShape: Qt.SizeHorCursor }
+    Edge { edges: Qt.TopEdge; x: 8; y: 0; width: parent.width - 16; height: 5; cursorShape: Qt.SizeVerCursor }
+    Edge { edges: Qt.BottomEdge; x: 8; y: parent.height - 5; width: parent.width - 16; height: 5; cursorShape: Qt.SizeVerCursor }
+    Edge { edges: Qt.LeftEdge | Qt.TopEdge; width: 10; height: 10; cursorShape: Qt.SizeFDiagCursor }
+    Edge { edges: Qt.RightEdge | Qt.BottomEdge; x: parent.width - 10; y: parent.height - 10; width: 10; height: 10; cursorShape: Qt.SizeFDiagCursor }
+    Edge { edges: Qt.RightEdge | Qt.TopEdge; x: parent.width - 10; width: 10; height: 10; cursorShape: Qt.SizeBDiagCursor }
+    Edge { edges: Qt.LeftEdge | Qt.BottomEdge; y: parent.height - 10; width: 10; height: 10; cursorShape: Qt.SizeBDiagCursor }
+
     component SectionLabel: Text {
         color: Theme.textFaint
         font.pixelSize: 11
         font.letterSpacing: 1
         Layout.leftMargin: 8
     }
-
-    // 侧栏项
-    component NavItem: Rectangle {
-        id: nav
-        property alias text: label.text
-        property bool selected: false
-        signal clicked()
-        Layout.fillWidth: true
-        height: 34
-        radius: Theme.radiusSm
-        color: selected ? Theme.accentSoft : (navArea.containsMouse ? Theme.surface1 : "transparent")
-        Text {
-            id: label
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: 10
-            anchors.rightMargin: 8
-            color: nav.selected ? Theme.accent : Theme.textDim
-            font.pixelSize: 13
-            elide: Text.ElideRight
-        }
-        MouseArea { id: navArea; anchors.fill: parent; hoverEnabled: true; onClicked: nav.clicked() }
-    }
-
-    // 圆角封面, 没有时显示音符
-    component Cover: Rectangle {
-        property alias source: img.source
-        property int size: 40
-        Layout.preferredWidth: size
-        Layout.preferredHeight: size
-        width: size
-        height: size
-        radius: size > 48 ? Theme.radiusMd : Theme.radiusSm
-        color: Theme.surface2
-        clip: true
-        Image {
-            id: img
-            anchors.fill: parent
-            fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(parent.size * 2, parent.size * 2)
-            asynchronous: true
-            cache: true
-        }
-        IconButton {
-            anchors.centerIn: parent
-            visible: img.status !== Image.Ready
-            enabled: false
-            opacity: 0.5
-            path: Theme.icon.note
-        }
-    }
-
-    // 曲目行
-    component TrackRow: Rectangle {
-        id: row
-        required property int index
-        required property string title
-        required property string artist
-        required property string group
-        required property bool local
-        required property url cover
-        required property int lyricCount
-        required property bool isCurrent
-        signal activated()
-        height: 58
-        radius: Theme.radiusMd
-        color: isCurrent ? Theme.accentSoft : (rowArea.containsMouse ? Theme.surface1 : "transparent")
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 16
-            spacing: 12
-            Text {
-                Layout.preferredWidth: 28
-                horizontalAlignment: Text.AlignRight
-                text: row.isCurrent && player.playing ? "♪" : row.index + 1
-                color: row.isCurrent ? Theme.accent : Theme.textFaint
-                font.pixelSize: 12
-            }
-            Cover { source: row.cover; size: 40 }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-                Text {
-                    Layout.fillWidth: true
-                    text: row.title
-                    color: row.isCurrent ? Theme.accent : Theme.text
-                    font.pixelSize: 14
-                    elide: Text.ElideRight
-                }
-                Text {
-                    Layout.fillWidth: true
-                    text: row.artist
-                    color: Theme.textDim
-                    font.pixelSize: 12
-                    elide: Text.ElideRight
-                }
-            }
-            Text {
-                Layout.preferredWidth: 180
-                text: row.group
-                color: Theme.textFaint
-                font.pixelSize: 12
-                elide: Text.ElideRight
-            }
-            Badge { visible: row.lyricCount > 0; text: row.lyricCount > 1 ? "ASS ×" + row.lyricCount : "ASS"; tint: Theme.accent }
-            Badge { visible: row.local; text: "本地"; tint: Theme.imouto }
-        }
-        MouseArea {
-            id: rowArea
-            anchors.fill: parent
-            hoverEnabled: true
-            onDoubleClicked: row.activated()
-        }
-    }
-
-    component Badge: Rectangle {
-        property alias text: t.text
-        property color tint: Theme.accent
-        implicitWidth: t.implicitWidth + 14
-        implicitHeight: 20
-        radius: 10
-        color: Qt.rgba(tint.r, tint.g, tint.b, 0.14)
-        Text { id: t; anchors.centerIn: parent; color: parent.tint; font.pixelSize: 11 }
+    component HeaderText: Text {
+        color: Theme.textFaint
+        font.pixelSize: 11
+        elide: Text.ElideRight
     }
 }

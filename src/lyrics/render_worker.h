@@ -52,6 +52,8 @@ signals:
     void trackFailed(quint64 token, const QString &why);
     // image 为空表示没有可画的内容; changed=false 表示与上一帧相同, 不必重绘
     void frameReady(quint64 seq, const QImage &image, bool changed, double renderMs);
+    // 合成了一帧: libass+混合与裁剪缩放的耗时, 当前画布倍数 (性能页用)
+    void frameStats(double blendMs, double composeMs, double canvasScale);
 
 private:
     std::unique_ptr<OctopusRenderer> renderer_;

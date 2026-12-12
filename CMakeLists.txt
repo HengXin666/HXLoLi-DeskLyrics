@@ -66,7 +66,9 @@ add_library(hxdl_player STATIC
     src/ui/track_model.h
 )
 target_include_directories(hxdl_player PUBLIC src)
-target_link_libraries(hxdl_player PUBLIC hxdl_lyrics Qt6::Multimedia Qt6::Network)
+# 本地歌曲的标签与内嵌封面
+find_package(taglib 2 REQUIRED)
+target_link_libraries(hxdl_player PUBLIC hxdl_lyrics Qt6::Multimedia Qt6::Network TagLib::tag)
 target_compile_options(hxdl_player PRIVATE -Wall -Wextra)
 
 add_executable(hx-desk-lyrics
@@ -83,6 +85,8 @@ add_executable(hx-desk-lyrics
     src/app/lyrics_session.h
     src/app/tray.cpp
     src/app/tray.h
+    src/ui/perf_monitor.cpp
+    src/ui/perf_monitor.h
 )
 
 # 主窗口 (QML), 资源前缀 qrc:/qt/qml/HxMusic/
@@ -96,6 +100,15 @@ qt_add_qml_module(hx-desk-lyrics
         src/ui/IconButton.qml
         src/ui/ThinSlider.qml
         src/ui/ToolTipLite.qml
+        src/ui/AboutDialog.qml
+        src/ui/TitleBar.qml
+        src/ui/TrackRow.qml
+        src/ui/NavItem.qml
+        src/ui/Cover.qml
+        src/ui/Badge.qml
+        src/ui/PlayerBar.qml
+        src/ui/PerfPage.qml
+        src/ui/Sparkline.qml
 )
 # 图标由 tools/make-icons.py 从博客 logo 生成
 qt_add_resources(hx-desk-lyrics "icons"

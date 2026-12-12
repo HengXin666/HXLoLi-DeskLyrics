@@ -22,6 +22,7 @@ class Player;
 class Tray;
 class TrackModel;
 class TrackFilter;
+class PerfMonitor;
 enum class Control;
 
 struct AppOptions {
@@ -40,6 +41,7 @@ class App : public QObject {
     Q_PROPERTY(QString lyricsPhase READ lyricsPhase NOTIFY lyricsPhaseChanged)
     Q_PROPERTY(bool autostart READ autostart WRITE setAutostart NOTIFY autostartChanged)
     Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(bool overlayLayer READ overlayLayer WRITE setOverlayLayer NOTIFY overlayChanged)
 public:
     explicit App(AppOptions opt, QObject *parent = nullptr);
     ~App() override;
@@ -50,6 +52,8 @@ public:
     void start();
     Q_INVOKABLE void showMain();
     Q_INVOKABLE void addMusicDir(const QUrl &dir);
+    // 用系统 (KDE / xdg-desktop-portal) 的文件夹选择器, 可以直接选当前所在的文件夹
+    Q_INVOKABLE void pickMusicDir();
     Q_INVOKABLE void removeMusicDir(int i);
     Q_INVOKABLE void refreshLibrary();
     Q_INVOKABLE void quit();
@@ -57,6 +61,8 @@ public:
     bool overlayShown() const;
     void setOverlayShown(bool on);
     bool locked() const;
+    bool overlayLayer() const;
+    void setOverlayLayer(bool on);
     void setLocked(bool on);
     QString overlayScreen() const;
     QStringList musicDirs() const;
@@ -90,6 +96,7 @@ private:
     std::unique_ptr<LyricsSession> session_;
     std::unique_ptr<TrackModel> model_;
     std::unique_ptr<TrackFilter> filter_;
+    std::unique_ptr<PerfMonitor> perf_;
     std::unique_ptr<Tray> tray_;
     std::unique_ptr<QQmlApplicationEngine> engine_;
     std::unique_ptr<QMenu> songMenu_;
