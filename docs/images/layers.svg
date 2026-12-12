@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500" role="img" aria-label="透明置顶: wlr-layer-shell 的四层">
+<defs>
+  <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff88ff"/><stop offset="1" stop-color="#bc8cff"/></linearGradient>
+  <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2140"/><stop offset="1" stop-color="#2a1633"/></linearGradient>
+  <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#58c4ff" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="8" stroke="#58c4ff" stroke-opacity=".55" stroke-width="2"/></pattern>
+</defs>
+<rect x="1" y="1" width="958" height="498" rx="24" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+<g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,'PingFang SC','Hiragino Sans','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Micro Hei',sans-serif">
+<text x="36" y="50" font-size="22" font-weight="700" fill="url(#hg)">置顶: 不是普通窗口, 而是 layer-shell 的一层</text>
+<text x="36" y="78" font-size="15" fill="#8b949e">合成器按层叠放: 壁纸 → Bottom → 普通窗口 → Top → Overlay; 歌词 surface 自己选层, 自己选屏</text>
+
+<g transform="matrix(.86 .4 -.86 .4 240 320.0)">
+<rect width="220" height="130" rx="6" fill="url(#wall)" stroke="#30363d" stroke-width="1.5"/>
+</g>
+<g transform="matrix(.86 .4 -.86 .4 240 268.0)">
+<rect width="220" height="130" rx="6" fill="#8b949e" fill-opacity=".03" stroke="#30363d" stroke-dasharray="5 4"/>
+</g>
+<g transform="matrix(.86 .4 -.86 .4 240 216.0)">
+<rect width="220" height="130" rx="6" fill="#8b949e" fill-opacity=".04" stroke="#30363d" stroke-dasharray="5 4"/>
+<rect x="16" y="14" width="130" height="86" rx="5" fill="#0f1420" stroke="#8b949e" stroke-opacity=".6"/>
+<rect x="16" y="14" width="130" height="12" rx="5" fill="#1f2633"/>
+<rect x="96" y="50" width="108" height="66" rx="5" fill="#141a26" stroke="#8b949e" stroke-opacity=".6"/>
+<rect x="96" y="50" width="108" height="12" rx="5" fill="#1f2633"/>
+</g>
+<g transform="matrix(.86 .4 -.86 .4 240 164.0)">
+<rect width="220" height="130" rx="6" fill="#8b949e" fill-opacity=".03" stroke="#30363d" stroke-dasharray="5 4"/>
+</g>
+<g transform="matrix(.86 .4 -.86 .4 240 112.0)">
+<rect width="220" height="130" rx="6" fill="#8b949e" fill-opacity=".03" stroke="#30363d" stroke-dasharray="5 4"/>
+</g>
+<g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" keyTimes="0;0.4;0.5;0.85;0.95;1" values="0 0;0 0;0 -52;0 -52;0 0;0 0" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/><g transform="matrix(.86 .4 -.86 .4 240 164.0)">
+<rect width="220" height="130" rx="6" fill="#58c4ff" fill-opacity=".07" stroke="#58c4ff" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="50" y="80" width="130" height="32" rx="5" fill="#000" fill-opacity=".35" stroke="#ff88ff" stroke-width="2"/>
+<rect x="64" y="90" width="60" height="5" rx="2.5" fill="#ff88ff"/><rect x="64" y="99" width="96" height="5" rx="2.5" fill="#ff88ff" fill-opacity=".6"/>
+</g></g>
+<text x="116" y="376.0" font-size="14" font-weight="700" fill="#c9d1d9" text-anchor="end">Background</text>
+<text x="116" y="394.0" font-size="12" fill="#8b949e" text-anchor="end" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">壁纸</text>
+<text x="116" y="324.0" font-size="14" font-weight="700" fill="#c9d1d9" text-anchor="end">Bottom</text>
+<text x="116" y="272.0" font-size="14" font-weight="700" fill="#c9d1d9" text-anchor="end">普通窗口</text>
+<text x="116" y="290.0" font-size="12" fill="#8b949e" text-anchor="end" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">xdg_toplevel</text>
+<text x="116" y="220.0" font-size="14" font-weight="700" fill="#c9d1d9" text-anchor="end">Top</text>
+<text x="116" y="168.0" font-size="14" font-weight="700" fill="#c9d1d9" text-anchor="end">Overlay</text>
+<g><animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" keyTimes="0;0.4;0.5;0.85;0.95;1" values="0 0;0 0;0 -52;0 -52;0 0;0 0" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/>
+<line x1="360" y1="224.0" x2="440" y2="203.0" stroke="#ff88ff" stroke-width="1.5"/>
+<rect x="440" y="188.0" width="128" height="30" rx="15" fill="#161b22" stroke="#ff88ff" stroke-width="1.5"/>
+<text x="504" y="208.0" font-size="14" font-weight="700" fill="#ff88ff" text-anchor="middle">歌词 surface</text></g>
+<rect x="582" y="92" width="342" height="370" rx="14" fill="#161b22" stroke="#30363d"/>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" keyTimes="0;0.45;0.48;0.9;0.93;1" values="1;1;0.35;0.35;1;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/><text x="600" y="118" font-size="14" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">setLayer(LayerTop)</text><text x="600" y="139" font-size="14" fill="#c9d1d9">在普通窗口之上 (默认)</text></g>
+<g><animate attributeName="opacity" dur="10s" repeatCount="indefinite" keyTimes="0;0.45;0.48;0.9;0.93;1" values="0.35;0.35;1;1;0.35;0.35" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/><text x="600" y="168" font-size="14" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">setLayer(LayerOverlay)</text><text x="600" y="189" font-size="14" fill="#c9d1d9">连全屏视频, 游戏也盖住 (设置里可选)</text></g>
+<g><text x="600" y="218" font-size="14" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">setAnchors(上下左右)</text><text x="600" y="239" font-size="14" fill="#c9d1d9">铺满整块屏, 不受窗口管理器摆放</text></g>
+<g><text x="600" y="268" font-size="14" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">setExclusiveZone(-1)</text><text x="600" y="289" font-size="14" fill="#c9d1d9">不挤开面板, 也不被面板挤动</text></g>
+<g><text x="600" y="318" font-size="14" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">KeyboardInteractivityNone</text><text x="600" y="339" font-size="14" fill="#c9d1d9">不抢键盘焦点, 打字不受影响</text></g>
+<g><text x="600" y="368" font-size="14" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">ARGB, 8 位 alpha</text><text x="600" y="389" font-size="14" fill="#c9d1d9">没画的像素全透明</text></g>
+<g><text x="600" y="418" font-size="14" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">不是 xdg_toplevel</text><text x="600" y="439" font-size="14" fill="#c9d1d9">没有标题栏, 天生无边框</text></g>
+</g>
+</svg>
