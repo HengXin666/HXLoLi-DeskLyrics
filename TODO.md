@@ -1,0 +1,37 @@
+# HXLoLi-DeskLyrics TODO
+
+## 已完成 (M3)
+
+- 渲染接入: `add_subdirectory(render)`, 渲染线程按簇合成 1920x1080, 按博客 `assBoundsTimeline` / `assBounds` 裁剪 (外扩 30/10, 只缩不放), 直接画进浮层物理像素缓冲 (HDMI-A-3 缩放 1.7, 1700x238)
+- 按簇合成 (`render/RESULTS.md` 第 7 节): 与博客 wasm 13/13 逐字节相同; Bravely You 单核 14.9% -> 9.4% (bench)
+- WebSocket 服务 `ws://127.0.0.1:47821`, 协议 v1 (hello/track/state/seek/stop, 回 status), Origin 白名单
+- 播放时钟: 扣掉传输延迟, 单调时钟外推, <40 ms 平滑 500 ms, 否则立即对齐
+- 加载与缓存 `~/.cache/hx-desk-lyrics`: files/<tag>/..., <trackId>/<lyricKey>@<tag>/fonts; CF -> jsDelivr -> 本机仓库; 大 ASS 走 gzip
+- 状态: idle/loading/playing/paused/hidden/error; 暂停, 无字幕, 显示器不在时零唤醒
+- 博客侧: issue #250, PR (feat/desk-lyrics-bridge) 「桌面歌词」开关
+- 实机 (tools/m3-live.cjs): 暂停截图浮层与博客同一帧一致; 漂移 160 个样本 mean |d| 5.1 ms, max 38.2 ms; CPU Bravely 播放 14-21% 单核, 暂停 0.00%
+
+## 未完成 / 疑点
+
+- 華鳥風月 播放时 CPU 只有 1.7%, 截图 kachou-1 未核对: 可能贴图未到齐或该段无字幕, 需看 `/tmp/hxdl-m3-live/kachou-1-desk.png` 与日志 `[loader] images`
+- CPU 播放时 14-21% 单核, 高于设计门槛 10%: libass+blend 3.5-4.5 ms, 裁剪缩放 1.2-1.4 ms; 可选 `--fps 24` (与博客 Worker targetFps 一致)
+- 没有单元测试 (crop.cpp 与 TS 同算法, playback_clock)
+- 字体渐进加载 (博客先用 default.woff2) 没做: 浮层等字体全到才开画, 首次播放会晚几秒
+- 博客偏移同页调整要等 1 s 心跳; playbackRate 取不到 <audio> (不在 DOM), 固定 1
+- 音乐 CF 对 Range 回 200 整文件, Chrome 拖进度可能失败 (博客原有问题, 测试里用本机文件回 206 绕过), 应单开 issue
+- 托盘没有 "显示/隐藏歌词", 偏移微调; 自启动未做 (M4)
+
+## 下一步
+
+1. 看 kachou-1 截图与 `grep -E "images|loader" /tmp/hxdl-m3.log`, 确认華鳥風月贴图齐了且画面与博客一致
+2. 跑 `node tools/m3-live.cjs` 复测, 把截图和 CPU 写进 README
+3. 降 CPU: 先试 `--fps 24`, 再看裁剪缩放能否只在包围盒变化时重做
+4. 给 crop / playback_clock 加测试
+5. 博客 PR 等 CI 结果, 用户真机 Chrome 试开关 (公网页面会弹本机网络权限)
+
+## 使用
+
+```bash
+cmake --build build && ./build/hx-desk-lyrics          # 停止: pkill -x hx-desk-lyrics
+# 博客开发服务器 http://localhost:3400/HXLoLi/ (停止: pkill -f "start --port 3400"), 播放器面板点「桌面歌词」
+```
