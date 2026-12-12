@@ -34,7 +34,7 @@ jobs:
             qt6-base qt6-declarative qt6-wayland qt6-websockets qt6-multimedia qt6-multimedia-ffmpeg qt6-svg qt6-tools \
             layer-shell-qt kstatusnotifieritem extra-cmake-modules taglib zlib
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 取 fork 源码
         run: |
