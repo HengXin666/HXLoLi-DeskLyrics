@@ -51,7 +51,7 @@ jobs:
 
       - name: 编译 fork 依赖
         if: steps.deps.outputs.cache-hit != 'true'
-        run: render/deps/build-fork-deps.sh /opt/octopus-fork /opt/hxdl-deps
+        run: bash render/deps/build-fork-deps.sh /opt/octopus-fork /opt/hxdl-deps
 
       - name: 编译
         run: |
