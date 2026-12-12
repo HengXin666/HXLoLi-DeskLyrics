@@ -6,6 +6,7 @@
 #include <QObject>
 #include <QStringList>
 #include <QUrl>
+#include <QVariantList>
 #include <memory>
 
 class QLocalServer;
@@ -52,8 +53,9 @@ public:
     void start();
     Q_INVOKABLE void showMain();
     Q_INVOKABLE void addMusicDir(const QUrl &dir);
-    // 用系统 (KDE / xdg-desktop-portal) 的文件夹选择器, 可以直接选当前所在的文件夹
-    Q_INVOKABLE void pickMusicDir();
+    // 自绘文件夹选择器用: 主目录与常用位置 [{name, path, music}]
+    Q_INVOKABLE QString homeDir() const;
+    Q_INVOKABLE QVariantList musicPlaces() const;
     Q_INVOKABLE void removeMusicDir(int i);
     Q_INVOKABLE void refreshLibrary();
     Q_INVOKABLE void quit();

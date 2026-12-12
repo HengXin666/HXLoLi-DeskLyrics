@@ -180,10 +180,12 @@ void OverlayHub::setFullscreenState(bool on) {
     updateAll(box_);
 }
 
-void OverlayHub::setFrame(const QImage &frame) {
+void OverlayHub::setFrame(const QImage &frame, const QRectF &drawnPx) {
     if (frame.isNull() && frame_.isNull())
         return;
     frame_ = frame;
+    const qreal dpr = frame.isNull() ? 1.0 : frame.devicePixelRatio();
+    drawn_ = frame.isNull() ? QRectF() : QRectF(drawnPx.topLeft() / dpr, drawnPx.size() / dpr);
     const QRect lyrics = box_.adjusted(0, kBarHeight, 0, 0);
     for (OverlayWindow *w : std::as_const(windows_))
         w->refresh(lyrics); // 只重画歌词区, 整屏 surface 其余部分不动

@@ -94,7 +94,7 @@ void RenderWorker::loadTrack(const TrackAssets &a, quint64 token) {
 void RenderWorker::render(const FrameRequest &req) {
     const auto t0 = std::chrono::steady_clock::now();
     if (!renderer_ || req.devicePx.isEmpty()) {
-        emit frameReady(req.seq, QImage(), true, 0);
+        emit frameReady(req.seq, QImage(), true, 0, QRectF());
         return;
     }
     // 浮窗变了才重算画布倍数: 取整首歌最需要放大的那一块, 向上取到 0.25 档, 让每块都是从更大的图缩小画出
@@ -118,7 +118,7 @@ void RenderWorker::render(const FrameRequest &req) {
     const double tSec = double(req.timeMs) / 1000.0;
     const ClusterFrame &cf = renderer_->renderClusters(tSec, force);
     if (cf.changed == 0 && !force) {
-        emit frameReady(req.seq, QImage(), false, msSince(t0));
+        emit frameReady(req.seq, QImage(), false, msSince(t0), QRectF());
         return;
     }
     lastPx_ = req.devicePx;
@@ -138,15 +138,18 @@ void RenderWorker::render(const FrameRequest &req) {
     cp.end();
 
     if (cf.pieces.empty()) {
-        emit frameReady(req.seq, QImage(), true, msSince(t0));
+        emit frameReady(req.seq, QImage(), true, msSince(t0), QRectF());
         return;
     }
     QImage out(req.devicePx, QImage::Format_ARGB32_Premultiplied);
     out.fill(Qt::transparent);
     QPainter p(&out);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
-    for (const DrawOp &op : layoutAt(crop_, tSec, canvas_.size(), req.devicePx))
+    QRectF drawn;
+    for (const DrawOp &op : layoutAt(crop_, tSec, canvas_.size(), req.devicePx)) {
         p.drawImage(op.dst, canvas_, op.src);
+        drawn = drawn.united(op.dst);
+    }
     p.end();
     out.setDevicePixelRatio(req.dpr);
     const double total = msSince(t0);
@@ -158,7 +161,7 @@ void RenderWorker::render(const FrameRequest &req) {
               blendMs_ / 300, composeMs_ / 300, cf.pieces.size(), req.devicePx.width(), req.devicePx.height());
     if (stats_ % 300 == 0)
         blendMs_ = composeMs_ = 0;
-    emit frameReady(req.seq, out, true, total);
+    emit frameReady(req.seq, out, true, total, drawn);
 }
 
 } // namespace hxdl

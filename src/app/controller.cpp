@@ -3,6 +3,7 @@
 #include <QGuiApplication>
 #include <QScreen>
 #include <algorithm>
+#include <cmath>
 
 namespace hxdl {
 
@@ -42,6 +43,7 @@ Controller::Controller(OverlayConfig cfg, QObject *parent) : QObject(parent), cf
     hub_.setOverlayLayer(cfg_.overlayLayer);
     connect(&hub_, &OverlayHub::rectChanging, this, &Controller::onChanging);
     connect(&hub_, &OverlayHub::rectFinished, this, &Controller::onFinished);
+    connect(&hub_, &OverlayHub::fitRequested, this, &Controller::fitToLyrics);
 }
 
 void Controller::start() {
@@ -204,6 +206,25 @@ void Controller::centerHorizontally() {
         return;
     QRect r = hub_.box();
     r.moveLeft(home->geometry().x() + (home->geometry().width() - r.width()) / 2);
+    hub_.setBox(r);
+    save(home, r);
+}
+
+void Controller::fitToLyrics() {
+    QScreen *home = hub_.home();
+    const QRectF d = hub_.drawn();
+    if (!home || beforeFullscreen_ || d.isEmpty())
+        return;
+    // 歌词范围换到全局, 上面再留出控制条
+    const QRect b = hub_.box();
+    const QRectF g = d.translated(b.x(), b.y() + OverlayHub::kBarHeight);
+    QRect r = g.toAlignedRect().adjusted(-4, -OverlayHub::kBarHeight - 4, 4, 4);
+    if (r.width() < OverlayHub::kMinSize.width())
+        r.adjust(-(OverlayHub::kMinSize.width() - r.width()) / 2, 0, (OverlayHub::kMinSize.width() - r.width() + 1) / 2,
+                 0);
+    if (r.height() < OverlayHub::kMinSize.height())
+        r.setHeight(OverlayHub::kMinSize.height());
+    r = fitInside(r, home->geometry());
     hub_.setBox(r);
     save(home, r);
 }

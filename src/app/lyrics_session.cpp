@@ -284,14 +284,14 @@ void LyricsSession::tick() {
     QMetaObject::invokeMethod(worker_, "render", Qt::QueuedConnection, Q_ARG(hxdl::FrameRequest, req));
 }
 
-void LyricsSession::onFrame(quint64 seq, const QImage &image, bool changed, double renderMs) {
+void LyricsSession::onFrame(quint64 seq, const QImage &image, bool changed, double renderMs, const QRectF &drawn) {
     inFlight_ = false;
     ++frames_;
     renderMsSum_ += renderMs;
     if (frames_ % 600 == 0)
         qInfo("[render] %d frames, mean %.2f ms", frames_, renderMsSum_ / frames_);
     if (seq == seq_ && changed) {
-        window_->setFrame(image);
+        window_->setFrame(image, drawn);
         showing_ = !image.isNull();
     }
     if (wantFrame_) {

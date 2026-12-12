@@ -276,6 +276,12 @@ void OverlayWindow::mouseReleaseEvent(QMouseEvent *e) {
     refresh(hub_->box());
 }
 
+void OverlayWindow::mouseDoubleClickEvent(QMouseEvent *e) {
+    const QPoint p = e->position().toPoint() - localBox().topLeft();
+    if (e->button() == Qt::LeftButton && !hub_->clickThrough() && !controlAt(p) && edgeAt(p) == None)
+        emit hub_->fitRequested();
+}
+
 void OverlayWindow::logState(const char *why) const {
     const QRect b = hub_->box();
     qInfo("[window] %s %s: dpr=%.3f size=%dx%d box=%d,%d %dx%d home=%d visible=%d exposed=%d", why,
@@ -360,6 +366,13 @@ void OverlayWindow::paintEvent(QPaintEvent *event) {
     p.translate(b.topLeft());
     p.setClipRect(QRect(QPoint(), b.size()));
     // 帧按主屏的缩放比出图; 其它屏上 (拖动跨屏时) 由 QPainter 换算到本屏
+    if (!hub_->clickThrough() && !hub_->drawn().isEmpty()) {
+        // 解锁时标出歌词实际占的范围: 两侧空着说明要调宽, 上下空着说明要调高
+        const QRectF d = hub_->drawn().translated(0, OverlayHub::kBarHeight);
+        p.setPen(QPen(QColor(255, 136, 255, 110), 1, Qt::DashLine));
+        p.setBrush(QColor(255, 136, 255, 26));
+        p.drawRoundedRect(d.adjusted(0.5, 0.5, -0.5, -0.5), 6, 6);
+    }
     if (!hub_->frame().isNull())
         p.drawImage(QPointF(0, OverlayHub::kBarHeight), hub_->frame());
     paintBar(p);

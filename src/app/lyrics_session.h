@@ -86,7 +86,7 @@ private:
     // 调度: 播放中按帧率, 无字幕时睡到下一句, 暂停时只补一帧
     void schedule(int delayMs);
     void tick();
-    void onFrame(quint64 seq, const QImage &image, bool changed, double renderMs);
+    void onFrame(quint64 seq, const QImage &image, bool changed, double renderMs, const QRectF &drawn);
     qint64 lyricTimeMs() const;
 
     OverlayHub *window_;

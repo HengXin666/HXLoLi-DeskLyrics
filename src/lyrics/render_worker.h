@@ -51,7 +51,8 @@ signals:
     void trackLoaded(quint64 token, const hxdl::EventIndex &index, double parseMs);
     void trackFailed(quint64 token, const QString &why);
     // image 为空表示没有可画的内容; changed=false 表示与上一帧相同, 不必重绘
-    void frameReady(quint64 seq, const QImage &image, bool changed, double renderMs);
+    // drawn: 歌词实际画到的范围 (物理像素), 解锁时浮窗把它标出来
+    void frameReady(quint64 seq, const QImage &image, bool changed, double renderMs, const QRectF &drawn);
     // 合成了一帧: libass+混合与裁剪缩放的耗时, 当前画布倍数 (性能页用)
     void frameStats(double blendMs, double composeMs, double canvasScale);
 

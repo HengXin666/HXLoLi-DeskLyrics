@@ -55,8 +55,10 @@ public:
     bool fullscreen() const { return fullscreen_; }
 
     // 已按主屏物理像素缩放好的歌词帧 (带 devicePixelRatio); 空图清空
-    void setFrame(const QImage &frame);
+    void setFrame(const QImage &frame, const QRectF &drawnPx = {});
     const QImage &frame() const { return frame_; }
+    // 歌词实际画到的范围 (相对歌词区左上, 逻辑像素); 没有内容时为空
+    QRectF drawn() const { return drawn_; }
     QSize lyricsSize() const;
     qreal devicePixelRatio() const;
     void setNowPlaying(const QString &title, bool playing);
@@ -81,6 +83,8 @@ signals:
     void rectFinished(const QRect &globalBox);
     // 右键: 在哪个窗口, 窗口内逻辑坐标
     void contextMenuRequested(QWindow *w, QPoint pos);
+    // 解锁时双击空白: 把框裁到歌词实际占的大小
+    void fitRequested();
 
 private:
     void syncWindows();
@@ -96,6 +100,7 @@ private:
     bool fullscreen_ = false;
     bool dragging_ = false;
     QImage frame_;
+    QRectF drawn_;
     QString title_;
     bool playing_ = false;
     QString flash_;

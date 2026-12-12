@@ -11,7 +11,6 @@
 #include <QApplication>
 #include <QDir>
 #include <QFile>
-#include <QFileDialog>
 #include <QFileInfo>
 #include <QLocalServer>
 #include <QLocalSocket>
@@ -22,6 +21,7 @@
 #include <QQuickWindow>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QVariantMap>
 #include <QWindow>
 
 namespace hxdl {
@@ -231,6 +231,7 @@ void App::popupContextMenu(QWindow *w, QPoint pos) {
     }
     lyrics->setEnabled(labels.size() > 1);
     songMenu_->addSeparator();
+    songMenu_->addAction(QStringLiteral("裁到歌词大小 (双击空白处同样)"), ctl_.get(), &Controller::fitToLyrics);
     songMenu_->addAction(QStringLiteral("打开播放器"), this, &App::showMain);
     songMenu_->addAction(QStringLiteral("锁定"), this, [this] { setLocked(true); });
     // 菜单要以浮窗 (layer surface) 为父才能在 Wayland 上作为 popup 弹出
@@ -292,13 +293,28 @@ void App::addMusicDir(const QUrl &dir) {
     emit musicDirsChanged();
 }
 
-void App::pickMusicDir() {
-    const QString start = lib_->musicDirs().isEmpty() ? QDir::homePath() : lib_->musicDirs().constLast();
-    const QString dir = QFileDialog::getExistingDirectory(nullptr, QStringLiteral("添加本地音乐文件夹"), start,
-                                                          QFileDialog::ShowDirsOnly);
-    qInfo("[app] picked music dir: %s", qPrintable(dir));
-    if (!dir.isEmpty())
-        addMusicDir(QUrl::fromLocalFile(dir));
+QString App::homeDir() const {
+    return QDir::homePath();
+}
+
+QVariantList App::musicPlaces() const {
+    QVariantList out;
+    QStringList seen;
+    auto add = [&](const QString &name, const QString &path, bool music) {
+        if (path.isEmpty() || seen.contains(path) || !QFileInfo(path).isDir())
+            return;
+        seen << path;
+        out << QVariantMap{
+            {QStringLiteral("name"), name}, {QStringLiteral("path"), path}, {QStringLiteral("music"), music}};
+    };
+    add(QStringLiteral("主目录"), QDir::homePath(), false);
+    add(QStringLiteral("音乐"), QStandardPaths::writableLocation(QStandardPaths::MusicLocation), true);
+    for (const QString &d : lib_->musicDirs())
+        add(QFileInfo(d).fileName(), d, true);
+    add(QStringLiteral("下载"), QStandardPaths::writableLocation(QStandardPaths::DownloadLocation), false);
+    add(QStringLiteral("桌面"), QStandardPaths::writableLocation(QStandardPaths::DesktopLocation), false);
+    add(QStringLiteral("根目录"), QStringLiteral("/"), false);
+    return out;
 }
 
 void App::removeMusicDir(int i) {

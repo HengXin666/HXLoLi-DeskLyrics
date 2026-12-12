@@ -25,6 +25,8 @@ public:
     void moveTo(const QString &connector);
     void setShown(bool shown);
     void centerHorizontally();
+    // 把框裁到当前歌词实际占的范围 (保持中心), 去掉多余的宽或高
+    void fitToLyrics();
     // 铺满主屏 / 回到原来的位置与大小
     void toggleFullscreen();
 

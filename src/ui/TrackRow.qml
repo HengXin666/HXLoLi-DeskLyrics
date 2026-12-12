@@ -23,7 +23,7 @@ Rectangle {
 
     height: 58
     radius: Theme.radiusMd
-    color: isCurrent ? Theme.accentSoft : (area.containsMouse ? Theme.surface1 : "transparent")
+    color: isCurrent ? Theme.accentSoft : (hover.hovered ? Theme.surface1 : "transparent")
     Behavior on color { ColorAnimation { duration: Theme.dur } }
 
     function fmt(ms) {
@@ -42,7 +42,7 @@ Rectangle {
             Layout.fillHeight: true
             Text {
                 anchors.centerIn: parent
-                visible: !(row.isCurrent && player.playing) && !area.containsMouse
+                visible: !(row.isCurrent && player.playing) && !hover.hovered
                 text: row.index + 1
                 color: row.isCurrent ? Theme.accent : Theme.textFaint
                 font.pixelSize: 12
@@ -51,7 +51,7 @@ Rectangle {
             Row {
                 anchors.centerIn: parent
                 spacing: 2
-                visible: row.isCurrent && player.playing && !area.containsMouse
+                visible: row.isCurrent && player.playing && !hover.hovered
                 Repeater {
                     model: 3
                     Rectangle {
@@ -72,7 +72,7 @@ Rectangle {
             }
             IconButton {
                 anchors.centerIn: parent
-                visible: area.containsMouse
+                visible: hover.hovered
                 size: 28
                 iconSize: 18
                 active: true
@@ -83,7 +83,7 @@ Rectangle {
         Cover {
             source: row.cover
             size: 40
-            scale: area.containsMouse ? 1.06 : 1
+            scale: hover.hovered ? 1.06 : 1
             Behavior on scale { NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
         }
         ColumnLayout {
@@ -139,13 +139,10 @@ Rectangle {
             }
         }
     }
-    MouseArea {
-        id: area
-        anchors.fill: parent
-        hoverEnabled: true
+    // 悬停用 HoverHandler: 子项 (播放键) 出现后也不会把整行的悬停抢走, 不会来回闪
+    HoverHandler { id: hover }
+    TapHandler {
         acceptedButtons: Qt.LeftButton
-        onDoubleClicked: row.activated()
-        propagateComposedEvents: true
-        z: -1
+        onDoubleTapped: row.activated()
     }
 }

@@ -109,6 +109,7 @@ qt_add_qml_module(hx-desk-lyrics
         src/ui/PlayerBar.qml
         src/ui/PerfPage.qml
         src/ui/Sparkline.qml
+        src/ui/FolderPicker.qml
 )
 # 图标由 tools/make-icons.py 从博客 logo 生成
 qt_add_resources(hx-desk-lyrics "icons"

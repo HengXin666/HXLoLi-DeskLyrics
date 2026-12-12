@@ -45,6 +45,7 @@ ApplicationWindow {
     Binding { target: perf; property: "active"; value: win.visible && win.page === 1 && win.visibility !== Window.Minimized }
 
     AboutDialog { id: about }
+    FolderPicker { id: folderPicker; onPicked: folder => app.addMusicDir(folder) }
 
     Rectangle {
         id: frame
@@ -165,7 +166,7 @@ ApplicationWindow {
                     }
                     RowLayout {
                         spacing: 2
-                        NavItem { text: "添加文件夹"; icon: Theme.icon.folderAdd; onClicked: app.pickMusicDir() }
+                        NavItem { text: "添加文件夹"; icon: Theme.icon.folderAdd; onClicked: folderPicker.open() }
                         IconButton { path: Theme.icon.refresh; tip: "重新扫描曲库"; onClicked: app.refreshLibrary() }
                     }
                     NavItem {
@@ -325,7 +326,7 @@ ApplicationWindow {
                                     color: addArea.containsMouse ? Theme.accentDark : Theme.accent
                                     Behavior on color { ColorAnimation { duration: Theme.dur } }
                                     Text { anchors.centerIn: parent; text: "添加音乐文件夹"; color: "#17151a"; font.pixelSize: 13; font.bold: true }
-                                    MouseArea { id: addArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.pickMusicDir() }
+                                    MouseArea { id: addArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: folderPicker.open() }
                                 }
                             }
                         }
