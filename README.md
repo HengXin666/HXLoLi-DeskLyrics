@@ -1,86 +1,183 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="HXLoLi Music" width="100%">
+  <img src="docs/images/banner.svg" alt="HXLoLi Music: KDE Wayland 桌面歌词 + 播放器" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/latest"><img src="https://img.shields.io/github/v/release/HengXin666/HXLoLi-DeskLyrics?style=flat-square&color=ff88ff&label=release"></a>
-  <img src="https://img.shields.io/badge/C%2B%2B-20-58c4ff?style=flat-square&logo=cplusplus&logoColor=white">
-  <img src="https://img.shields.io/badge/Qt-6.10%2B-41cd52?style=flat-square&logo=qt&logoColor=white">
-  <img src="https://img.shields.io/badge/KDE%20Plasma-6%20Wayland-1d99f3?style=flat-square&logo=kde&logoColor=white">
-  <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/HengXin666/HXLoLi-DeskLyrics/release.yml?style=flat-square&label=AppImage"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-bc8cff?style=flat-square"></a>
+  <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/HengXin666/HXLoLi-DeskLyrics?style=flat-square&color=ff88ff&label=release"></a>
+  <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/actions/workflows/build.yml"><img alt="build" src="https://img.shields.io/github/actions/workflow/status/HengXin666/HXLoLi-DeskLyrics/build.yml?branch=main&style=flat-square&label=build"></a>
+  <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/actions/workflows/pages.yml"><img alt="pages" src="https://img.shields.io/github/actions/workflow/status/HengXin666/HXLoLi-DeskLyrics/pages.yml?branch=main&style=flat-square&label=pages&color=58c4ff"></a>
+  <a href="./LICENSE"><img alt="license" src="https://img.shields.io/badge/license-Apache--2.0-bc8cff?style=flat-square"></a>
+  <img alt="KDE Plasma 6 Wayland" src="https://img.shields.io/badge/KDE%20Plasma-6%20Wayland-1d99f3?style=flat-square&logo=kde&logoColor=white">
+  <img alt="C++20 / Qt 6" src="https://img.shields.io/badge/C%2B%2B20-Qt%206.10%2B-41cd52?style=flat-square&logo=qt&logoColor=white">
 </p>
 
-<p align="center"><b>Linux 上的桌面歌词播放器, 歌词和 <a href="https://github.com/HengXin666/HXLoLi">HXLoLi 博客</a>逐像素一致.</b><br>透明置顶 · 锁定后点击穿透 · 重启后回到原来那块屏 · 多屏实时拖动 · 低 CPU<br><sub>看板娘: <ruby>最后之作<rt>Last Order</rt></ruby> · 喜欢的话点个 ⭐ 吧</sub></p>
+<p align="center">
+  <b>Linux 上的桌面歌词播放器, 歌词和 <a href="https://github.com/HengXin666/HXLoLi">HXLoLi 博客</a>上的 ASS 特效字幕逐像素一致</b><br>
+  透明 · 置顶 · 锁定后点击穿透 · 多屏实时拖动 · 重启后回到原来那块显示器<br>
+  <sub>A desktop lyrics player for KDE Plasma 6 Wayland: borderless, transparent, always on top, click-through, and it remembers which monitor it belongs to</sub>
+</p>
 
-<p align="center"><a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/latest"><b>下载 AppImage</b></a> · <a href="docs/how-it-works.md">技术详解</a> · <a href="https://km.woa.qzz.io">博客</a> · <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/issues">反馈</a></p>
+<p align="center">
+  <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/latest"><b>⬇ 下载 AppImage</b></a> ·
+  <a href="https://hengxin666.github.io/HXLoLi-DeskLyrics/">项目主页</a> ·
+  <a href="#它是怎么做到的-kde-wayland-上的四个问题">实现原理</a> ·
+  <a href="docs/how-it-works.md">技术详解</a> ·
+  <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/issues">反馈</a>
+</p>
 
 ---
 
 ## 这是什么
 
-我 (Heng_Xin) 的博客 HXLoLi 有一个全局音乐播放器, 歌词是 ASS 特效字幕, 用自己 fork 的 [SubtitlesOctopus](https://github.com/HengXin666/JavascriptSubtitlesOctopus) 在浏览器里渲染。我一直想要它的 **桌面版**: 不开浏览器也能听, 歌词浮在所有窗口上面, 钉在我选的那块显示器上, 并且和网页上看到的一模一样
+我 (Heng_Xin) 的博客 HXLoLi 有一个全局音乐播放器, 歌词是 ASS 特效字幕, 用自己 fork 的 [SubtitlesOctopus](https://github.com/HengXin666/JavascriptSubtitlesOctopus) 在浏览器里渲染; 我一直想要它的 **桌面版**: 不开浏览器也能听, 歌词浮在所有窗口上面, 钉在我选的那块显示器上, 并且和网页上看到的一模一样
 
-在 KDE Wayland 上这件事卡了我很久: 窗口不能指定自己的位置, 新窗口总是跟着鼠标跑到别的屏, 多屏缩放不同时坐标还会乱。HXLoLi Music 把这些都解决了, 做法写在 [技术详解](docs/how-it-works.md) 里
+在 KDE Wayland 上, 这几件 X11 时代顺手就能做的事都变难了: 普通窗口不能指定自己的位置, 不能要求置顶, 新窗口总是出现在鼠标所在的屏, 多屏缩放不同时坐标还会乱; HXLoLi Music 把它们逐个解决了, 下面 [它是怎么做到的](#它是怎么做到的-kde-wayland-上的四个问题) 一节讲清每一步
+
+<p align="center"><img src="docs/images/overlay.webp" alt="桌面歌词浮在其它窗口之上" width="72%"></p>
+<p align="center"><sub>桌面歌词: 浮在其它窗口之上, 锁定后鼠标直接点到下面的窗口</sub></p>
 
 <p align="center"><img src="docs/images/player.webp" alt="播放器主窗口" width="88%"></p>
 <p align="center"><sub>主窗口: 博客曲库与本地歌曲, 设置与性能页 (打开时才采样)</sub></p>
 
-<p align="center"><img src="docs/images/overlay.webp" alt="桌面歌词" width="70%"></p>
-<p align="center"><sub>桌面歌词: 浮在其它窗口之上, 锁定后鼠标直接点到下面的窗口</sub></p>
+## 它是怎么做到的: KDE Wayland 上的四个问题
+
+先说为什么难; X11 上, 窗口自己说 "我要在最上面, 放在 (x, y), 不要边框, 鼠标穿过我", 窗口管理器照办; Wayland 把这些权力都交给了合成器:
+
+| 想做的事 | 普通窗口 (`xdg_toplevel`) 在 Wayland 上 | 这里的做法 |
+| --- | --- | --- |
+| 放在指定的屏, 指定的位置 | 不能指定位置, 新窗口跟着鼠标走 | layer surface 自己选屏, 铺满整屏, 歌词框画在里面 |
+| 置顶 | 不能要求置顶 | 放进 layer-shell 的 `Top` 或 `Overlay` 层 |
+| 记住位置 | KWin 窗口规则只能写全局绝对坐标, 屏幕排布或缩放一变就错 | 存 "哪块显示器 (EDID) + 屏内坐标" |
+| 鼠标穿透 | 没有 "置顶 + 穿透" 的窗口类型 | 设置 surface 的输入区域 (input region) |
+
+能让客户端自己决定 "哪块屏, 哪一层" 的只有 [wlr-layer-shell](https://wayland.app/protocols/wlr-layer-shell-unstable-v1) 协议 (桌面面板, 通知, 锁屏都用它), KDE 的实现是 [layer-shell-qt](https://invent.kde.org/plasma/layer-shell-qt); 整个浮窗就建在它上面
+
+### 1. 拖拽: 每块屏一张透明画布, 歌词框只是上面的一个矩形
+
+<p align="center"><img src="docs/images/drag.svg" alt="拖拽示意: 两块屏各一张透明 surface, 歌词框跨屏拖动" width="100%"></p>
+
+最直观的做法是 "surface 和歌词框一样大, 拖动时改 layer-shell 的 margins"; 实测这样拖会抖: 每改一次 margins 都要等合成器一次 configure 往返, 鼠标已经走远了框才挪过去; 而且 layer surface 一旦创建就 **不能换输出**, 跨屏只能销毁重建, 拖到屏幕边界时会闪
+
+现在的做法 (`src/window/overlay_hub.cpp`, `src/window/overlay_window.cpp`, `src/app/controller.cpp`):
+
+1. **每块屏一张铺满的透明 layer surface** (四边锚定, 边距 0), 歌词框是画在上面的一个矩形, 位置用 **整个桌面的全局逻辑坐标** 记 (`OverlayHub::box_`)
+2. **按下**: 记下指针的全局坐标 (本屏原点 + 窗口内坐标), 并把 **所有屏** 的 surface 都映射出来; 按住期间 Wayland 把指针隐式交给按下的那个 surface, 鼠标出了本屏也照样收到移动事件
+3. **拖动**: 只改这个矩形; 每块屏重画 "旧框 ∪ 新框" 落在自己身上的那一小块, 输入区域跟着框走; 没有任何协议往返, 所以跟手; 框伸到哪块屏, 那块屏就画出框的那一部分, 可以跨在两块屏中间
+4. **松手**: 框中心所在 (或离它最近) 的屏成为 **主屏**, 框被夹回这块屏内, 写入这块屏的身份与屏内坐标, 不再被框压着的 surface 收起; 整个过程 **不重建** 主屏的 surface
+5. **缩放不同的屏** (作者的两块是 1.5 与 1.7): 歌词帧按主屏的缩放出图, 画到别的屏时由 QPainter 换算; 主屏一换, 按新缩放重新出图, 所以不跳也不糊
+
+此外: 边缘 13 px 内是拖边缩放, 右键菜单可 "缩放时锁定比例"; 解锁时粉色虚线标出歌词实际占的范围, 双击空白处把框裁到这么大
+
+### 2. 穿透: 看得见的像素不一定收鼠标
+
+<p align="center"><img src="docs/images/click.svg" alt="穿透示意: 解锁时输入区是歌词框, 锁定时只剩锁按钮" width="100%"></p>
+
+Wayland 的每个 surface 都有一个 **输入区域**, 只有落在区域里的点击才交给这个 surface, 其余的合成器直接交给下面的窗口; 画面上的像素和输入区域是两回事 (`OverlayWindow::applyInputRegion`):
+
+| 状态 | 输入区域 | 效果 |
+| --- | --- | --- |
+| 解锁 | 歌词框与本屏的交集 | 框内可拖动, 拖边缩放, 点控制条, 右键菜单; 框外整屏穿透 |
+| 锁定, 主屏 | 只有锁按钮那 30×30 (24 px 图标外扩 3 px) | 歌词本身也穿透, 鼠标照常点到下面的窗口 |
+| 锁定, 其它屏 | 空 | 整张 surface 完全穿透 |
+
+- 区域为空时给窗口设 `Qt::WindowTransparentForInput`, 否则 `QWindow::setMask()`; QtWayland 把它们变成 `wl_surface.set_input_region`
+- 锁按钮平时不画, 鼠标进到那一小块才出现, 刚锁上和鼠标离开后再留 1.5 s, 交互照搬 [HX-Music](https://github.com/HengXin666/HX-Music) 的 LyricsWindow
+- 想亲眼看: 先退出已在运行的实例, 再 `WAYLAND_DEBUG=client hx-desk-lyrics 2>&1 | grep set_input_region`, 点锁定时能看到区域变化
+
+### 3. 整体无边框, 透明, 置顶: 不是窗口, 是 layer-shell 的一层
+
+<p align="center"><img src="docs/images/layers.svg" alt="layer-shell 分层示意: 歌词 surface 在 Top 或 Overlay 层" width="100%"></p>
+
+每块屏上的 surface 由 `LayerShellQt::Window` 配置 (`OverlayWindow::map`):
+
+| 设置 | 值 | 作用 |
+| --- | --- | --- |
+| `setScreen` | 具体的 `QScreen` | 由程序决定在哪块屏, 与鼠标在哪无关 |
+| `setLayer` | `LayerTop` (默认) 或 `LayerOverlay` | Top 在普通窗口之上; Overlay 连全屏视频与游戏也盖住 (设置页 "盖住全屏窗口", 或 `--layer overlay`) |
+| `setAnchors` | 上下左右, 边距 0 | 铺满整块屏, 不由窗口管理器摆放 |
+| `setExclusiveZone` | `-1` | 不把面板挤开, 也不被面板挤动 |
+| `setKeyboardInteractivity` | `None` | 不抢键盘焦点, 打字不受影响 |
+| `setActivateOnShow` | `false` | 出现时不打断当前窗口 |
+| `setCloseOnDismissed` | `false` | 显示器拔掉时不退出, 由程序自己决定去留 |
+| `setScope` | `hx-desk-lyrics` | 让合成器与脚本认得出它 |
+
+- **无边框**: layer surface 不是 `xdg_toplevel`, 合成器不给它加标题栏和边框; Qt 一侧再加 `FramelessWindowHint` 与 `WindowDoesNotAcceptFocus`
+- **透明**: 窗口格式要 8 位 alpha (ARGB 缓冲), 每次重画先用 `CompositionMode_Source` 把脏区清成全透明, 再画框与歌词; 没画的像素 alpha 为 0, 合成器直接透出下面
+- **省**: 只重画歌词框那一块, Wayland 只报这块的 damage; 不在用的屏的 surface 取消映射
+
+### 4. 记忆显示器: 认的是显示器本身, 不是接口名
+
+<p align="center"><img src="docs/images/edid.svg" alt="记忆显示器示意: 换接口后按 EDID 认回原来的屏" width="100%"></p>
+
+只记连接器名 (`HDMI-A-3`) 不够: 换个接口名字就变, 插拔顺序也会影响编号; 程序给每块屏算一个 `OutputIdentity` (`src/output/output_identity.cpp`):
+
+- 连接器名, 厂商, 型号 (去掉 KWin 加在前面的 `<连接器>-`), 序列号
+- **EDID 摘要**: 读 `/sys/class/drm/card*-<连接器>/edid` (普通用户可读), 取 base block 第 8 到 17 字节 (厂商 ID, 产品码, 32 位序列号, 生产周与年) 的 sha256 前 16 位
+
+启动时, 以及每次 `screenAdded` / `screenRemoved`, 控制器给当前每块屏打分, 取最高分, 不到 60 不认:
+
+| 情况 | 分数 |
+| --- | :-: |
+| EDID 相同, 连接器相同 | 100 |
+| EDID 相同, 换了接口 (`HDMI-A-3` → `HDMI-A-1`) | 90 |
+| 读不到 EDID, 厂商型号相同且全场唯一, 连接器相同 | 80 |
+| 读不到 EDID, 连接器与型号都相同 (同型号不止一块) | 75 |
+| 厂商型号相同且全场唯一 (例如换了一台同款显示器) | 70 |
+| 只有连接器名相同 | 40, 不认 |
+
+- 位置存的是 **那块屏内的逻辑坐标** (相对左上角) 加框的宽高, 所以别的屏怎么排, 主屏缩放怎么变都不影响; 分辨率变小时框会被夹回屏内
+- 那块屏不在: 浮窗 **收起**, 不跳到别的屏, 也不改写配置; 插回来时 `screenAdded` 触发重新匹配, 自动回到原位
+- 配置在 `~/.config/hx-desk-lyrics/config.json`, 用 `QSaveFile` 写临时文件再替换, 不会写坏
+- `hx-desk-lyrics --list-outputs` 列出每块屏的连接器, 厂商型号, EDID 摘要与几何
+
+更深的细节 (渲染一致性, CPU 策略, 设计取舍) 见 [docs/how-it-works.md](docs/how-it-works.md) 与 [docs/design.md](docs/design.md)
 
 ## 功能
 
 **桌面歌词**
 
-- 与博客 **逐像素一致** 的 ASS 渲染: 原生编译 fork 的 libass 与全部依赖, 支持 `\1img` 贴图, `\fsvp`, `\moves3`/`\moves4` 等 VSFilterMod 扩展, 13 个测试时刻与博客 wasm 逐字节相同
-- 透明, 置顶 (可选盖住全屏视频与游戏), 锁定后点击穿透, 只有锁按钮能点
-- **记住显示器**: 按 EDID 认屏, 换接口, 重启, 鼠标在哪都回到原来那块屏原来的位置; 那块屏没插就先收起, 插回来自动出现
-- **多屏实时拖动**: 框可以跨在两块屏中间, 松手落在哪块就钉在哪块, 缩放不同的屏也不跳
-- 歌词随框变大且清晰 (画布按需放大), 三档清晰度; 解锁时标出歌词实际范围, 双击裁掉多余空白, 可锁定比例缩放
-- 控制条照 [HX-Music](https://github.com/HengXin666/HX-Music) 的浮窗: 上一首, 播放, 下一首, 重播, 偏移 ±0.5 s, 锁定, 居中, 铺满, 关闭
+- 与博客 **逐像素一致** 的 ASS 渲染: 原生编译 fork 的 libass 与全部依赖, 支持 `\1img` 贴图, `\fsvp`, `\moves3`/`\moves4` 等 VSFilterMod 扩展; 13 个测试时刻与博客 wasm 输出逐字节相同 ([render/RESULTS.md](render/RESULTS.md))
+- 透明置顶, 可选盖住全屏视频与游戏; 锁定后点击穿透, 只有锁按钮能点
+- 按 EDID 记住显示器: 换接口, 重启, 鼠标在哪都回到原来那块屏原来的位置; 那块屏没插就先收起, 插回来自动出现
+- 多屏实时拖动, 框可以跨在两块屏中间, 缩放不同的屏也不跳
+- 歌词随框变大且清晰 (画布按需放大), 省电 / 均衡 / 清晰三档; 解锁时标出歌词实际范围, 双击裁掉多余空白, 可锁定比例缩放
+- 控制条照 HX-Music 的浮窗: 上一首, 播放, 下一首, 重播, 偏移 ±0.5 s, 锁定, 居中, 铺满, 关闭
 - 歌词加载中有提示, 换歌立即清空上一首
 
 **播放器**
 
 - 博客曲库 ([HXLoLi-Music](https://github.com/HengXin666/HXLoLi-Music)): 音频, 多版本歌词, 字体按需下载并缓存
-- 本地音乐: 自绘的文件夹选择器, TagLib 读标签与内嵌封面, 同名 `.ass` 自动当歌词; 按文件夹, 专辑, 歌手分组, 五种排序
-- 无边框暗色主窗口 (博客的暗色配色), 悬停反馈与提示, 长歌名滚动, 横跨窗口的进度条
+- 本地音乐: 自绘文件夹选择器, TagLib 读标签与内嵌封面, 同名 `.ass` 自动当歌词; 按文件夹, 专辑, 歌手分组, 五种排序
+- 无边框暗色主窗口 (博客的暗色配色), 长歌名滚动, 横跨窗口的进度条
 - 设置与性能页: 实时与近 30 秒的 CPU, 内存, 每帧渲染耗时; 本地缓存大小与分类清理
-- 托盘, 登录后自启, 单实例, 命令行遥控 (`--toggle` `--next` `--prev` `--play N` `--seek MS`), 可绑到快捷键
-- 也能接博客网页: 在博客播放器里打开 "桌面歌词", 网页把曲目与进度推给本机浮窗
+- 托盘, 登录后自启, 单实例, 命令行遥控, 可绑到全局快捷键
+- 也能接博客网页: 在博客播放器里打开 "桌面歌词", 网页把曲目与进度推给本机浮窗 (`ws://127.0.0.1:47821`)
 
 ## 系统支持
 
 | 环境 | 播放器 | 桌面歌词浮窗 |
 | :-: | :-: | :-: |
 | KDE Plasma 6 (Wayland) | ✅ | ✅ 主要测试环境 |
-| Sway, Hyprland, niri 等 layer-shell 合成器 | ✅ | 理论可用, 未测试 |
-| GNOME (Wayland) | ✅ | ❌ 没有 layer-shell |
+| Sway, Hyprland, niri 等支持 layer-shell 的合成器 | ✅ | 协议上可用, 未测试 |
+| GNOME (Wayland) | ✅ | ❌ Mutter 没有 layer-shell |
 | X11 会话 | ✅ | ❌ |
 
-| 依赖 | 版本 |
-| :-: | :-: |
-| Qt (Base, Declarative, Wayland, WebSockets, Multimedia, Svg) | 6.10+ |
-| layer-shell-qt | 6 |
-| KF6 StatusNotifierItem | 6 |
-| TagLib | 2 |
-| CMake / 编译器 | 3.25+ / GCC 13+ 或 Clang 17+ (C++20) |
-
-AppImage 在最新的 Arch Linux 上打包, 需要 glibc ≥ 2.44 (Arch, CachyOS, EndeavourOS 直接可用); 其它发行版先看 `ldd --version`, 不够新请从源码编译
+AppImage 在最新的 Arch Linux 上打包, 需要 glibc ≥ 2.44 (Arch, CachyOS, EndeavourOS 等直接可用); 其它发行版先看 `ldd --version`, 不够新请从源码编译
 
 ## 安装
 
-**AppImage**
+**AppImage** (推荐): 从 [Releases](https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/latest) 下载 `HXLoLi_Music-<版本>-x86_64.AppImage`, 可用同页的 `SHA256SUMS` 校验
 
 ```bash
-chmod +x HXLoLi_Music-1.0.0-x86_64.AppImage
-./HXLoLi_Music-1.0.0-x86_64.AppImage
+chmod +x HXLoLi_Music-*-x86_64.AppImage
+./HXLoLi_Music-*-x86_64.AppImage
 ```
 
-第一次打开后, 把歌词框拖到想要的屏和位置, 点锁定即可; 之后每次启动都会回到那里。托盘菜单或设置页里可以开 "登录后自动启动"
+第一次打开后, 把歌词框拖到想要的屏和位置, 点锁定即可, 之后每次启动都回到那里; 托盘菜单或设置页里可以开 "登录后自动启动"
 
-**从源码编译** (Arch)
+## 从源码编译
+
+依赖: Qt 6.10+ (Base, Declarative, Wayland, WebSockets, Multimedia, Svg), layer-shell-qt 6, KF6 StatusNotifierItem, TagLib 2, CMake 3.25+, GCC 13+ 或 Clang 17+ (C++20); 以 Arch 为例:
 
 ```bash
 sudo pacman -S --needed base-devel cmake ninja git gperf \
@@ -89,13 +186,14 @@ sudo pacman -S --needed base-devel cmake ninja git gperf \
 
 git clone https://github.com/HengXin666/HXLoLi-DeskLyrics && cd HXLoLi-DeskLyrics
 git clone https://github.com/HengXin666/JavascriptSubtitlesOctopus ../octopus-fork
-render/deps/build-fork-deps.sh ../octopus-fork ../hxdl-deps     # 一次, 约 2 分钟
+render/deps/build-fork-deps.sh ../octopus-fork ../hxdl-deps     # 只需一次, 约 2 分钟
 cmake -S . -B build -G Ninja -DHXDL_DEPS_PREFIX=$PWD/../hxdl-deps
 cmake --build build
 ./build/hx-desk-lyrics
 ```
 
-不给 `HXDL_DEPS_PREFIX` 时用系统的 freetype/harfbuzz/fontconfig, 能跑, 但不保证与博客逐字节一致。打 AppImage: `tools/package-appimage.sh`
+- 不给 `HXDL_DEPS_PREFIX` 时用系统的 freetype / harfbuzz / fontconfig, 能跑, 但不保证与博客逐字节一致
+- 打 AppImage: `tools/package-appimage.sh`, 产物在 `build/`; CI 用的是同一套步骤 ([.github/workflows](.github/workflows))
 
 ## 命令行
 
@@ -105,41 +203,71 @@ hx-desk-lyrics --hidden            # 只开托盘与浮窗
 hx-desk-lyrics --toggle            # 播放/暂停, 也有 --next --prev --play <序号> --seek <毫秒>
 hx-desk-lyrics --list-outputs      # 列出显示器: 连接器, 厂商型号, EDID 摘要, 几何
 hx-desk-lyrics --pin HDMI-A-3 --anchor bottom --margin 0,80   # 用命令行钉到某块屏
+hx-desk-lyrics --layer overlay     # 放到 Overlay 层, 盖住全屏窗口
 ```
 
-遥控命令不需要图形会话, 在 tty, ssh, 快捷键脚本里都能用
+遥控命令 (`--toggle` 等) 交给已在运行的实例, 不需要图形会话, 在 tty, ssh, 快捷键脚本里都能用; 完整选项见 `hx-desk-lyrics --help`
 
-## 它是怎么做到的
+## 常见问题
 
-简单说三件事, 细节见 [技术详解](docs/how-it-works.md):
+<details>
+<summary><b>GNOME 或 X11 上能用吗?</b></summary>
 
-1. **悬浮置顶**: 用 wlr-layer-shell (KDE 的 layer-shell-qt) 而不是普通窗口, 由程序自己指定 "哪块屏, 哪一层"; 点击穿透靠 Wayland 的输入区域, 锁定时为空
-2. **跨屏记忆与拖动**: 用 EDID 摘要认屏并打分匹配, 位置存成屏内坐标; 每块屏铺一张透明 surface, 歌词框只是上面的一个矩形, 拖动不需要和合成器往返, 所以跟手, 跨屏也不重建窗口
-3. **一致又省电**: 原样编译博客用的那份 libass 与依赖, 输出与 wasm 逐字节相同; 渲染在独立线程, 24 fps 上限, 两句之间与暂停时零唤醒, 只重画歌词那一块
+播放器可以, 桌面歌词浮窗不行: 浮窗依赖 wlr-layer-shell, GNOME 的 Mutter 不实现它, X11 会话也没有它; 其它支持 layer-shell 的 Wayland 合成器 (Sway, Hyprland, niri 等) 协议上可用, 但没测过, 欢迎在 Issues 里反馈
+</details>
+
+<details>
+<summary><b>AppImage 打不开, 提示 GLIBC_2.44 not found</b></summary>
+
+AppImage 只能在 glibc 不旧于打包机的系统上运行, 打包机是最新的 Arch; 你的发行版 glibc 不够新时请从源码编译, 步骤见上
+</details>
+
+<details>
+<summary><b>歌词从哪来?</b></summary>
+
+两个来源: 博客曲库 [HXLoLi-Music](https://github.com/HengXin666/HXLoLi-Music) (音频, ASS 歌词, 字体按需下载并缓存在本地), 以及本地音乐文件夹里与歌曲同名的 `.ass` 文件; 也可以在博客网页上打开 "桌面歌词", 由网页把正在放的歌推过来
+</details>
+
+<details>
+<summary><b>为什么不直接用系统的 libass?</b></summary>
+
+博客用的是魔改的 libass 0.17.0 (VSFilterMod 扩展标签), 系统 libass 不认识这些标签, 排版也有差异; 想和网页上一模一样, 只能用同一份源码, 同一组依赖版本, 同样的编译开关原生编译一遍, 见 [技术详解 第 5 节](docs/how-it-works.md#5-渲染-与博客逐像素一致)
+</details>
+
+<details>
+<summary><b>浮窗跑到别的屏了 / 不见了</b></summary>
+
+不见了通常是钉住的那块屏没被认出来 (没插, 或 EDID 与型号都变了): 运行 `hx-desk-lyrics --list-outputs` 看当前的屏, 再用 `--pin <连接器>` 重新钉一次, 或在托盘菜单里换屏; 附上 `--list-outputs` 的输出提 Issue 也行
+</details>
 
 ## 目录
 
 ```
-src/app/        程序入口, 配置, 浮窗控制, 歌词会话 (时钟, 调度), 托盘
-src/window/     layer surface 浮窗: 每屏一张透明画布, 输入掩码, 控制条
+src/app/        程序入口, 配置, 放置状态机 (controller), 歌词会话, 托盘, 命令行
+src/window/     layer surface 浮窗: 每屏一张透明画布, 输入区域, 控制条
 src/output/     显示器身份 (EDID) 与匹配
-src/lyrics/     渲染线程: 调 render/ 出帧, 裁剪缩放, 事件索引
+src/lyrics/     渲染线程: 调 render/ 出帧, 裁剪缩放
 src/assets/     歌词资源下载与缓存 (ASS, 字体, 贴图)
 src/bridge/     与博客网页通信的 WebSocket 服务与协议
 src/sync/       播放时钟 (外推与平滑)
 src/player/     播放器 (QMediaPlayer, FFmpeg 后端)
 src/library/    博客曲库与本地曲库
-src/ui/         QML 主窗口与性能, 缓存统计
+src/ui/         QML 主窗口, 性能与缓存统计
 render/         fork 的 libass + renderBlend 原生构建与一致性测试
-tools/          AppImage 打包, 图标生成
-docs/           设计文档与技术详解
+tools/          AppImage 打包, 图标生成, 图解生成 (diagrams/)
+docs/           技术详解, 设计文档, 发布说明, 图解
+site/           项目主页 (GitHub Pages)
 ```
+
+## 参与
+
+欢迎提 Issue 和 PR: 开发环境, 代码风格与提交格式见 [CONTRIBUTING.md](CONTRIBUTING.md), 版本变化见 [CHANGELOG.md](CHANGELOG.md), 安全问题请按 [SECURITY.md](SECURITY.md) 私下报告; 参与即表示同意遵守 [行为准则](CODE_OF_CONDUCT.md)
 
 ## 关于作者
 
-我是 Heng_Xin, 写 C++, 喜欢动画, 音乐和 ASS 特效字幕。[HXLoLi](https://github.com/HengXin666/HXLoLi) 是我的博客 (C++ 与计算机基础笔记, 追番记录, 带特效歌词的播放器), [HXLoLi-Music](https://github.com/HengXin666/HXLoLi-Music) 是它的曲库, [HX-Music](https://github.com/HengXin666/HX-Music) 是更早的 Qt 音乐客户端, 这个项目的浮窗交互就来自那里
+我是 Heng_Xin, 写 C++, 喜欢动画, 音乐和 ASS 特效字幕; [HXLoLi](https://github.com/HengXin666/HXLoLi) 是我的博客 (C++ 与计算机基础笔记, 追番记录, 带特效歌词的播放器), [HXLoLi-Music](https://github.com/HengXin666/HXLoLi-Music) 是它的曲库, [HX-Music](https://github.com/HengXin666/HX-Music) 是更早的 Qt 音乐客户端, 这个项目的浮窗交互就来自那里
 
-有问题或想法, 欢迎在 [Issues](https://github.com/HengXin666/HXLoLi-DeskLyrics/issues) 说
+看板娘: <ruby>最后之作<rt>Last Order</rt></ruby>; 喜欢的话点个 ⭐ 吧
 
 ## 致谢与许可
 

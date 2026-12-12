@@ -6,14 +6,14 @@
 
 ## 1. 为什么 Wayland 上做浮窗难
 
-X11 时代的做法是 `_NET_WM_STATE_ABOVE` 加绝对坐标: 窗口自己说 "我要在最上面, 放在 (x, y)", 窗口管理器照办。Wayland 把这两件事都收走了:
+X11 时代的做法是 `_NET_WM_STATE_ABOVE` 加绝对坐标: 窗口自己说 "我要在最上面, 放在 (x, y)", 窗口管理器照办; Wayland 把这两件事都收走了:
 
 - 普通窗口 (`xdg_toplevel`) **不能指定自己的位置**, 也不能要求置顶, 合成器决定一切
 - 新窗口默认出现在鼠标所在的屏, 所以 "重启后回到原来那块屏" 在普通窗口上做不到
 - KWin 窗口规则能强制位置, 但写的是全局绝对坐标, 屏幕排布或缩放一变就错, 而且依赖用户的全局配置
 - `xx-pip-v1` (画中画) 的位置同样由合成器决定, 在 Plasma 6.8 上还要环境变量才开
 
-能让客户端自己决定 "哪块屏, 哪一层, 哪个位置" 的只有 **wlr-layer-shell** 协议 (桌面面板, 通知, 锁屏都用它)。KDE 的实现是 [layer-shell-qt](https://invent.kde.org/plasma/layer-shell-qt), 它把 Qt 窗口变成 layer surface
+能让客户端自己决定 "哪块屏, 哪一层, 哪个位置" 的只有 **wlr-layer-shell** 协议 (桌面面板, 通知, 锁屏都用它); KDE 的实现是 [layer-shell-qt](https://invent.kde.org/plasma/layer-shell-qt), 它把 Qt 窗口变成 layer surface
 
 ## 2. 悬浮与置顶: layer surface
 
@@ -30,18 +30,23 @@ X11 时代的做法是 `_NET_WM_STATE_ABOVE` 加绝对坐标: 窗口自己说 "�
 | `setCloseOnDismissed(false)` | 屏幕拔掉时不退出 | 由程序自己在别的屏重建 |
 | `setScope("hx-desk-lyrics")` | 命名空间 | 方便合成器与脚本识别 |
 
-透明: surface 用 ARGB 缓冲, 没画东西的地方 alpha 为 0
+透明: surface 用 ARGB 缓冲 (8 位 alpha), 每次重画先把脏区清成全透明, 没画东西的地方 alpha 为 0; layer surface 不是 `xdg_toplevel`, 合成器不给它加标题栏和边框
 
-点击穿透靠 **输入区域** (input region)。QtWayland 在窗口带 `Qt::WindowTransparentForInput` 时提交空区域, 否则提交 `QWindow::setMask()` 的区域:
+![layer-shell 分层示意](images/layers.svg)
 
-- 解锁: 输入区域 = 歌词框矩形, 其余整屏都点得穿
-- 锁定: 输入区域为空, 鼠标移到框上 1.5 秒内只有锁按钮那一小块接收输入 (照 HX-Music 的 LyricsWindow 交互), 其余全部穿透到下面的窗口
+点击穿透靠 **输入区域** (input region); QtWayland 在窗口带 `Qt::WindowTransparentForInput` 时提交空区域, 否则提交 `QWindow::setMask()` 的区域:
+
+- 解锁: 输入区域 = 歌词框与本屏的交集, 其余整屏都点得穿
+- 锁定: 主屏的输入区域只剩锁按钮那 30×30 (24 px 图标外扩 3 px), 歌词本身也穿透; 其它屏的区域为空, 整张穿透
+- 锁按钮平时不画, 鼠标进到那一小块才出现, 刚锁上和鼠标离开后再留 1.5 s (照 HX-Music 的 LyricsWindow 交互)
+
+![穿透示意](images/click.svg)
 
 可以用 `WAYLAND_DEBUG=client` 看 `wl_surface.set_input_region` 验证
 
 ## 3. 跨屏记忆: 认出 "原来那块屏"
 
-只记连接器名 (`HDMI-A-3`) 不够: 换个接口名字就变, 拔插后编号也可能变。程序记一个 `OutputIdentity` (`src/output/output_identity.cpp`):
+只记连接器名 (`HDMI-A-3`) 不够: 换个接口名字就变, 拔插后编号也可能变; 程序记一个 `OutputIdentity` (`src/output/output_identity.cpp`):
 
 - 连接器名, 厂商, 型号, 序列号
 - **EDID 摘要**: 读 `/sys/class/drm/card*-<连接器>/edid` (普通用户可读), 取 base block 第 8 到 17 字节 (厂商 ID, 产品码, 32 位序列, 生产周与年) 做 sha256
@@ -52,31 +57,39 @@ X11 时代的做法是 `_NET_WM_STATE_ABOVE` 加绝对坐标: 窗口自己说 "�
 | --- | --- |
 | EDID 相同, 连接器相同 | 100 |
 | EDID 相同, 换了接口 (HDMI-A-3 → HDMI-A-1) | 90 |
-| 读不到 EDID, 厂商型号相同, 连接器相同 | 80 |
-| 读不到 EDID, 同型号只有一块 | 70 |
-| 连接器相同但 EDID 不同 (换了显示器) | 40, 不认 |
+| 读不到 EDID, 厂商型号相同且全场唯一, 连接器相同 | 80 |
+| 读不到 EDID, 连接器与型号都相同 (同型号不止一块) | 75 |
+| 厂商型号相同且全场唯一 (例如换了一台同款显示器, 或读不到 EDID 且换了接口) | 70 |
+| 只有连接器名相同 (换了别的显示器) | 40, 不认 |
 
-命中就 `setScreen()` 到那块屏, 框的位置存的是 **该屏内的逻辑坐标** (相对左上角), 所以另一块屏的位置, 缩放, 排布怎么变都不影响。没有命中 (那块屏没插) 就收起浮窗, 不乱跳到别的屏, 也不改写记录; 屏幕插回来时自动回去
+门槛是 60 (`kMatchThreshold`), 取最高分的那块屏
 
-配置写在 `~/.config/hx-desk-lyrics/config.json`, 写临时文件再 rename, 不会写坏
+![记忆显示器示意](images/edid.svg)
+
+命中就 `setScreen()` 到那块屏, 框的位置存的是 **该屏内的逻辑坐标** (相对左上角), 所以另一块屏的位置, 缩放, 排布怎么变都不影响; 没有命中 (那块屏没插) 就收起浮窗, 不乱跳到别的屏, 也不改写记录; 屏幕插回来时自动回去
+
+配置写在 `~/.config/hx-desk-lyrics/config.json`, 用 `QSaveFile` 写临时文件再替换, 不会写坏
 
 ## 4. 拖拽与运动: 整屏透明画布 + 输入掩码
 
-最直观的做法是 "surface 和歌词框一样大, 拖动时改 layer-shell 的 margins"。实测这样拖会抖: 每次改 margins 都要等合成器 configure 往返一次, 鼠标已经走远了, 框才挪过去。而且 layer surface **不能换输出**, 跨屏只能销毁重建, 拖到屏幕边界时会闪
+最直观的做法是 "surface 和歌词框一样大, 拖动时改 layer-shell 的 margins"; 实测这样拖会抖: 每次改 margins 都要等合成器 configure 往返一次, 鼠标已经走远了, 框才挪过去; 而且 layer surface **不能换输出**, 跨屏只能销毁重建, 拖到屏幕边界时会闪
 
 现在的做法 (`src/window/overlay_hub.cpp`):
 
 1. 每块屏一张铺满的透明 surface, 歌词框是画在上面的一个矩形, 用 **全局逻辑坐标** 记它的位置
-2. 拖动和拖边缩放只改这个矩形, 重画框所在的那一小块并更新输入掩码, 不涉及任何协议往返, 所以跟手
-3. 平时只有主屏的 surface 映射着; 一开始拖动, 所有屏的 surface 都映射出来, 框伸到哪块屏, 那块屏就画出框的那一部分, 框可以跨在两块屏中间
-4. 松手时, 框中心所在的屏成为主屏, 框被夹回这块屏内, 写入该屏的身份与屏内坐标, 其余 surface 收起; 整个过程不重建 surface
-5. 两块屏缩放不同 (本机 1.5 与 1.7) 时, 歌词帧按主屏的缩放出图, 画到别的屏上由 QPainter 换算
+2. 按下时记下指针的全局坐标 (本屏原点 + 窗口内坐标); 按住期间 Wayland 把指针隐式交给这个 surface, 鼠标出了本屏也照样收到移动事件
+3. 拖动和拖边缩放只改这个矩形, 重画框所在的那一小块并更新输入掩码, 不涉及任何协议往返, 所以跟手
+4. 平时只有主屏的 surface 映射着; 一开始拖动, 所有屏的 surface 都映射出来, 框伸到哪块屏, 那块屏就画出框的那一部分, 框可以跨在两块屏中间
+5. 松手时, 框中心所在的屏成为主屏, 框被夹回这块屏内, 写入该屏的身份与屏内坐标, 其余 surface 收起; 整个过程不重建 surface
+6. 两块屏缩放不同 (本机 1.5 与 1.7) 时, 歌词帧按主屏的缩放出图, 画到别的屏上由 QPainter 换算
+
+![拖拽示意](images/drag.svg)
 
 拖边缩放的边缘判定宽 13 px; 可以在右键菜单打开 "缩放时锁定比例", 或双击空白处把框裁到歌词实际占的大小 (解锁时粉色虚线标出这块范围)
 
 ## 5. 渲染: 与博客逐像素一致
 
-博客的歌词由 [JavascriptSubtitlesOctopus 的 fork](https://github.com/HengXin666/JavascriptSubtitlesOctopus) 渲染: 魔改的 libass 0.17.0 (VSFilterMod 的 `\1img` 贴图, `\fsvp`, `\moves3`/`\moves4` 等扩展标签) 编译成 wasm, 跑在 Web Worker 里。系统的 libass 不认识这些标签, 排版也有差异, 所以想 "和原版一模一样" 只能 **同一份源码, 同一组依赖版本, 同样的编译开关** 原生编译一遍:
+博客的歌词由 [JavascriptSubtitlesOctopus 的 fork](https://github.com/HengXin666/JavascriptSubtitlesOctopus) 渲染: 魔改的 libass 0.17.0 (VSFilterMod 的 `\1img` 贴图, `\fsvp`, `\moves3`/`\moves4` 等扩展标签) 编译成 wasm, 跑在 Web Worker 里; 系统的 libass 不认识这些标签, 排版也有差异, 所以想 "和原版一模一样" 只能 **同一份源码, 同一组依赖版本, 同样的编译开关** 原生编译一遍:
 
 - `render/deps/build-fork-deps.sh` 用 fork `lib/` 下的源码静态编译 fribidi, expat, brotli, freetype, harfbuzz, fontconfig, 开关照抄 fork 的 Makefile, 并且 `-fno-fast-math -ffp-contract=off`
 - `render/` 原生编译 fork 的 libass 与 `renderBlend` (浮点 RGBA 混合与贴图采样), 只把计时函数换成 `clock_gettime`
@@ -85,7 +98,7 @@ X11 时代的做法是 `_NET_WM_STATE_ABOVE` 加绝对坐标: 窗口自己说 "�
 
 结果: 13 个测试时刻与博客 wasm **逐字节相同** (方法与数据见 `render/RESULTS.md`)
 
-浮窗比博客的歌词区大时, 博客的规则是 "只缩不放", 放大后会糊。这里改成按框的大小把 libass 的画布放大 (0.25 一档), 再从大图缩小画进框里, 所以框越大字越大, 而且清晰。画布倍数上限由设置里的 "歌词清晰度" 决定: 省电 ×1 (与博客中间结果一致), 均衡 ≤×1.5 (默认), 清晰 ≤×3
+浮窗比博客的歌词区大时, 博客的规则是 "只缩不放", 放大后会糊; 这里改成按框的大小把 libass 的画布放大 (0.25 一档), 再从大图缩小画进框里, 所以框越大字越大, 而且清晰; 画布倍数上限由设置里的 "歌词清晰度" 决定: 省电 ×1 (与博客中间结果一致), 均衡 ≤×1.5 (默认), 清晰 ≤×3
 
 ## 6. CPU: 只在需要时干活
 

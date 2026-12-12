@@ -1,0 +1,95 @@
+name: Bug 报告 / Bug report
+description: 程序出错, 浮窗位置或穿透不对, 歌词渲染与博客不一致
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢反馈! 先看看 README 的常见问题; 浮窗相关的问题请尽量附上 `hx-desk-lyrics --list-outputs` 的输出
+        Thanks for reporting! English is fine
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么 / What happened
+      description: 实际看到的现象, 以及你期望的结果
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      placeholder: |
+        1. 把歌词框拖到右边那块屏
+        2. 锁定
+        3. 重启程序
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: HXLoLi Music 版本 / Version
+      description: 关于对话框里能看到, 或运行 `hx-desk-lyrics --version`
+      placeholder: 1.0.0 (AppImage)
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: 安装方式 / Installed from
+      options:
+        - AppImage
+        - 从源码编译 / built from source
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: 发行版与 glibc / Distro and glibc
+      placeholder: Arch Linux, glibc 2.44
+    validations:
+      required: true
+  - type: input
+    id: plasma
+    attributes:
+      label: 桌面环境与版本 / Desktop and version
+      description: KDE Plasma 版本见 "关于本系统"; 其它合成器写名字与版本
+      placeholder: KDE Plasma 6.8.0
+    validations:
+      required: true
+  - type: dropdown
+    id: session
+    attributes:
+      label: 会话类型 / Session type
+      description: "`echo $XDG_SESSION_TYPE`"
+      options:
+        - Wayland
+        - X11
+    validations:
+      required: true
+  - type: input
+    id: qt
+    attributes:
+      label: Qt 版本 / Qt version
+      description: 从源码编译时填 `qtpaths6 --qt-version`; AppImage 可不填
+      placeholder: 6.10.1
+  - type: textarea
+    id: outputs
+    attributes:
+      label: 显示器 / Monitors
+      description: 几块屏, 各自的分辨率与缩放比; 最好直接贴 `hx-desk-lyrics --list-outputs` 的输出
+      render: text
+      placeholder: |
+        HDMI-A-3 (primary)
+          make=... model=... serial=-
+          edidHash=...
+          geometry=0,0 2560x1440 dpr=1.500
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / Logs
+      description: 在终端里运行 `hx-desk-lyrics`, 贴出出问题前后的输出 (`[window]`, `[ctl]` 开头的行最有用)
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: 截图或其它 / Screenshots or anything else

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500" role="img" aria-label="拖拽: 每块屏一张透明 layer surface, 歌词框只是画在上面的矩形">
+<defs>
+  <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff88ff"/><stop offset="1" stop-color="#bc8cff"/></linearGradient>
+  <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2140"/><stop offset="1" stop-color="#2a1633"/></linearGradient>
+  <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#58c4ff" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="8" stroke="#58c4ff" stroke-opacity=".55" stroke-width="2"/></pattern>
+</defs>
+<rect x="1" y="1" width="958" height="498" rx="24" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+<g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,'PingFang SC','Hiragino Sans','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Micro Hei',sans-serif">
+<text x="36" y="50" font-size="22" font-weight="700" fill="url(#hg)">拖拽: 每块屏一张透明 surface, 歌词框只是上面的一个矩形</text>
+<text x="36" y="78" font-size="15" fill="#8b949e">拖动只改全局坐标里的矩形, 不改 margins, 不重建 surface, 也不等合成器往返</text>
+
+<clipPath id="ca"><rect x="60" y="110" width="410" height="240"/></clipPath>
+<clipPath id="cb"><rect x="490" y="110" width="410" height="240"/></clipPath>
+<rect x="52" y="102" width="426" height="256" rx="10" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+<rect x="60" y="110" width="410" height="240" fill="url(#wall)"/>
+<rect x="100" y="140" width="260" height="130" rx="6" fill="#0f1420" stroke="#30363d"/>
+<rect x="100" y="140" width="260" height="18" rx="6" fill="#1f2633"/>
+<rect x="116" y="172" width="189" height="6" rx="3" fill="#8b949e" fill-opacity=".35"/>
+<rect x="116" y="188" width="153" height="6" rx="3" fill="#8b949e" fill-opacity=".35"/>
+<rect x="116" y="204" width="118" height="6" rx="3" fill="#8b949e" fill-opacity=".35"/>
+<rect x="116" y="220" width="82" height="6" rx="3" fill="#8b949e" fill-opacity=".35"/>
+<path d="M235.0 358 h60 l12 26 h-84 z" fill="#161b22" stroke="#30363d"/>
+<text x="265.0" y="406" font-size="15" fill="#c9d1d9" text-anchor="middle">屏 A · 缩放 1.5</text>
+<rect x="482" y="102" width="426" height="256" rx="10" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+<rect x="490" y="110" width="410" height="240" fill="url(#wall)"/>
+<rect x="530" y="140" width="260" height="130" rx="6" fill="#0f1420" stroke="#30363d"/>
+<rect x="530" y="140" width="260" height="18" rx="6" fill="#1f2633"/>
+<rect x="546" y="172" width="189" height="6" rx="3" fill="#8b949e" fill-opacity=".35"/>
+<rect x="546" y="188" width="153" height="6" rx="3" fill="#8b949e" fill-opacity=".35"/>
+<rect x="546" y="204" width="118" height="6" rx="3" fill="#8b949e" fill-opacity=".35"/>
+<rect x="546" y="220" width="82" height="6" rx="3" fill="#8b949e" fill-opacity=".35"/>
+<path d="M665.0 358 h60 l12 26 h-84 z" fill="#161b22" stroke="#30363d"/>
+<text x="695.0" y="406" font-size="15" fill="#c9d1d9" text-anchor="middle">屏 B · 缩放 1.7</text>
+<g opacity="1"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.3833;0.4167;0.625;0.6542;1" values="1;1;0.12;0.12;1;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/>
+<rect x="65" y="115" width="400" height="230" rx="4" fill="#58c4ff" fill-opacity=".05" stroke="#58c4ff" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="74" y="134" font-size="13" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">layer surface · 已映射</text>
+</g>
+<g opacity="1"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.125;0.1542;0.8833;0.9167;1" values="0.12;0.12;1;1;0.12;0.12" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/>
+<rect x="495" y="115" width="400" height="230" rx="4" fill="#58c4ff" fill-opacity=".05" stroke="#58c4ff" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="504" y="134" font-size="13" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">layer surface · 已映射</text>
+</g>
+<text x="74" y="134" font-size="13" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" opacity="0">layer surface · 未映射<animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.3833;0.4167;0.625;0.6542;1" values="0;0;1;1;0;0" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/></text>
+<text x="504" y="134" font-size="13" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" opacity="0">layer surface · 未映射<animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.125;0.1542;0.8833;0.9167;1" values="1;1;0;0;1;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/></text>
+<g opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.3833;0.4083;0.8833;0.9083;1" values="1;1;0;0;1;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/><rect x="400" y="120" width="58" height="24" rx="12" fill="#ff88ff"/><text x="429" y="137" font-size="13" font-weight="700" fill="#2a0a2a" text-anchor="middle">主屏</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.3833;0.4083;0.8833;0.9083;1" values="0;0;1;1;0;0" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/><rect x="830" y="120" width="58" height="24" rx="12" fill="#ff88ff"/><text x="859" y="137" font-size="13" font-weight="700" fill="#2a0a2a" text-anchor="middle">主屏</text></g>
+<defs><g id="box"><animateTransform attributeName="transform" type="translate" dur="12s" repeatCount="indefinite" keyTimes="0;0.1583;0.3833;0.6583;0.8833;1" values="180 260;180 260;610 260;610 260;180 260;180 260" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/><rect width="176" height="62" rx="8" fill="#000" fill-opacity=".45" stroke="#ff88ff" stroke-opacity=".7" stroke-width="1.5"/>
+<circle cx="49" cy="11" r="3.2" fill="#ff13ff" fill-opacity=".85"/>
+<circle cx="62" cy="11" r="3.2" fill="#ff13ff" fill-opacity=".85"/>
+<circle cx="75" cy="11" r="3.2" fill="#ff13ff" fill-opacity=".85"/>
+<circle cx="88" cy="11" r="3.2" fill="#ff13ff" fill-opacity=".85"/>
+<circle cx="101" cy="11" r="3.2" fill="#ff13ff" fill-opacity=".85"/>
+<circle cx="114" cy="11" r="3.2" fill="#ff13ff" fill-opacity=".85"/>
+<circle cx="127" cy="11" r="3.2" fill="#ff13ff" fill-opacity=".85"/>
+<text x="88" y="48.25" font-size="15" font-weight="700" text-anchor="middle" fill="#ff88ff" stroke="#2a0a2a" stroke-width="3" paint-order="stroke">星の光を 追いかけて</text></g></defs>
+<use href="#box" clip-path="url(#ca)"/>
+<use href="#box" clip-path="url(#cb)"/>
+<g><animateTransform attributeName="transform" type="translate" dur="12s" repeatCount="indefinite" keyTimes="0;0.1583;0.3833;0.6583;0.8833;1" values="200 274;200 274;630 274;630 274;200 274;200 274" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/><circle r="13" fill="none" stroke="#ff88ff" stroke-width="2.5" opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.125;0.1333;0.3833;0.4;0.625;0.6333;0.8833;0.9;1" values="0;0;0.9;0.9;0;0;0.9;0.9;0;0" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/></circle><path d="M0 0 L0 20 L5.5 15 L9.5 24 L13 22.5 L9 14 L16 14 Z" fill="#fff" stroke="#0d1117" stroke-width="1.5" stroke-linejoin="round"/></g>
+<rect x="36" y="426" width="280" height="56" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="36" y="426" width="280" height="56" rx="12" fill="#ff88ff" fill-opacity=".08" stroke="#ff88ff" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.125;0.225;0.625;0.725;1" values="0;1;0;1;0;0" calcMode="discrete"/></rect>
+<text x="52" y="449" font-size="15" font-weight="700" fill="#ff88ff">① 按下</text>
+<text x="52" y="471" font-size="14" fill="#c9d1d9">所有屏的 surface 先映射</text>
+<rect x="336" y="426" width="280" height="56" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="336" y="426" width="280" height="56" rx="12" fill="#ff88ff" fill-opacity=".08" stroke="#ff88ff" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.1583;0.3833;0.6583;0.8833;1" values="0;1;0;1;0;0" calcMode="discrete"/></rect>
+<text x="352" y="449" font-size="15" font-weight="700" fill="#ff88ff">② 拖动</text>
+<text x="352" y="471" font-size="14" fill="#c9d1d9">只改矩形, 重画脏区, 零往返</text>
+<rect x="636" y="426" width="280" height="56" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="636" y="426" width="280" height="56" rx="12" fill="#ff88ff" fill-opacity=".08" stroke="#ff88ff" stroke-width="2" opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.125;0.3833;0.625;0.8833;1" values="1;0;1;0;1;1" calcMode="discrete"/></rect>
+<text x="652" y="449" font-size="15" font-weight="700" fill="#ff88ff">③ 松手</text>
+<text x="652" y="471" font-size="14" fill="#c9d1d9">中心所在屏成为主屏, 写盘</text>
+</g>
+</svg>

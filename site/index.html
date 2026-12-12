@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HXLoLi Music · KDE Wayland 桌面歌词</title>
+<meta name="description" content="KDE Plasma 6 Wayland 上的桌面歌词播放器: 透明置顶, 点击穿透, 多屏拖动, 按 EDID 记住显示器, ASS 歌词与 HXLoLi 博客逐像素一致">
+<meta property="og:title" content="HXLoLi Music · KDE Wayland 桌面歌词">
+<meta property="og:description" content="Desktop lyrics for KDE Plasma 6 Wayland: borderless, transparent, always on top, click-through, remembers its monitor">
+<meta property="og:image" content="images/art.webp">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<script>
+  (function () {
+    var l = localStorage.getItem("lang") || ((navigator.language || "").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
+    document.documentElement.dataset.lang = l;
+    document.documentElement.lang = l === "zh" ? "zh-CN" : "en";
+  })();
+</script>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="#top"><img src="icon.png" alt="" width="28" height="28"><span>HXLoLi Music</span></a>
+  <nav>
+    <a href="#how"><span lang="zh">原理</span><span lang="en">How</span></a>
+    <a href="#features"><span lang="zh">功能</span><span lang="en">Features</span></a>
+    <a href="#shots"><span lang="zh">截图</span><span lang="en">Screens</span></a>
+    <a href="#download"><span lang="zh">下载</span><span lang="en">Download</span></a>
+    <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics">GitHub</a>
+    <button id="lang" type="button" aria-label="切换语言 / Switch language"><span lang="zh">EN</span><span lang="en">中文</span></button>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-text">
+      <p class="kicker">KDE Plasma 6 · Wayland · C++20 / Qt 6</p>
+      <h1>HXLoLi Music</h1>
+      <p class="lead" lang="zh">Linux 上的桌面歌词播放器, 歌词和 HXLoLi 博客上的 ASS 特效字幕 <b>逐像素一致</b></p>
+      <p class="lead" lang="en">A desktop lyrics player for Linux whose ASS karaoke lyrics are <b>pixel-identical</b> to the HXLoLi blog</p>
+      <p class="karaoke" lang="zh"><span data-text="透明置顶 · 点击穿透 · 多屏拖动 · 记住显示器">透明置顶 · 点击穿透 · 多屏拖动 · 记住显示器</span></p>
+      <p class="karaoke" lang="en"><span data-text="Always on top · Click-through · Multi-monitor drag · Remembers its screen">Always on top · Click-through · Multi-monitor drag · Remembers its screen</span></p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/latest"><span lang="zh">下载 AppImage</span><span lang="en">Download AppImage</span></a>
+        <a class="btn" href="https://github.com/HengXin666/HXLoLi-DeskLyrics"><span lang="zh">查看源码</span><span lang="en">View source</span></a>
+      </div>
+      <p class="meta"><span lang="zh">免费开源 · Apache-2.0 · x86_64 AppImage</span><span lang="en">Free and open source · Apache-2.0 · x86_64 AppImage</span></p>
+    </div>
+    <div class="hero-art"><img src="images/art.webp" alt="" width="1200" height="600"></div>
+  </section>
+
+  <section class="overlay-shot">
+    <img src="images/overlay.webp" alt="桌面歌词浮窗 / lyrics overlay" width="856" height="167" loading="lazy">
+  </section>
+
+  <section id="how" class="block">
+    <h2><span lang="zh">KDE Wayland 上的四个问题</span><span lang="en">Four problems on KDE Wayland</span></h2>
+    <p class="sub" lang="zh">Wayland 上普通窗口 (<code>xdg_toplevel</code>) 不能指定自己的位置, 不能要求置顶, 新窗口跟着鼠标走; 浮窗于是建在 <a href="https://wayland.app/protocols/wlr-layer-shell-unstable-v1">wlr-layer-shell</a> 上, 下面是每个问题的解法</p>
+    <p class="sub" lang="en">On Wayland a normal window (<code>xdg_toplevel</code>) cannot place itself, cannot ask to stay on top, and opens wherever the pointer is; so the overlay is built on <a href="https://wayland.app/protocols/wlr-layer-shell-unstable-v1">wlr-layer-shell</a>, and here is how each problem is solved</p>
+
+    <article class="trick">
+      <a class="fig" href="images/drag.svg"><img src="images/drag.svg" alt="拖拽示意 / drag diagram" width="960" height="500" loading="lazy"></a>
+      <div>
+        <h3><span class="n">1</span><span lang="zh">拖拽: 每块屏一张透明画布</span><span lang="en">Drag: one transparent canvas per screen</span></h3>
+        <ul lang="zh">
+          <li>每块屏铺一张透明 layer surface, 歌词框只是画在上面的矩形, 位置用全局逻辑坐标记</li>
+          <li>拖动只改这个矩形并重画脏区, 不改 margins, 没有合成器往返, 所以跟手</li>
+          <li>按下时所有屏的 surface 都映射, 框可以跨在两块屏中间; 松手时中心所在的屏成为主屏</li>
+          <li>缩放不同的屏 (如 1.5 与 1.7) 按主屏缩放出图, 其它屏由 QPainter 换算</li>
+        </ul>
+        <ul lang="en">
+          <li>Each screen gets a full-screen transparent layer surface; the lyrics box is just a rectangle drawn on it, kept in global logical coordinates</li>
+          <li>Dragging only moves that rectangle and repaints the damaged area: no margin changes, no compositor round-trip</li>
+          <li>On press every screen's surface is mapped, so the box can straddle two monitors; on release the screen under its centre becomes home</li>
+          <li>Mixed scales (e.g. 1.5 and 1.7) render at the home screen's scale and QPainter converts for the others</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="trick">
+      <a class="fig" href="images/click.svg"><img src="images/click.svg" alt="穿透示意 / click-through diagram" width="960" height="500" loading="lazy"></a>
+      <div>
+        <h3><span class="n">2</span><span lang="zh">穿透: 输入区域</span><span lang="en">Click-through: the input region</span></h3>
+        <ul lang="zh">
+          <li>Wayland 只把落在 surface 输入区域里的点击交给它, 其余直接给下面的窗口</li>
+          <li>解锁: 输入区域 = 歌词框; 锁定: 主屏只剩锁按钮 30×30, 其它屏为空</li>
+          <li>锁按钮平时隐形, 鼠标进到那一小块才出现</li>
+        </ul>
+        <ul lang="en">
+          <li>Wayland delivers a click to a surface only inside its input region; everything else goes to the window below</li>
+          <li>Unlocked: the region is the lyrics box; locked: only the 30×30 lock button on the home screen, empty elsewhere</li>
+          <li>The lock button stays invisible until the pointer enters that spot</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="trick">
+      <a class="fig" href="images/layers.svg"><img src="images/layers.svg" alt="layer-shell 分层示意 / layer diagram" width="960" height="500" loading="lazy"></a>
+      <div>
+        <h3><span class="n">3</span><span lang="zh">无边框, 透明, 置顶</span><span lang="en">Borderless, transparent, on top</span></h3>
+        <ul lang="zh">
+          <li>用 KDE 的 layer-shell-qt 放进 <code>Top</code> 层 (可选 <code>Overlay</code>, 连全屏视频也盖住)</li>
+          <li>四边锚定铺满整屏, exclusive zone 为 -1, 不抢键盘焦点</li>
+          <li>layer surface 不是普通窗口, 没有标题栏和边框; ARGB 缓冲, 没画的像素全透明</li>
+        </ul>
+        <ul lang="en">
+          <li>layer-shell-qt puts it on the <code>Top</code> layer (or <code>Overlay</code>, above fullscreen video)</li>
+          <li>Anchored to all four edges, exclusive zone -1, no keyboard focus</li>
+          <li>A layer surface is not a toplevel, so it gets no title bar or border; an ARGB buffer keeps undrawn pixels fully transparent</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="trick">
+      <a class="fig" href="images/edid.svg"><img src="images/edid.svg" alt="记忆显示器示意 / EDID diagram" width="960" height="520" loading="lazy"></a>
+      <div>
+        <h3><span class="n">4</span><span lang="zh">记住属于哪块显示器</span><span lang="en">Remembering its monitor</span></h3>
+        <ul lang="zh">
+          <li>读 <code>/sys/class/drm/*/edid</code>, 用厂商, 产品码, 序列号的摘要认显示器, 不靠接口名</li>
+          <li>每块屏打分, 取最高, 不到 60 不认; 换了接口也能认回来</li>
+          <li>位置存成屏内坐标; 那块屏不在就收起, 插回来自动出现</li>
+        </ul>
+        <ul lang="en">
+          <li>Identifies a monitor by a hash of its EDID vendor, product and serial bytes, not by connector name</li>
+          <li>Every screen is scored and the best one wins if it reaches 60, so a different port still matches</li>
+          <li>Position is stored in that screen's own coordinates; if the screen is absent the overlay hides and returns on hotplug</li>
+        </ul>
+      </div>
+    </article>
+    <p class="more"><a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/blob/main/docs/how-it-works.md"><span lang="zh">技术详解 →</span><span lang="en">Technical write-up (Chinese) →</span></a></p>
+  </section>
+
+  <section id="features" class="block">
+    <h2><span lang="zh">功能</span><span lang="en">Features</span></h2>
+    <div class="grid">
+      <div class="card"><h3><span lang="zh">逐像素一致的 ASS</span><span lang="en">Pixel-identical ASS</span></h3>
+        <p lang="zh">原生编译博客用的 fork libass 与全部依赖, 支持 <code>\1img</code>, <code>\fsvp</code>, <code>\moves3</code> 等 VSFilterMod 扩展</p>
+        <p lang="en">Builds the blog's forked libass and its exact dependencies natively, including VSFilterMod tags like <code>\1img</code>, <code>\fsvp</code>, <code>\moves3</code></p></div>
+      <div class="card"><h3><span lang="zh">大框也清晰</span><span lang="en">Sharp at any size</span></h3>
+        <p lang="zh">画布随框放大, 省电 / 均衡 / 清晰三档; 双击把框裁到歌词实际大小, 可锁定比例缩放</p>
+        <p lang="en">The canvas scales with the box, with three quality levels; double-click to fit the box to the lyrics, optional aspect lock</p></div>
+      <div class="card"><h3><span lang="zh">只在需要时干活</span><span lang="en">Idle means idle</span></h3>
+        <p lang="zh">渲染在独立线程, 24 fps 上限; 两句之间, 暂停和隐藏时不唤醒, 只重画歌词那一块</p>
+        <p lang="en">Rendering runs on its own thread, capped at 24 fps; no wake-ups between lines, while paused or hidden; only the lyrics area is repainted</p></div>
+      <div class="card"><h3><span lang="zh">博客曲库与本地音乐</span><span lang="en">Blog library and local music</span></h3>
+        <p lang="zh">博客曲库按需下载并缓存; 本地文件夹用 TagLib 读标签与封面, 同名 <code>.ass</code> 自动当歌词</p>
+        <p lang="en">The blog's library downloads on demand and caches; local folders read tags and covers with TagLib, and a same-name <code>.ass</code> becomes the lyrics</p></div>
+      <div class="card"><h3><span lang="zh">托盘与命令行</span><span lang="en">Tray and CLI</span></h3>
+        <p lang="zh">托盘, 登录后自启, 单实例; <code>--toggle</code> <code>--next</code> <code>--seek</code> 等遥控命令可绑到快捷键</p>
+        <p lang="en">Tray icon, autostart, single instance; remote commands like <code>--toggle</code> <code>--next</code> <code>--seek</code> bind to shortcuts</p></div>
+      <div class="card"><h3><span lang="zh">接博客网页</span><span lang="en">Works with the blog</span></h3>
+        <p lang="zh">在博客播放器里打开 "桌面歌词", 网页把曲目与进度推给本机浮窗</p>
+        <p lang="en">Turn on "desktop lyrics" in the blog's player and the page streams the track and position to the local overlay</p></div>
+    </div>
+  </section>
+
+  <section id="shots" class="block">
+    <h2><span lang="zh">截图</span><span lang="en">Screenshots</span></h2>
+    <figure><img src="images/player.webp" alt="播放器主窗口 / main window" width="1584" height="1011" loading="lazy">
+      <figcaption><span lang="zh">主窗口: 曲库, 设置与性能页</span><span lang="en">Main window: library, settings and performance page</span></figcaption></figure>
+  </section>
+
+  <section id="download" class="block">
+    <h2><span lang="zh">下载与系统要求</span><span lang="en">Download and requirements</span></h2>
+    <div class="dl">
+      <div>
+        <table>
+          <thead><tr><th><span lang="zh">环境</span><span lang="en">Session</span></th><th><span lang="zh">播放器</span><span lang="en">Player</span></th><th><span lang="zh">桌面歌词</span><span lang="en">Overlay</span></th></tr></thead>
+          <tbody>
+            <tr><td>KDE Plasma 6 (Wayland)</td><td>✅</td><td>✅ <span lang="zh">主要测试环境</span><span lang="en">primary target</span></td></tr>
+            <tr><td><span lang="zh">Sway, Hyprland, niri 等</span><span lang="en">Sway, Hyprland, niri, etc.</span></td><td>✅</td><td><span lang="zh">协议上可用, 未测试</span><span lang="en">should work, untested</span></td></tr>
+            <tr><td>GNOME (Wayland)</td><td>✅</td><td>❌ <span lang="zh">没有 layer-shell</span><span lang="en">no layer-shell</span></td></tr>
+            <tr><td><span lang="zh">X11 会话</span><span lang="en">X11 session</span></td><td>✅</td><td>❌</td></tr>
+          </tbody>
+        </table>
+        <p class="note" lang="zh">AppImage 需要 glibc ≥ 2.44 (Arch, CachyOS, EndeavourOS 等); 其它发行版请从源码编译</p>
+        <p class="note" lang="en">The AppImage needs glibc ≥ 2.44 (Arch, CachyOS, EndeavourOS, ...); on other distros build from source</p>
+      </div>
+      <div>
+        <pre><code>chmod +x HXLoLi_Music-*-x86_64.AppImage
+./HXLoLi_Music-*-x86_64.AppImage</code></pre>
+        <p class="note" lang="zh">第一次打开后把歌词框拖到想要的屏和位置, 点锁定即可, 之后每次启动都回到那里</p>
+        <p class="note" lang="en">On first launch drag the lyrics box where you want it and lock it; it comes back there on every start</p>
+        <a class="btn primary" href="https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/latest"><span lang="zh">从 GitHub Releases 下载</span><span lang="en">Get it from GitHub Releases</span></a>
+        <a class="btn" href="https://github.com/HengXin666/HXLoLi-DeskLyrics#从源码编译"><span lang="zh">从源码编译</span><span lang="en">Build from source</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><span lang="zh">由 <a href="https://github.com/HengXin666">Heng_Xin</a> 制作, 以 Apache-2.0 发布 · 看板娘: 最后之作</span><span lang="en">Made by <a href="https://github.com/HengXin666">Heng_Xin</a> · Apache-2.0 · Mascot: Last Order</span></p>
+  <p><a href="https://github.com/HengXin666/HXLoLi">HXLoLi</a> · <a href="https://github.com/HengXin666/HXLoLi-Music">HXLoLi-Music</a> · <a href="https://github.com/HengXin666/HX-Music">HX-Music</a> · <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/issues"><span lang="zh">反馈</span><span lang="en">Issues</span></a></p>
+</footer>
+<script>
+  document.getElementById("lang").addEventListener("click", function () {
+    var l = document.documentElement.dataset.lang === "zh" ? "en" : "zh";
+    document.documentElement.dataset.lang = l;
+    document.documentElement.lang = l === "zh" ? "zh-CN" : "en";
+    localStorage.setItem("lang", l);
+  });
+</script>
+</body>
+</html>

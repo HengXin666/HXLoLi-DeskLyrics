@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-label="记忆显示器: 按 EDID 认屏">
+<defs>
+  <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff88ff"/><stop offset="1" stop-color="#bc8cff"/></linearGradient>
+  <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2140"/><stop offset="1" stop-color="#2a1633"/></linearGradient>
+  <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#58c4ff" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="8" stroke="#58c4ff" stroke-opacity=".55" stroke-width="2"/></pattern>
+</defs>
+<rect x="1" y="1" width="958" height="518" rx="24" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+<g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,'PingFang SC','Hiragino Sans','Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Micro Hei',sans-serif">
+<text x="36" y="50" font-size="22" font-weight="700" fill="url(#hg)">记忆显示器: 认的是显示器本身, 不是接口名</text>
+<text x="36" y="78" font-size="15" fill="#8b949e">位置存成 "哪块屏 (EDID) + 屏内坐标"; 那块屏不在就收起, 插回来 (换了接口也行) 自动出现</text>
+
+<rect x="33" y="153" width="204" height="132" rx="9" fill="#161b22" stroke="#30363d" stroke-width="2"/><rect x="40" y="160" width="190" height="118" fill="url(#wall)"/><path d="M113.0 285 h44 l9 18 h-62 z" fill="#161b22" stroke="#30363d"/><text x="34" y="140" font-size="14" fill="#c9d1d9">另一块屏</text><text x="236" y="140" font-size="12" fill="#8b949e" text-anchor="end" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">DP-1</text>
+<rect x="265" y="143" width="264" height="170" rx="9" fill="#161b22" stroke="#30363d" stroke-width="2"/><rect x="272" y="150" width="250" height="156" fill="url(#wall)"/><path d="M375.0 313 h44 l9 18 h-62 z" fill="#161b22" stroke="#30363d"/><text x="266" y="130" font-size="14" fill="#c9d1d9">钉住的显示器</text><text x="528" y="130" font-size="12" fill="#8b949e" text-anchor="end" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">EDID a1f3…</text>
+<rect x="272" y="150" width="250" height="156" fill="#05070a" opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.2167;0.2417;0.4333;0.4667;1" values="0;0;0.78;0.78;0;0" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/></rect>
+<g opacity="1"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.2083;0.225;0.6333;0.6667;1" values="1;1;0;0;1;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/><g transform="translate(312 242)"><text x="85" y="42.25" font-size="15" font-weight="700" text-anchor="middle" fill="#ff88ff" stroke="#2a0a2a" stroke-width="3" paint-order="stroke">星の光を 追いかけて</text></g><text x="280" y="168" font-size="12" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">屏内 (40, 92)</text></g>
+<rect x="150" y="420" width="300" height="56" rx="10" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+<text x="166" y="454" font-size="14" fill="#c9d1d9">主机</text>
+<rect x="228" y="430" width="28" height="12" rx="3" fill="#0b0f15" stroke="#8b949e"/>
+<text x="242" y="462" font-size="11" fill="#8b949e" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">DP-1</text>
+<rect x="304" y="430" width="28" height="12" rx="3" fill="#0b0f15" stroke="#8b949e"/>
+<text x="318" y="462" font-size="11" fill="#8b949e" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">HDMI-A-1</text>
+<rect x="380" y="430" width="28" height="12" rx="3" fill="#0b0f15" stroke="#8b949e"/>
+<text x="394" y="462" font-size="11" fill="#8b949e" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">HDMI-A-3</text>
+<path d="M242 430 C242 370, 135.0 350, 135.0 302" fill="none" stroke="#8b949e" stroke-width="3"/>
+<path d="M394 430 C394 380, 405.0 360, 405.0 330" fill="none" stroke="#ff88ff" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.2083;0.2167;1" values="1;1;0;0" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/></path>
+<path d="M318 430 C318 380, 389.0 360, 389.0 330" fill="none" stroke="#ff88ff" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.4167;0.425;1" values="0;0;1;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/></path>
+<rect x="560" y="108" width="364" height="254" rx="14" fill="#161b22" stroke="#30363d"/>
+<text x="578" y="136" font-size="15" font-weight="700" fill="#c9d1d9">每块屏打分, 取最高, ≥ 60 才认</text>
+<text x="580" y="172" font-size="14" fill="#c9d1d9">EDID 相同, 接口相同</text>
+<text x="902" y="172" font-size="14" font-weight="700" fill="#ff88ff" text-anchor="end" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">100</text>
+<rect x="568" y="186" width="348" height="30" rx="8" fill="#ff88ff" fill-opacity=".14" stroke="#ff88ff" stroke-width="1.5" opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.5;0.525;0.95;0.9833;1" values="0;0;1;1;0;0" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/></rect>
+<text x="580" y="206" font-size="14" fill="#c9d1d9">EDID 相同, 换了接口</text>
+<text x="902" y="206" font-size="14" font-weight="700" fill="#ff88ff" text-anchor="end" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">90</text>
+<text x="580" y="240" font-size="14" fill="#c9d1d9">无 EDID, 型号唯一, 接口相同</text>
+<text x="902" y="240" font-size="14" font-weight="700" fill="#ff88ff" text-anchor="end" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">80</text>
+<text x="580" y="274" font-size="14" fill="#c9d1d9">无 EDID, 型号与接口都相同</text>
+<text x="902" y="274" font-size="14" font-weight="700" fill="#ff88ff" text-anchor="end" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">75</text>
+<text x="580" y="308" font-size="14" fill="#c9d1d9">型号全场唯一 (换了同款显示器)</text>
+<text x="902" y="308" font-size="14" font-weight="700" fill="#ff88ff" text-anchor="end" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">70</text>
+<text x="580" y="342" font-size="14" fill="#c9d1d9">只有接口名相同</text>
+<text x="902" y="342" font-size="14" font-weight="700" fill="#8b949e" text-anchor="end" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">40 ✗</text>
+<rect x="560" y="382" width="364" height="112" rx="14" fill="#0b0f15" stroke="#30363d"/>
+<g opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.2;0.2167;1" values="1;1;0;0" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/><text x="578" y="416" font-size="13" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">[ctl]</text><text x="578" y="444" font-size="15" fill="#c9d1d9">启动: 找到 a1f3… (HDMI-A-3)</text><text x="578" y="470" font-size="14" fill="#8b949e">放到屏内 (40, 92)</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.2167;0.2375;0.4;0.4167;1" values="0;0;1;1;0;0" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/><text x="578" y="416" font-size="13" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">[ctl]</text><text x="578" y="444" font-size="15" fill="#c9d1d9">screenRemoved: 那块屏不在了</text><text x="578" y="470" font-size="14" fill="#8b949e">收起浮窗, 不跳到 DP-1, 不改配置</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.4167;0.4375;0.6333;0.65;1" values="0;0;1;1;0;0" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/><text x="578" y="416" font-size="13" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">[ctl]</text><text x="578" y="444" font-size="15" fill="#c9d1d9">screenAdded: HDMI-A-1 打分</text><text x="578" y="470" font-size="14" fill="#8b949e">EDID 相同, 换了接口 → 90</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="12s" repeatCount="indefinite" keyTimes="0;0.65;0.6708;0.9792;1" values="0;0;1;1;0" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/><text x="578" y="416" font-size="13" fill="#58c4ff" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">[ctl]</text><text x="578" y="444" font-size="15" fill="#c9d1d9">回到这块屏, 还是屏内 (40, 92)</text><text x="578" y="470" font-size="14" fill="#8b949e">配置里的位置一个像素都没变</text></g>
+</g>
+</svg>
