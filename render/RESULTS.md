@@ -109,3 +109,19 @@ Bravely You 的根因 (用 `HXDL_ASS_LOG=6` 与对照页的 `HXDL_WORKER_LOG=6` 
 - 未比对 `\moves4`, `\2img..\4img`, `\fsc`; 未覆盖博客 "兜底字体到齐前" 的中间态 (只比稳态).
 - 生成的 `blend.cpp` 约 850 行, 超过仓库 500 行约定; 它是 fork 源码的机械复制, 拆分会破坏 "逐字同源", 故保留.
 - `deps/build-fork-deps.sh` 首次会从 ftp.gnu.org 下 gperf 3.1 源码编一个 (系统没装 gperf).
+
+## 7. 按簇合成 (M3)
+
+`OctopusRenderer::renderClusters`: 图层按矩形相交 (含 4 px 间隙) 反复合并成包围盒互不相交的簇, 每簇交给 fork 的 `blendList` (由 `gen_blend.py` 把 `renderBlend` 在 `ass_render_frame` 之后拆出, 函数体不变) 单独合成. 不同簇的图层不覆盖同一像素, 簇内顺序不变, 所以逐像素运算与整块合成相同; 簇外像素在整块输出里本来就是 0
+
+- 正确性: `HXDL_CLUSTERS=1 harness/m2-verify.sh` 把各簇拼回整体包围盒后与博客 wasm 比对, 13/13 逐字节相同 (与整块模式同样 13/13)
+- CPU (`hxdl-render-bench`, 10 s @ 30 fps, 热缓存):
+
+| 曲目 / 区间 | 模式 | 每帧均值 | 其中 blend | 合成像素均值 | 单核 |
+| --- | --- | --- | --- | --- | --- |
+| Bravely You 160-170 s | 整块 | 4.98 ms | 4.17 ms | 1.24 MP | 14.9% |
+| | 按簇 | 3.13 ms | 2.35 ms | 0.28 MP | 9.4% |
+| 華鳥風月 170-180 s | 整块 | 2.19 ms | 1.87 ms | 0.18 MP | 6.6% |
+| | 按簇 | 2.01 ms | 1.68 ms | 0.16 MP | 6.0% |
+
+上下两行相隔很远的曲目收益最大; 剩下的 blend 时间主要是逐图层的混合循环本身, 与包围盒大小无关

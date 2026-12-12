@@ -3,7 +3,7 @@
 //   out.png   整帧 1920x1080 非预乘 RGBA (无损)
 //   out.rgba  renderBlend 原始包围盒字节 (w*h*4)
 //   out.json  {time_ms, changed, x, y, w, h, render_ms, blend_ms}
-// 多个时刻时 out.png 视为前缀, 写 <前缀>-<t>.png 等.
+// 多个时刻时 out.png 视为前缀, 写 <前缀>-<t>.png 等; HXDL_CLUSTERS=1 时走按簇合成再拼回.
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -58,6 +58,8 @@ int main(int argc, char **argv) {
     fs::current_path(fs::path(ass).parent_path());
 
     const int W = 1920, H = 1080;
+    // HXDL_CLUSTERS=1: 用 renderClusters (按簇合成) 代替 renderBlend
+    const bool clusters = std::getenv("HXDL_CLUSTERS") && std::string(std::getenv("HXDL_CLUSTERS")) == "1";
     // HXDL_ASS_LOG=6 打开 libass 详细日志 (字体选择等); 默认 1 只报错误
     const char *logEnv = std::getenv("HXDL_ASS_LOG");
     hxdl::OctopusRenderer r(W, H, fset.defaultFont, fset.fontsConf, logEnv ? std::atoi(logEnv) : 1);
@@ -76,7 +78,29 @@ int main(int argc, char **argv) {
 
         auto a = std::chrono::steady_clock::now();
         // 与浏览器一致: JS 传秒 (ms/1000 的 double), C++ 里 (int)(tm*1000)
-        hxdl::BlendFrame f = r.renderBlend(static_cast<double>(tms) / 1000.0, true);
+        hxdl::BlendFrame f;
+        std::vector<unsigned char> assembled;
+        if (clusters) {
+            // 按簇合成后拼回整体包围盒, 与 renderBlend 的输出逐字节可比
+            const hxdl::ClusterFrame &c = r.renderClusters(static_cast<double>(tms) / 1000.0, true);
+            f.changed = c.changed;
+            f.blendMs = c.blendMs;
+            if (c.hasImage) {
+                f.x = c.unionX;
+                f.y = c.unionY;
+                f.w = c.unionW;
+                f.h = c.unionH;
+                assembled.assign(static_cast<size_t>(f.w) * f.h * 4, 0);
+                for (const hxdl::BlendPiece &pc : c.pieces)
+                    for (int y = 0; y < pc.h; ++y)
+                        std::memcpy(&assembled[(static_cast<size_t>(pc.y - f.y + y) * f.w + (pc.x - f.x)) * 4],
+                                    &c.rgba[pc.offset + static_cast<size_t>(y) * pc.w * 4], static_cast<size_t>(pc.w) * 4);
+                f.rgba = assembled.data();
+            }
+            std::fprintf(stderr, "clusters: %zu pieces\n", c.pieces.size());
+        } else {
+            f = r.renderBlend(static_cast<double>(tms) / 1000.0, true);
+        }
         auto b = std::chrono::steady_clock::now();
         const double totalMs = std::chrono::duration<double, std::milli>(b - a).count();
 

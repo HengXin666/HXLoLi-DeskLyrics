@@ -4,6 +4,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include <ass/ass.h>
 
@@ -15,6 +16,22 @@ struct BlendFrame {
     double blendMs = 0;           ///< fork 自己计的混合耗时 (毫秒)
     int x = 0, y = 0, w = 0, h = 0;
     const unsigned char *rgba = nullptr; ///< w*h*4, 下一次 renderBlend 前有效; 无图像为空
+};
+
+/// renderClusters 的一块: 坐标在帧内, rgba 为 ClusterFrame::rgba 里从 offset 起的 w*h*4 字节 (非预乘)
+struct BlendPiece {
+    int x = 0, y = 0, w = 0, h = 0;
+    size_t offset = 0;
+};
+
+/// 按簇合成的结果: 各块包围盒互不相交; 拼回 union 包围盒 (其余填 0) 与 renderBlend 逐字节相同
+struct ClusterFrame {
+    int changed = 0;
+    double blendMs = 0;
+    bool hasImage = false; ///< 同 renderBlend 有无图像
+    int unionX = 0, unionY = 0, unionW = 0, unionH = 0;
+    std::vector<BlendPiece> pieces;
+    std::vector<unsigned char> rgba;
 };
 
 class OctopusRenderer {
@@ -32,6 +49,8 @@ public:
     void resizeCanvas(int frameW, int frameH);
     /// 同 Worker blendRender: tm 为秒, 内部 (int)(tm*1000)
     BlendFrame renderBlend(double timeS, bool force);
+    /// 与 renderBlend 同一时刻同一结果, 但只合成有图层的簇, 跳过行与行之间的空白; 结果在下一次调用前有效
+    const ClusterFrame &renderClusters(double timeS, bool force);
 
     ASS_Track *track() const;
     ASS_Renderer *assRenderer() const;
