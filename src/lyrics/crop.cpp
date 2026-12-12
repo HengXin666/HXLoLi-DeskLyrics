@@ -51,21 +51,26 @@ CropSource CropSource::fromDetail(const QJsonObject &detail) {
         if (b.hasContent())
             s.fixed = b;
     }
-    // 整首歌的最大裁剪范围
-    QSize ext;
-    auto grow = [&ext](const Bounds &b) {
+    auto add = [&s](const Bounds &b) {
         if (!b.hasTop() && !b.hasBtm())
             return;
         const QSize e = cropExtent(b);
-        ext = ext.expandedTo(e);
+        if (e.width() > 0 && e.height() > 0)
+            s.extents.push_back(e);
     };
     for (const BoundsPoint &p : s.timeline)
-        grow(p.b);
+        add(p.b);
     if (s.fixed)
-        grow(*s.fixed);
-    if (!ext.isEmpty())
-        s.extent = ext;
+        add(*s.fixed);
     return s;
+}
+
+double CropSource::maxScaleFor(QSize dst) const {
+    // 时间轴空区间与没有包围盒时整帧铺满
+    double m = std::min(dst.width() / 1920.0, dst.height() / 1080.0);
+    for (const QSize &e : extents)
+        m = std::max(m, std::min(dst.width() / double(e.width()), dst.height() / double(e.height())));
+    return m;
 }
 
 std::optional<Bounds> boundsAt(const std::vector<BoundsPoint> &tl, double t) {
@@ -174,7 +179,8 @@ std::vector<DrawOp> cropLayout(const Bounds &b, QSize canvas, QSize dst) {
     if (totalH <= 0)
         return {};
     const double maxW = std::max({topW, btmW, 1});
-    const double scale = std::min({dst.width() / maxW, dst.height() / double(totalH), 1.0});
+    // 铺满浮窗的高或宽 (博客这里还有 1.0 的上限: 只缩不放)
+    const double scale = std::min(dst.width() / maxW, dst.height() / double(totalH));
     const double offY = (dst.height() - totalH * scale) / 2;
     std::vector<DrawOp> ops;
     if (topH > 0 && topW > 0)
@@ -186,7 +192,7 @@ std::vector<DrawOp> cropLayout(const Bounds &b, QSize canvas, QSize dst) {
 }
 
 std::vector<DrawOp> fitLayout(QSize canvas, QSize dst) {
-    const double scale = std::min({dst.width() / double(canvas.width()), dst.height() / double(canvas.height()), 1.0});
+    const double scale = std::min(dst.width() / double(canvas.width()), dst.height() / double(canvas.height()));
     const double w = canvas.width() * scale;
     const double h = canvas.height() * scale;
     return {{QRect(QPoint(), canvas), QRectF((dst.width() - w) / 2, (dst.height() - h) / 2, w, h)}};

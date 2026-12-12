@@ -1,6 +1,7 @@
 // 博客预处理模式的裁剪: 按包围盒时间轴取上下两块, 外扩 30/10, 只缩不放, 各自水平居中, 整体垂直居中.
-// 浮窗比博客大时, 渲染画布按倍数 k 放大 (1920k x 1080k, libass 按新尺寸出字), 包围盒与外扩跟着乘 k,
-// 所以 "只缩不放" 是对放大后的画布而言, 歌词随浮窗变大仍然清晰; k = 1 时与博客逐像素相同
+// 桌面浮窗与博客不同: 每一刻的歌词块都铺满浮窗的高或宽 (不再只缩不放). 为了放大后仍清晰, 渲染画布按倍数 k
+// 放大 (1920k x 1080k, libass 按新尺寸出字), k 取整首歌里最需要放大的那一块, 于是每块都是从大图缩小画出;
+// 浮窗不大于博客的裁剪尺寸时 k = 1, 缩小的结果与博客逐像素相同
 #pragma once
 
 #include <QJsonObject>
@@ -31,8 +32,10 @@ struct CropSource {
     std::vector<BoundsPoint> timeline;
     std::optional<Bounds> fixed;
 
-    // 整首歌里裁出的最大宽与总高 (1920x1080 坐标, 含外扩); 没有包围盒时为整帧. 用来算画布倍数
-    QSize extent{1920, 1080};
+    // 每个包围盒裁出来的宽与总高 (1920x1080 坐标, 含外扩); 没有包围盒时为整帧. 用来算画布倍数
+    std::vector<QSize> extents;
+    // 在 dst (物理像素) 里铺满时, 整首歌最大的放大倍数
+    double maxScaleFor(QSize dst) const;
 
     static CropSource fromDetail(const QJsonObject &detail);
 };

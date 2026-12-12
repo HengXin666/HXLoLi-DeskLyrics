@@ -83,6 +83,7 @@ void RenderWorker::loadTrack(const TrackAssets &a, quint64 token) {
         spans.push_back({tr->events[i].Start, tr->events[i].Start + tr->events[i].Duration});
     crop_ = a.crop;
     canvasScale_ = 1.0;
+    scaledFor_ = {};
     canvas_ = QImage(kFrameW, kFrameH, QImage::Format_ARGB32_Premultiplied);
     canvas_.fill(Qt::transparent);
     dirty_.clear();
@@ -96,21 +97,21 @@ void RenderWorker::render(const FrameRequest &req) {
         emit frameReady(req.seq, QImage(), true, 0);
         return;
     }
-    // 浮窗比整首歌最大的裁剪范围还大时, 画布按倍数放大, 让 libass 直接出大字而不是把小图拉糊
-    const double need = std::min(req.devicePx.width() / double(crop_.extent.width()),
-                                 req.devicePx.height() / double(crop_.extent.height()));
-    // 向上取到 0.25 档: 画布总比需要的大一点, 只做缩小, 字始终清晰; 不超过 1 时就是博客的 1920x1080
-    const double k = std::clamp(std::ceil(need * 4 - 1e-6) / 4, 1.0, kMaxCanvasScale);
-    if (k != canvasScale_) {
-        canvasScale_ = k;
-        const QSize c(int(std::lround(kFrameW * k)), int(std::lround(kFrameH * k)));
-        renderer_->resizeCanvas(c.width(), c.height());
-        canvas_ = QImage(c, QImage::Format_ARGB32_Premultiplied);
-        canvas_.fill(Qt::transparent);
-        dirty_.clear();
-        lastPx_ = {};
-        qInfo("[render] canvas x%.2f (%dx%d) for %dx%d", k, c.width(), c.height(), req.devicePx.width(),
-              req.devicePx.height());
+    // 浮窗变了才重算画布倍数: 取整首歌最需要放大的那一块, 向上取到 0.25 档, 让每块都是从更大的图缩小画出
+    if (req.devicePx != scaledFor_) {
+        scaledFor_ = req.devicePx;
+        const double k = std::clamp(std::ceil(crop_.maxScaleFor(req.devicePx) * 4 - 1e-6) / 4, 1.0, kMaxCanvasScale);
+        if (k != canvasScale_) {
+            canvasScale_ = k;
+            const QSize c(int(std::lround(kFrameW * k)), int(std::lround(kFrameH * k)));
+            renderer_->resizeCanvas(c.width(), c.height());
+            canvas_ = QImage(c, QImage::Format_ARGB32_Premultiplied);
+            canvas_.fill(Qt::transparent);
+            dirty_.clear();
+            lastPx_ = {};
+            qInfo("[render] canvas x%.2f (%dx%d) for %dx%d", k, c.width(), c.height(), req.devicePx.width(),
+                  req.devicePx.height());
+        }
     }
     const bool force = req.force || req.devicePx != lastPx_;
     // 与浏览器一样把毫秒换成秒的 double, fork 代码里再 (int)(tm*1000)
