@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(hx-desk-lyrics VERSION 0.3.0 LANGUAGES C CXX)
+project(hx-desk-lyrics VERSION 0.4.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,7 +11,9 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
 
-find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets Network WebSockets)
+find_package(Qt6 6.10 REQUIRED COMPONENTS Core Gui Widgets Network WebSockets Multimedia Qml Quick QuickControls2 Svg)
+qt_policy(SET QTP0001 NEW)
+qt_policy(SET QTP0004 NEW)
 find_package(ZLIB REQUIRED)
 find_package(LayerShellQt 6 REQUIRED)
 find_package(KF6StatusNotifierItem 6 REQUIRED)
@@ -28,7 +30,7 @@ add_library(hxdl_window STATIC
     src/window/overlay_window.h
 )
 target_include_directories(hxdl_window PUBLIC src)
-target_link_libraries(hxdl_window PUBLIC Qt6::Gui LayerShellQt::Interface)
+target_link_libraries(hxdl_window PUBLIC Qt6::Gui Qt6::Svg LayerShellQt::Interface)
 
 # 渲染: fork libass + renderBlend (见 render/RESULTS.md); 需要 -DHXDL_DEPS_PREFIX=<build-fork-deps.sh 的前缀> 才与博客逐字节一致
 set(HXDL_RENDER_TOOLS OFF CACHE BOOL "")
@@ -53,8 +55,22 @@ add_library(hxdl_lyrics STATIC
 target_include_directories(hxdl_lyrics PUBLIC src)
 target_link_libraries(hxdl_lyrics PUBLIC Qt6::Gui Qt6::Network Qt6::WebSockets ZLIB::ZLIB hxdl_render)
 
+add_library(hxdl_player STATIC
+    src/library/library.cpp
+    src/library/library.h
+    src/player/player.cpp
+    src/player/player.h
+    src/ui/track_model.cpp
+    src/ui/track_model.h
+)
+target_include_directories(hxdl_player PUBLIC src)
+target_link_libraries(hxdl_player PUBLIC hxdl_lyrics Qt6::Multimedia Qt6::Network)
+target_compile_options(hxdl_player PRIVATE -Wall -Wextra)
+
 add_executable(hx-desk-lyrics
     src/app/main.cpp
+    src/app/app.cpp
+    src/app/app.h
     src/app/cli.cpp
     src/app/cli.h
     src/app/config.cpp
@@ -66,11 +82,45 @@ add_executable(hx-desk-lyrics
     src/app/tray.cpp
     src/app/tray.h
 )
+
+# 主窗口 (QML), 资源前缀 qrc:/qt/qml/HxMusic/
+set_source_files_properties(src/ui/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+qt_add_qml_module(hx-desk-lyrics
+    URI HxMusic
+    VERSION 1.0
+    QML_FILES
+        src/ui/Main.qml
+        src/ui/Theme.qml
+        src/ui/IconButton.qml
+        src/ui/ThinSlider.qml
+        src/ui/ToolTipLite.qml
+)
+# 图标由 tools/make-icons.py 从博客 logo 生成
+qt_add_resources(hx-desk-lyrics "icons"
+    PREFIX "/icons"
+    BASE assets/icons
+    FILES assets/icons/hx-desk-lyrics.png
+)
+# 浮窗控制条图标, 取自 HX-Music (HX-Music-Client/resources/icons)
+qt_add_resources(hx-desk-lyrics "overlay-icons"
+    PREFIX "/overlay"
+    BASE assets/overlay
+    FILES
+        assets/overlay/previous.svg assets/overlay/play.svg assets/overlay/pause.svg assets/overlay/next.svg
+        assets/overlay/reset.svg assets/overlay/back.svg assets/overlay/enter.svg assets/overlay/lock.svg
+        assets/overlay/unlock.svg assets/overlay/center.svg assets/overlay/up.svg assets/overlay/restore.svg
+        assets/overlay/close.svg
+)
+
 target_link_libraries(hx-desk-lyrics PRIVATE
     hxdl_output
     hxdl_window
     hxdl_lyrics
+    hxdl_player
     Qt6::Widgets
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::QuickControls2
     KF6::StatusNotifierItem
 )
 target_compile_options(hx-desk-lyrics PRIVATE -Wall -Wextra)
@@ -80,3 +130,5 @@ target_link_options(hx-desk-lyrics PRIVATE -Wl,--exclude-libs,ALL)
 target_compile_definitions(hx-desk-lyrics PRIVATE PROJECT_VERSION="${PROJECT_VERSION}")
 
 install(TARGETS hx-desk-lyrics RUNTIME DESTINATION bin)
+install(FILES assets/hx-desk-lyrics.desktop DESTINATION share/applications)
+install(DIRECTORY assets/icons/hicolor DESTINATION share/icons)

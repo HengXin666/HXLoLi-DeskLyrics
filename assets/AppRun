@@ -1,0 +1,10 @@
+#!/bin/sh
+# AppImage 入口: Qt 按 argv[0] 找 qt.conf, AppRun 是在 AppDir 根目录被调起的, 所以这里直接给出插件与 QML 路径;
+# 库是系统原件 (没有 rpath, 见 tools/appimage-prune.py), 靠 LD_LIBRARY_PATH 找
+HERE="$(dirname "$(readlink -f "$0")")"
+export QT_PLUGIN_PATH="$HERE/usr/plugins"
+export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export QML_IMPORT_PATH="$HERE/usr/qml"
+export QML2_IMPORT_PATH="$HERE/usr/qml"
+export QT_MEDIA_BACKEND=ffmpeg
+exec "$HERE/usr/bin/hx-desk-lyrics" "$@"

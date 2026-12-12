@@ -40,6 +40,8 @@ struct Failed {
 using TrackState = std::variant<NoTrack, Loading, Ready, Failed>;
 
 enum class Phase { Idle, Loading, Playing, Paused, Hidden, Error };
+// 消息来源: 博客页面 (WebSocket) 或本机播放器; 最后发来曲目的那个拥有时钟
+enum class Source { Bridge, Player };
 const char *phaseName(Phase p);
 
 class LyricsSession : public QObject {
@@ -51,12 +53,14 @@ public:
     Phase phase() const;
     // 窗口重建或换屏后调用: 按新尺寸重画
     void windowChanged();
+    // 本机播放器的曲目与进度, 与页面消息同一形状
+    void feed(const proto::Message &msg, Source from);
 
 signals:
     void phaseChanged(hxdl::Phase p);
 
 private:
-    void onMessage(const proto::Message &msg);
+    void onMessage(const proto::Message &msg, Source from);
     void onTrack(const proto::Track &t);
     void onState(const proto::State &s);
     void goIdle(const char *why);
@@ -80,6 +84,7 @@ private:
     TrackState track_ = NoTrack{};
     quint64 loadToken_ = 0;
     double offsetMs_ = 0;
+    Source owner_ = Source::Bridge;
 
     QTimer timer_;
     QTimer goneTimer_; // 页面断开后多久回到 Idle

@@ -1,5 +1,21 @@
 # HXLoLi-DeskLyrics TODO
 
+## 已完成 (M4 播放器, feat/player)
+
+- 独立播放器 HXLoLi Music: QML 主窗口 (博客暗色令牌), 曲库 = 博客 playlist.json (tag 取自 HXLoLi 主线 data/musicCdnVersion.ts) + 本地目录扫描 (同名 .ass / 名.标签.ass, 同名或 cover.* 封面); 远程音频整首下到 ~/.cache/hx-desk-lyrics/audio 再放 (CF 不支持 Range), 本机 HXLoLi-Music 仓库有的直接读盘
+- 歌词来源两路: 博客页面 (WebSocket) 与本机播放器, 最后发曲目的那个拥有时钟; 本地 ASS 用同目录字体
+- 浮窗照 HX-Music LyricsWindow.qml: 整屏透明 layer surface + 输入掩码, 歌词框在其中拖动/拖边缩放, 拖到别的屏松手即换屏并钉住; 控制条 (上一首 播放 下一首 重播 | 偏移 -0.5 +0.5 锁 | 居中 铺满 关闭), 右键选歌/歌词版本
+- 浮窗比整首歌最大裁剪范围大时画布按 0.25 档放大 (最多 3 倍), 歌词跟着框变大且清晰; 不放大时与博客逐像素一致
+- 默认 24 fps (同博客 Worker); 托盘: 播放控制, 显示/锁定/层级/显示器, 登录后自启 (--hidden); 单实例, --toggle/--next/--prev/--play/--seek 遥控
+- 图标: tools/make-icons.py 由博客 logo 生成; AppImage: tools/package-appimage.sh (linuxdeploy 收依赖, tools/appimage-prune.py 瘦身并换回系统原件库, appimagetool 打包)
+
+## 未完成 (M4)
+
+- 画布放大后 \1img 贴图的位置未核对 (fork 按 1920x1080 写的)
+- 博客页面拥有时钟时, 浮窗上的偏移键只改本机播放器的偏移
+- MPRIS (KDE 媒体键与锁屏控制) 未做
+- AppImage 在 Arch 上打, 要求 glibc 不旧于打包机
+
 ## 已完成 (M3)
 
 - 渲染接入: `add_subdirectory(render)`, 渲染线程按簇合成 1920x1080, 按博客 `assBoundsTimeline` / `assBounds` 裁剪 (外扩 30/10, 只缩不放), 直接画进浮层物理像素缓冲 (HDMI-A-3 缩放 1.7, 1700x238)

@@ -44,8 +44,10 @@ LyricsSession::LyricsSession(OverlayWindow *window, SessionOptions opt, QObject 
     goneTimer_.setSingleShot(true);
     connect(&goneTimer_, &QTimer::timeout, this, [this] { goIdle("page gone"); });
 
-    connect(&bridge_, &BridgeServer::message, this, &LyricsSession::onMessage);
+    connect(&bridge_, &BridgeServer::message, this, [this](const proto::Message &m) { onMessage(m, Source::Bridge); });
     connect(&bridge_, &BridgeServer::clientGone, this, [this] {
+        if (owner_ != Source::Bridge)
+            return;
         // 暂停画面, 给页面刷新或换 Leader 留时间
         clock_.reset();
         goneTimer_.start(kGoneIdleMs);
@@ -152,19 +154,32 @@ void LyricsSession::goIdle(const char *why) {
     setTrackState(NoTrack{});
 }
 
-void LyricsSession::onMessage(const proto::Message &msg) {
-    goneTimer_.stop();
+void LyricsSession::feed(const proto::Message &msg, Source from) {
+    onMessage(msg, from);
+}
+
+void LyricsSession::onMessage(const proto::Message &msg, Source from) {
+    if (from == Source::Bridge)
+        goneTimer_.stop();
     std::visit(
-        [this](const auto &m) {
+        [this, from](const auto &m) {
             using T = std::decay_t<decltype(m)>;
-            if constexpr (std::is_same_v<T, proto::Hello>)
+            if constexpr (std::is_same_v<T, proto::Hello>) {
                 reported_.reset(); // 新连接要收到一次当前状态
-            else if constexpr (std::is_same_v<T, proto::Track>)
+            } else if constexpr (std::is_same_v<T, proto::Track>) {
+                if (owner_ != from) {
+                    qInfo("[session] owner -> %s", from == Source::Player ? "player" : "bridge");
+                    owner_ = from;
+                    clock_.reset();
+                }
                 onTrack(m);
-            else if constexpr (std::is_same_v<T, proto::State>)
+            } else if (owner_ != from) {
+                return; // 另一个来源的进度与停止不影响当前曲目
+            } else if constexpr (std::is_same_v<T, proto::State>) {
                 onState(m);
-            else
+            } else {
                 goIdle(qPrintable(QStringLiteral("stop: ") + m.reason));
+            }
         },
         msg);
     reportPhase();
@@ -252,7 +267,7 @@ void LyricsSession::tick() {
     req.seq = ++seq_;
     req.timeMs = t;
     req.dpr = window_->devicePixelRatio();
-    req.devicePx = window_->size() * req.dpr;
+    req.devicePx = window_->lyricsSize() * req.dpr;
     req.force = forceNext_;
     forceNext_ = false;
     inFlight_ = true;

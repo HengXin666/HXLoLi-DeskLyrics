@@ -14,7 +14,7 @@ struct PinnedPlacement {
     int marginX = 0;
     int marginY = 80;
     int width = 1000;
-    int height = 140;
+    int height = 172; // 含 32 px 控制条
 };
 
 struct OverlayConfig {
@@ -23,7 +23,8 @@ struct OverlayConfig {
     bool overlayLayer = false; // 默认 Top 层
     bool locked = true;        // 锁定即点击穿透
     quint16 port = 47821;      // 博客连接的 ws://127.0.0.1:<port>
-    int maxFps = 30;           // 动画帧上限
+    int maxFps = 24;           // 动画帧上限, 与博客 Worker 的 targetFps 相同
+    bool shown = true;         // 桌面歌词显示与否 (托盘与浮层上的隐藏键)
 };
 
 QString configPath();

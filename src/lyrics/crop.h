@@ -1,4 +1,6 @@
-// 博客预处理模式的裁剪: 按包围盒时间轴取上下两块, 外扩 30/10, 只缩不放, 各自水平居中, 整体垂直居中
+// 博客预处理模式的裁剪: 按包围盒时间轴取上下两块, 外扩 30/10, 只缩不放, 各自水平居中, 整体垂直居中.
+// 浮窗比博客大时, 渲染画布按倍数 k 放大 (1920k x 1080k, libass 按新尺寸出字), 包围盒与外扩跟着乘 k,
+// 所以 "只缩不放" 是对放大后的画布而言, 歌词随浮窗变大仍然清晰; k = 1 时与博客逐像素相同
 #pragma once
 
 #include <QJsonObject>
@@ -29,6 +31,9 @@ struct CropSource {
     std::vector<BoundsPoint> timeline;
     std::optional<Bounds> fixed;
 
+    // 整首歌里裁出的最大宽与总高 (1920x1080 坐标, 含外扩); 没有包围盒时为整帧. 用来算画布倍数
+    QSize extent{1920, 1080};
+
     static CropSource fromDetail(const QJsonObject &detail);
 };
 
@@ -40,8 +45,10 @@ struct DrawOp {
 // 同 AssLyrics.tsx interpolateBoundsAtTime; 无内容返回 nullopt
 std::optional<Bounds> boundsAt(const std::vector<BoundsPoint> &timeline, double tSec);
 
-// 同 cropAndDraw; 没有上下块时为空
+// 同 cropAndDraw; 没有上下块时为空. canvas 宽不是 1920 时按 canvas.width() / 1920 放大包围盒
 std::vector<DrawOp> cropLayout(const Bounds &b, QSize canvas, QSize dst);
+// 一组包围盒裁出来的宽与总高 (1920x1080 坐标, 含外扩)
+QSize cropExtent(const Bounds &b);
 // 时间轴空区间时博客把整帧缩放居中
 std::vector<DrawOp> fitLayout(QSize canvas, QSize dst);
 

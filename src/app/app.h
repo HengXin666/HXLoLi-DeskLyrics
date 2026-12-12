@@ -1,0 +1,100 @@
+// 应用总装: 曲库, 播放器, 歌词会话, 浮层控制, 托盘与主窗口; 也是主窗口 QML 里的 app 对象
+#pragma once
+
+#include "app/config.h"
+
+#include <QObject>
+#include <QStringList>
+#include <QUrl>
+#include <memory>
+
+class QLocalServer;
+class QQmlApplicationEngine;
+class QMenu;
+
+namespace hxdl {
+
+class Controller;
+class Library;
+class LyricsSession;
+class Player;
+class Tray;
+class TrackModel;
+class TrackFilter;
+enum class Control;
+
+struct AppOptions {
+    OverlayConfig overlay;
+    bool tray = true;
+    bool startHidden = false;
+};
+
+class App : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool overlayShown READ overlayShown WRITE setOverlayShown NOTIFY overlayChanged)
+    Q_PROPERTY(bool locked READ locked WRITE setLocked NOTIFY overlayChanged)
+    Q_PROPERTY(QString overlayScreen READ overlayScreen NOTIFY overlayChanged)
+    Q_PROPERTY(QStringList musicDirs READ musicDirs NOTIFY musicDirsChanged)
+    Q_PROPERTY(QString libraryStatus READ libraryStatus NOTIFY libraryStatusChanged)
+    Q_PROPERTY(QString lyricsPhase READ lyricsPhase NOTIFY lyricsPhaseChanged)
+    Q_PROPERTY(bool autostart READ autostart WRITE setAutostart NOTIFY autostartChanged)
+    Q_PROPERTY(QString version READ version CONSTANT)
+public:
+    explicit App(AppOptions opt, QObject *parent = nullptr);
+    ~App() override;
+
+    // 已有实例在跑时把命令 (show / toggle / next / prev / play <序号>) 交给它, 返回 true 表示本进程应退出
+    static bool handOffToRunning(const QByteArray &command);
+
+    void start();
+    Q_INVOKABLE void showMain();
+    Q_INVOKABLE void addMusicDir(const QUrl &dir);
+    Q_INVOKABLE void removeMusicDir(int i);
+    Q_INVOKABLE void refreshLibrary();
+    Q_INVOKABLE void quit();
+
+    bool overlayShown() const;
+    void setOverlayShown(bool on);
+    bool locked() const;
+    void setLocked(bool on);
+    QString overlayScreen() const;
+    QStringList musicDirs() const;
+    QString libraryStatus() const { return libraryStatus_; }
+    QString lyricsPhase() const { return lyricsPhase_; }
+    bool autostart() const;
+    void setAutostart(bool on);
+    QString version() const;
+
+    Player *player() const { return player_.get(); }
+    Controller *controller() const { return ctl_.get(); }
+
+signals:
+    void overlayChanged();
+    void musicDirsChanged();
+    void libraryStatusChanged();
+    void lyricsPhaseChanged();
+    void autostartChanged();
+
+private:
+    void listenForHandOff();
+    void runCommand(const QByteArray &line);
+    void onControl(Control c);
+    void popupContextMenu(QPoint pos);
+    void syncNowPlaying();
+
+    AppOptions opt_;
+    std::unique_ptr<Controller> ctl_;
+    std::unique_ptr<Library> lib_;
+    std::unique_ptr<Player> player_;
+    std::unique_ptr<LyricsSession> session_;
+    std::unique_ptr<TrackModel> model_;
+    std::unique_ptr<TrackFilter> filter_;
+    std::unique_ptr<Tray> tray_;
+    std::unique_ptr<QQmlApplicationEngine> engine_;
+    std::unique_ptr<QMenu> songMenu_;
+    QLocalServer *server_ = nullptr;
+    QString libraryStatus_;
+    QString lyricsPhase_;
+};
+
+} // namespace hxdl

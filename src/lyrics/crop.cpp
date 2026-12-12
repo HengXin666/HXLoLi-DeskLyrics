@@ -51,6 +51,20 @@ CropSource CropSource::fromDetail(const QJsonObject &detail) {
         if (b.hasContent())
             s.fixed = b;
     }
+    // 整首歌的最大裁剪范围
+    QSize ext;
+    auto grow = [&ext](const Bounds &b) {
+        if (!b.hasTop() && !b.hasBtm())
+            return;
+        const QSize e = cropExtent(b);
+        ext = ext.expandedTo(e);
+    };
+    for (const BoundsPoint &p : s.timeline)
+        grow(p.b);
+    if (s.fixed)
+        grow(*s.fixed);
+    if (!ext.isEmpty())
+        s.extent = ext;
     return s;
 }
 
@@ -102,30 +116,60 @@ std::optional<Bounds> boundsAt(const std::vector<BoundsPoint> &tl, double t) {
     return out;
 }
 
-std::vector<DrawOp> cropLayout(const Bounds &b, QSize canvas, QSize dst) {
-    constexpr int kPadX = 30;
-    constexpr int kPadY = 10;
+namespace {
+
+constexpr int kBaseW = 1920;
+constexpr int kPadX = 30;
+constexpr int kPadY = 10;
+
+// 两块的源矩形 (画布坐标); k 为画布相对 1920x1080 的倍数
+struct Blocks {
+    QRect top, btm;
+};
+
+Blocks blocksOf(const Bounds &b, QSize canvas) {
+    const double k = canvas.width() / double(kBaseW);
+    auto sc = [k](int v) { return k == 1.0 ? v : int(std::lround(v * k)); };
     const bool hasTop = b.hasTop();
     const bool hasBtm = b.hasBtm();
-    if (!hasTop && !hasBtm)
-        return {};
     const int cw = canvas.width();
     const int ch = canvas.height();
     auto pad = [](int v, int d, int lo, int hi) { return std::max(lo, std::min(hi, v + d)); };
     const bool splitT = b.leftT && b.rightT && *b.rightT > 0;
     const bool splitB = b.leftB && b.rightB && *b.rightB > 0;
-    const int topL = pad(splitT ? *b.leftT : b.left, -kPadX, 0, cw);
-    const int topR = pad(splitT ? *b.rightT : b.right, kPadX, 0, cw);
-    const int btmL = pad(splitB ? *b.leftB : b.left, -kPadX, 0, cw);
-    const int btmR = pad(splitB ? *b.rightB : b.right, kPadX, 0, cw);
-    const int topY0 = hasTop ? pad(b.topYMin, -kPadY, 0, ch) : 0;
-    const int topY1 = hasTop ? pad(b.topYMax, kPadY, 0, ch) : 0;
-    const int btmY0 = hasBtm ? pad(b.btmYMin, -kPadY, 0, ch) : 0;
-    const int btmY1 = hasBtm ? pad(b.btmYMax, kPadY, 0, ch) : 0;
-    const int topW = topR - topL;
-    const int btmW = btmR - btmL;
-    const int topH = hasTop ? topY1 - topY0 : 0;
-    const int btmH = hasBtm ? btmY1 - btmY0 : 0;
+    const int px = sc(kPadX);
+    const int py = sc(kPadY);
+    const int topL = pad(sc(splitT ? *b.leftT : b.left), -px, 0, cw);
+    const int topR = pad(sc(splitT ? *b.rightT : b.right), px, 0, cw);
+    const int btmL = pad(sc(splitB ? *b.leftB : b.left), -px, 0, cw);
+    const int btmR = pad(sc(splitB ? *b.rightB : b.right), px, 0, cw);
+    const int topY0 = hasTop ? pad(sc(b.topYMin), -py, 0, ch) : 0;
+    const int topY1 = hasTop ? pad(sc(b.topYMax), py, 0, ch) : 0;
+    const int btmY0 = hasBtm ? pad(sc(b.btmYMin), -py, 0, ch) : 0;
+    const int btmY1 = hasBtm ? pad(sc(b.btmYMax), py, 0, ch) : 0;
+    Blocks out;
+    if (hasTop)
+        out.top = QRect(topL, topY0, topR - topL, topY1 - topY0);
+    if (hasBtm)
+        out.btm = QRect(btmL, btmY0, btmR - btmL, btmY1 - btmY0);
+    return out;
+}
+
+} // namespace
+
+QSize cropExtent(const Bounds &b) {
+    const Blocks k = blocksOf(b, QSize(1920, 1080));
+    return QSize(std::max(k.top.width(), k.btm.width()), k.top.height() + k.btm.height());
+}
+
+std::vector<DrawOp> cropLayout(const Bounds &b, QSize canvas, QSize dst) {
+    if (!b.hasTop() && !b.hasBtm())
+        return {};
+    const Blocks k = blocksOf(b, canvas);
+    const int topW = k.top.width();
+    const int btmW = k.btm.width();
+    const int topH = k.top.height();
+    const int btmH = k.btm.height();
     const int totalH = topH + btmH;
     if (totalH <= 0)
         return {};
@@ -133,12 +177,11 @@ std::vector<DrawOp> cropLayout(const Bounds &b, QSize canvas, QSize dst) {
     const double scale = std::min({dst.width() / maxW, dst.height() / double(totalH), 1.0});
     const double offY = (dst.height() - totalH * scale) / 2;
     std::vector<DrawOp> ops;
-    if (hasTop && topH > 0 && topW > 0)
-        ops.push_back({QRect(topL, topY0, topW, topH),
-                       QRectF((dst.width() - topW * scale) / 2, offY, topW * scale, topH * scale)});
-    if (hasBtm && btmH > 0 && btmW > 0)
-        ops.push_back({QRect(btmL, btmY0, btmW, btmH),
-                       QRectF((dst.width() - btmW * scale) / 2, offY + topH * scale, btmW * scale, btmH * scale)});
+    if (topH > 0 && topW > 0)
+        ops.push_back({k.top, QRectF((dst.width() - topW * scale) / 2, offY, topW * scale, topH * scale)});
+    if (btmH > 0 && btmW > 0)
+        ops.push_back(
+            {k.btm, QRectF((dst.width() - btmW * scale) / 2, offY + topH * scale, btmW * scale, btmH * scale)});
     return ops;
 }
 

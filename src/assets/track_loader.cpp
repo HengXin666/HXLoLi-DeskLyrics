@@ -85,7 +85,7 @@ QStringList blogFontList(const QJsonObject &detail) {
 
 // 一次加载的进度; 阶段按顺序推进, 每个异步回调结束后回到 step()
 struct TrackLoader::Job {
-    enum class Stage { Detail, Ass, Fonts, Fallback, Inline, Ready, Done };
+    enum class Stage { Detail, Ass, Fonts, Fallback, Inline, Ready, Local, Done };
     proto::Track track;
     Stage stage = Stage::Detail;
     bool cancelled = false;
@@ -125,6 +125,9 @@ void TrackLoader::load(const proto::Track &t) {
     job->versionDir = cacheRoot_ + QLatin1Char('/') + t.trackId + QLatin1Char('/') + t.version();
     job->fetcher = std::make_unique<Fetcher>(nam_, t.cdn, localRoots_);
     current_ = job;
+    // 本机歌曲: 只要兜底字体, 其余就地用
+    if (!t.localAss.isEmpty())
+        job->stage = Job::Stage::Fallback;
     qInfo("[loader] %s (%s) %s", qPrintable(t.title), qPrintable(t.trackId), qPrintable(t.version()));
     step(job);
 }
@@ -242,22 +245,30 @@ void TrackLoader::step(const std::shared_ptr<Job> &job) {
             QString::fromLatin1(QCryptographicHash::hash(url.toUtf8(), QCryptographicHash::Sha1).toHex().left(16));
         job->fallbackFont = cacheRoot_ + QStringLiteral("/default/") + hash + QStringLiteral(".woff2");
         if (QFileInfo::exists(job->fallbackFont) || url.isEmpty()) {
-            if (url.isEmpty()) {
+            if (url.isEmpty() && t.localAss.isEmpty()) {
                 fail(QStringLiteral("track has no fallbackFontUrl"));
                 return;
             }
-            job->stage = Stage::Inline;
+            if (url.isEmpty())
+                job->fallbackFont.clear();
+            job->stage = t.localAss.isEmpty() ? Stage::Inline : Stage::Local;
             step(job);
             return;
         }
         f->getUrl(url, [this, job, fail](const FetchResult &r) {
             if (job->cancelled)
                 return;
+            const bool local = !job->track.localAss.isEmpty();
             if (!r.ok() || !writeFile(job->fallbackFont, r.body)) {
-                fail(QStringLiteral("fallback font: %1").arg(r.error.isEmpty() ? QString::number(r.status) : r.error));
-                return;
+                const QString why = r.error.isEmpty() ? QString::number(r.status) : r.error;
+                if (!local) {
+                    fail(QStringLiteral("fallback font: %1").arg(why));
+                    return;
+                }
+                qWarning("[loader] fallback font unavailable (%s), local track continues", qPrintable(why));
+                job->fallbackFont.clear();
             }
-            job->stage = Stage::Inline;
+            job->stage = local ? Stage::Local : Stage::Inline;
             step(job);
         });
         return;
@@ -335,6 +346,41 @@ void TrackLoader::step(const std::shared_ptr<Job> &job) {
             }
         };
         (*pump)();
+        return;
+    }
+    case Stage::Local: {
+        const QFileInfo ass(t.localAss);
+        if (!ass.isFile()) {
+            fail(QStringLiteral("local ass missing: ") + t.localAss);
+            return;
+        }
+        // 字体目录: ASS 同目录与其 fonts/ 子目录里的字体文件, 再放兜底字体
+        const QString fontsDir = job->versionDir + QStringLiteral("/fonts");
+        QDir(fontsDir).removeRecursively();
+        QDir().mkpath(fontsDir);
+        const QStringList pats{QStringLiteral("*.ttf"), QStringLiteral("*.otf"), QStringLiteral("*.ttc"),
+                               QStringLiteral("*.woff2"), QStringLiteral("*.woff")};
+        int count = 0;
+        for (const QString &dir : {ass.absolutePath(), ass.absolutePath() + QStringLiteral("/fonts")}) {
+            for (const QFileInfo &fi : QDir(dir).entryInfoList(pats, QDir::Files)) {
+                QFile::link(fi.absoluteFilePath(), fontsDir + QLatin1Char('/') + fi.fileName());
+                ++count;
+            }
+        }
+        if (!job->fallbackFont.isEmpty())
+            QFile::link(job->fallbackFont, fontsDir + QStringLiteral("/.fallback-default.woff2"));
+        TrackAssets &a = job->assets;
+        a.trackId = t.trackId;
+        a.version = t.version();
+        a.assFile = ass.absoluteFilePath();
+        a.assDir = ass.absolutePath();
+        a.fontsDir = fontsDir;
+        a.workDir = job->versionDir + QStringLiteral("/work");
+        a.fontCount = count;
+        job->stage = Stage::Done;
+        qInfo("[loader] local ready: %s, %d fonts", qPrintable(a.assFile), count);
+        emit ready(a);
+        emit imagesDone(t.trackId, 0, 0);
         return;
     }
     case Stage::Done: return;
