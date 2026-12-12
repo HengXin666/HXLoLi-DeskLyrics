@@ -26,6 +26,8 @@ target_include_directories(hxdl_output PUBLIC src)
 target_link_libraries(hxdl_output PUBLIC Qt6::Gui)
 
 add_library(hxdl_window STATIC
+    src/window/overlay_hub.cpp
+    src/window/overlay_hub.h
     src/window/overlay_window.cpp
     src/window/overlay_window.h
 )

@@ -20,6 +20,7 @@
 #include <QQuickWindow>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QWindow>
 
 namespace hxdl {
 
@@ -59,14 +60,14 @@ App::App(AppOptions opt, QObject *parent) : QObject(parent), opt_(std::move(opt)
     so.maxFps = opt_.overlay.maxFps;
     so.cacheRoot = cache;
     so.localMusicRoots = repos;
-    session_ = std::make_unique<LyricsSession>(ctl_->window(), so);
+    session_ = std::make_unique<LyricsSession>(ctl_->hub(), so);
     player_->setLyricsSink([s = session_.get()](const proto::Message &m) { s->feed(m, Source::Player); });
 
     connect(ctl_.get(), &Controller::stateChanged, session_.get(), &LyricsSession::windowChanged);
-    connect(ctl_->window(), &OverlayWindow::exposedChanged, session_.get(), &LyricsSession::windowChanged);
+    connect(ctl_->hub(), &OverlayHub::exposedChanged, session_.get(), &LyricsSession::windowChanged);
     connect(ctl_.get(), &Controller::stateChanged, this, &App::overlayChanged);
-    connect(ctl_->window(), &OverlayWindow::controlClicked, this, &App::onControl);
-    connect(ctl_->window(), &OverlayWindow::contextMenuRequested, this, &App::popupContextMenu);
+    connect(ctl_->hub(), &OverlayHub::controlClicked, this, &App::onControl);
+    connect(ctl_->hub(), &OverlayHub::contextMenuRequested, this, &App::popupContextMenu);
     connect(session_.get(), &LyricsSession::phaseChanged, this, [this](Phase p) {
         lyricsPhase_ = QString::fromLatin1(phaseName(p));
         emit lyricsPhaseChanged();
@@ -182,9 +183,9 @@ void App::onControl(Control c) {
     case Control::OffsetForward: {
         // 同 HX-Music lyricAddOffset(±500): 歌词时间 = 播放位置 + 偏移
         const double ms = player_->addLyricOffset(c == Control::OffsetBack ? -500 : 500);
-        ctl_->window()->flash(QStringLiteral("歌词偏移 %1%2 s")
-                                  .arg(ms > 0 ? QStringLiteral("+") : QString())
-                                  .arg(ms / 1000.0, 0, 'f', 1));
+        ctl_->hub()->flash(QStringLiteral("歌词偏移 %1%2 s")
+                               .arg(ms > 0 ? QStringLiteral("+") : QString())
+                               .arg(ms / 1000.0, 0, 'f', 1));
         return;
     }
     case Control::Lock: setLocked(!locked()); return;
@@ -195,7 +196,7 @@ void App::onControl(Control c) {
 }
 
 // 浮窗右键菜单: 选歌 (按番剧 / 目录分组), 歌词版本, 打开播放器
-void App::popupContextMenu(QPoint pos) {
+void App::popupContextMenu(QWindow *w, QPoint pos) {
     songMenu_ = std::make_unique<QMenu>();
     const auto &all = lib_->tracks();
     QMenu *songs = songMenu_->addMenu(QStringLiteral("选歌"));
@@ -229,14 +230,14 @@ void App::popupContextMenu(QPoint pos) {
     songMenu_->addAction(QStringLiteral("锁定"), this, [this] { setLocked(true); });
     // 菜单要以浮窗 (layer surface) 为父才能在 Wayland 上作为 popup 弹出
     songMenu_->winId();
-    songMenu_->windowHandle()->setTransientParent(ctl_->window());
-    songMenu_->popup(ctl_->window()->mapToGlobal(pos));
+    songMenu_->windowHandle()->setTransientParent(w);
+    songMenu_->popup(w->mapToGlobal(pos));
 }
 
 void App::syncNowPlaying() {
     const QString who = player_->artist();
-    ctl_->window()->setNowPlaying(who.isEmpty() ? player_->title() : player_->title() + QStringLiteral(" - ") + who,
-                                  player_->playing());
+    ctl_->hub()->setNowPlaying(who.isEmpty() ? player_->title() : player_->title() + QStringLiteral(" - ") + who,
+                               player_->playing());
 }
 
 bool App::overlayShown() const {

@@ -1,6 +1,6 @@
 #include "app/lyrics_session.h"
 
-#include "window/overlay_window.h"
+#include "window/overlay_hub.h"
 
 #include <QDateTime>
 #include <cmath>
@@ -27,7 +27,7 @@ const char *phaseName(Phase p) {
     return "?";
 }
 
-LyricsSession::LyricsSession(OverlayWindow *window, SessionOptions opt, QObject *parent)
+LyricsSession::LyricsSession(OverlayHub *window, SessionOptions opt, QObject *parent)
     : QObject(parent), window_(window), opt_(std::move(opt)), bridge_(opt_.port),
       loader_(opt_.cacheRoot, opt_.localMusicRoots), worker_(new RenderWorker) {
     qRegisterMetaType<TrackAssets>();

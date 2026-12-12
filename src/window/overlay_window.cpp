@@ -1,7 +1,6 @@
 #include "window/overlay_window.h"
 
 #include <LayerShellQt/Window>
-#include <QHash>
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
@@ -14,34 +13,15 @@ namespace hxdl {
 
 namespace {
 
-struct AnchorEntry {
-    Anchor9 anchor;
-    const char *name;
-};
-
-constexpr AnchorEntry kAnchors[] = {
-    {Anchor9::TopLeft, "top-left"},
-    {Anchor9::Top, "top"},
-    {Anchor9::TopRight, "top-right"},
-    {Anchor9::Left, "left"},
-    {Anchor9::Center, "center"},
-    {Anchor9::Right, "right"},
-    {Anchor9::BottomLeft, "bottom-left"},
-    {Anchor9::Bottom, "bottom"},
-    {Anchor9::BottomRight, "bottom-right"},
-};
-
 using LsWindow = LayerShellQt::Window;
 
-// 同 HX-Music LyricsWindow.qml: 24 px 图标, 间距 10, 两组之间空 32, 离顶边 8
+// 同 HX-Music LyricsWindow.qml: 24 px 图标, 间距 10, 两组之间空 32
 constexpr int kIcon = 24;
 constexpr int kSpacing = 10;
 constexpr int kGroupGap = 32;
 constexpr int kBarTop = 6;
 // 同 HX-Music FullScreenWindow.qml: bw 3 + obscureBw 10 内算边缘缩放
 constexpr int kEdge = 13;
-constexpr int kLingerMs = 1500;
-constexpr int kFlashMs = 1500;
 const QColor kHighlight(0xff, 0x13, 0xff); // HX-Music Theme.highlightingColor 默认值
 const QColor kUnlockedBg(0, 0, 0, 0x3f);   // HX-Music 解锁时的 #3f000000
 
@@ -49,7 +29,6 @@ constexpr Control kOrder[] = {Control::Prev,       Control::Toggle,        Contr
                               Control::OffsetBack, Control::OffsetForward, Control::Lock, Control::Center,
                               Control::Fullscreen, Control::Close};
 
-// 每个按钮前面要不要空一组的间隔
 bool groupStart(Control c) {
     return c == Control::OffsetBack || c == Control::Center;
 }
@@ -72,61 +51,84 @@ const char *tipOf(Control c) {
 
 } // namespace
 
-QString anchorName(Anchor9 a) {
-    for (const auto &e : kAnchors)
-        if (e.anchor == a)
-            return QString::fromLatin1(e.name);
-    return QStringLiteral("bottom");
-}
-
-std::optional<Anchor9> parseAnchor(const QString &name) {
-    for (const auto &e : kAnchors)
-        if (name == QLatin1String(e.name))
-            return e.anchor;
-    return std::nullopt;
-}
-
-OverlayWindow::OverlayWindow() {
+OverlayWindow::OverlayWindow(OverlayHub *hub, QScreen *output) : hub_(hub), output_(output) {
     QSurfaceFormat fmt = format();
     fmt.setAlphaBufferSize(8);
     setFormat(fmt);
     setTitle(QStringLiteral("hx-desk-lyrics"));
-    applyFlags();
-    // 截图验证用: 不动鼠标也画出悬停时的样子
-    hovered_ = qEnvironmentVariableIsSet("HXDL_FORCE_HOVER");
-    lingerTimer_.setSingleShot(true);
-    lingerTimer_.setInterval(kLingerMs);
-    connect(&lingerTimer_, &QTimer::timeout, this, [this] {
-        lockLinger_ = false;
-        update(box());
-    });
-    flashTimer_.setSingleShot(true);
-    flashTimer_.setInterval(kFlashMs);
-    connect(&flashTimer_, &QTimer::timeout, this, [this] {
-        flash_.clear();
-        update(box());
-    });
-}
-
-void OverlayWindow::applyFlags() {
     setFlags(Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus | Qt::WindowStaysOnTopHint);
 }
 
-// 锁定: 输入区只有锁按钮; 解锁: 歌词框. 窗口本身铺满整块输出, 输入区外的点击都穿透
-void OverlayWindow::applyInputRegion() {
-    const QRect lock = buttonRect(Control::Lock).adjusted(-3, -3, 3, 3).translated(box().topLeft());
-    setMask(QRegion(clickThrough_ ? lock : box()));
+QPoint OverlayWindow::origin() const {
+    return output_->geometry().topLeft();
 }
 
-QRect OverlayWindow::box() const {
-    return placement_.rect;
+QRect OverlayWindow::localBox() const {
+    return hub_->box().translated(-origin());
+}
+
+void OverlayWindow::map() {
+    if (mapped())
+        return;
+    exposedDpr_ = 0;
+    setScreen(output_);
+    resize(output_->geometry().size());
+    auto *ls = LsWindow::get(this);
+    ls->setScope(QStringLiteral("hx-desk-lyrics"));
+    ls->setScreen(output_);
+    ls->setLayer(hub_->overlayLayer() ? LsWindow::LayerOverlay : LsWindow::LayerTop);
+    ls->setKeyboardInteractivity(LsWindow::KeyboardInteractivityNone);
+    ls->setActivateOnShow(false);
+    ls->setCloseOnDismissed(false);
+    ls->setExclusiveZone(-1);
+    ls->setAnchors(LsWindow::Anchors(LsWindow::AnchorTop) | LsWindow::AnchorLeft | LsWindow::AnchorRight |
+                   LsWindow::AnchorBottom);
+    ls->setMargins(QMargins());
+    ls->setDesiredSize(QSize(0, 0));
+    applyInputRegion();
+    show();
+    logState("map");
+}
+
+void OverlayWindow::unmap() {
+    if (!handle())
+        return;
+    hide();
+    destroy();
+    hot_.reset();
+    qInfo("[window] unmapped %s", qPrintable(output_->name()));
+}
+
+void OverlayWindow::setLayer(bool overlay) {
+    if (handle())
+        LsWindow::get(this)->setLayer(overlay ? LsWindow::LayerOverlay : LsWindow::LayerTop);
+}
+
+// 解锁: 输入区 = 框落在本屏的部分; 锁定: 只有主屏上的锁按钮; 都没有时整窗穿透
+void OverlayWindow::applyInputRegion() {
+    QRect r;
+    const QRect lb = localBox();
+    if (!hub_->clickThrough())
+        r = lb.intersected(QRect(QPoint(), size()));
+    else if (isHome())
+        r = buttonRect(Control::Lock).adjusted(-3, -3, 3, 3).translated(lb.topLeft());
+    const bool none = r.isEmpty();
+    if (bool(flags() & Qt::WindowTransparentForInput) != none)
+        setFlag(Qt::WindowTransparentForInput, none);
+    setMask(none ? QRegion() : QRegion(r));
+}
+
+void OverlayWindow::refresh(const QRect &global) {
+    const QRect r = global.translated(-origin()).intersected(QRect(QPoint(), size()));
+    if (!r.isEmpty() && mapped())
+        update(r);
 }
 
 QRect OverlayWindow::buttonRect(Control c) const {
     int total = 0;
     for (Control k : kOrder)
         total += (k == kOrder[0] ? 0 : kSpacing) + (groupStart(k) ? kGroupGap + kSpacing : 0) + kIcon;
-    int x = (box().width() - total) / 2;
+    int x = (hub_->box().width() - total) / 2;
     for (Control k : kOrder) {
         if (k != kOrder[0])
             x += kSpacing;
@@ -140,26 +142,27 @@ QRect OverlayWindow::buttonRect(Control c) const {
 }
 
 std::optional<Control> OverlayWindow::controlAt(QPoint p) const {
-    if (clickThrough_)
-        return buttonRect(Control::Lock).adjusted(-3, -3, 3, 3).contains(p) ? std::optional(Control::Lock)
-                                                                            : std::nullopt;
+    const auto hit = [&](Control c) { return buttonRect(c).adjusted(-3, -3, 3, 3).contains(p); };
+    if (hub_->clickThrough())
+        return isHome() && hit(Control::Lock) ? std::optional(Control::Lock) : std::nullopt;
     for (Control c : kOrder)
-        if (buttonRect(c).adjusted(-3, -3, 3, 3).contains(p))
+        if (hit(c))
             return c;
     return std::nullopt;
 }
 
 int OverlayWindow::edgeAt(QPoint p) const {
-    if (clickThrough_ || fullscreen_)
+    if (hub_->clickThrough() || hub_->fullscreen())
         return None;
+    const QSize s = hub_->box().size();
     int e = None;
     if (p.x() < kEdge)
         e |= L;
-    else if (p.x() >= box().width() - kEdge)
+    else if (p.x() >= s.width() - kEdge)
         e |= R;
     if (p.y() < kEdge)
         e |= T;
-    else if (p.y() >= box().height() - kEdge)
+    else if (p.y() >= s.height() - kEdge)
         e |= B;
     return e;
 }
@@ -181,240 +184,112 @@ void OverlayWindow::updateCursor(QPoint p) {
         setCursor(shape);
 }
 
-bool OverlayWindow::lockVisible() const {
-    return !clickThrough_ || hovered_ || lockLinger_;
-}
-
-void OverlayWindow::place(const WindowPlacement &p) {
-    placement_ = p;
-    exposedDpr_ = 0;
-    if (handle()) {
-        hide();
-        destroy();
-    }
-    setScreen(p.screen);
-    if (p.screen)
-        resize(p.screen->geometry().size());
-
-    // 同 HX-Music FullScreenWindow.qml: 一块铺满输出的透明 surface, 歌词框在里面移动.
-    // 拖动时不用请合成器挪 surface, 指针坐标始终相对固定的原点, 不会来回抖
-    auto *ls = LsWindow::get(this);
-    ls->setScope(QStringLiteral("hx-desk-lyrics"));
-    ls->setScreen(p.screen);
-    ls->setLayer(p.overlayLayer ? LsWindow::LayerOverlay : LsWindow::LayerTop);
-    ls->setKeyboardInteractivity(LsWindow::KeyboardInteractivityNone);
-    ls->setActivateOnShow(false);
-    ls->setCloseOnDismissed(false);
-    ls->setExclusiveZone(-1);
-    ls->setAnchors(LsWindow::Anchors(LsWindow::AnchorTop) | LsWindow::AnchorLeft | LsWindow::AnchorRight |
-                   LsWindow::AnchorBottom);
-    ls->setMargins(QMargins());
-    ls->setDesiredSize(QSize(0, 0));
-
-    applyInputRegion();
-    show();
-    logState("place");
-    emit placedOn(p.screen ? p.screen->name() : QString());
-}
-
-void OverlayWindow::setRect(const QRect &r) {
-    if (r == placement_.rect)
-        return;
-    const QRect old = placement_.rect;
-    const bool resized = r.size() != old.size();
-    placement_.rect = r;
-    applyInputRegion();
-    update(QRegion(old.adjusted(-1, -1, 1, 1)) | QRegion(r.adjusted(-1, -1, 1, 1)));
-    if (resized)
-        emit exposedChanged(); // 歌词按新尺寸重画
-}
-
-void OverlayWindow::park() {
-    if (handle()) {
-        hide();
-        destroy();
-    }
-    qInfo("[window] parked (pinned output absent or hidden)");
-}
-
-void OverlayWindow::setClickThrough(bool on) {
-    if (on == clickThrough_)
-        return;
-    clickThrough_ = on;
-    hot_.reset();
-    pressAt_.reset();
-    // 刚锁上时让解锁按钮留一会儿, 用户知道去哪解锁 (同 HX-Music showUnlockTmp)
-    lockLinger_ = on;
-    if (on)
-        lingerTimer_.start();
-    applyInputRegion();
-    qInfo("[window] click-through=%d (input region %s)", on, on ? "lock button" : "whole window");
-    update(box());
-}
-
-void OverlayWindow::setOverlayLayer(bool on) {
-    placement_.overlayLayer = on;
-    LsWindow::get(this)->setLayer(on ? LsWindow::LayerOverlay : LsWindow::LayerTop);
-    qInfo("[window] layer=%s", on ? "overlay" : "top");
-}
-
-void OverlayWindow::setFullscreenState(bool on) {
-    fullscreen_ = on;
-    update(box());
-}
-
-void OverlayWindow::setInfo(const QString &info) {
-    info_ = info;
-}
-
-QSize OverlayWindow::lyricsSize() const {
-    return QSize(box().width(), std::max(1, box().height() - kBarHeight));
-}
-
-void OverlayWindow::setFrame(const QImage &frame) {
-    if (frame.isNull() && frame_.isNull())
-        return;
-    frame_ = frame;
-    update(box()); // 只重画歌词框, 整屏 surface 其余部分不动
-}
-
-void OverlayWindow::setNowPlaying(const QString &title, bool playing) {
-    if (title == title_ && playing == playing_)
-        return;
-    title_ = title;
-    playing_ = playing;
-    if (!clickThrough_)
-        update(box());
-}
-
-void OverlayWindow::flash(const QString &text) {
-    flash_ = text;
-    flashTimer_.start();
-    update(box());
-}
-
 void OverlayWindow::exposeEvent(QExposeEvent *event) {
     QRasterWindow::exposeEvent(event);
-    if (isExposed()) {
+    if (isExposed() && devicePixelRatio() != exposedDpr_) {
+        exposedDpr_ = devicePixelRatio();
+        iconCache_.clear();
         logState("exposed");
-        if (devicePixelRatio() != exposedDpr_) {
-            exposedDpr_ = devicePixelRatio();
-            emit exposedChanged();
-        }
+        if (isHome())
+            emit hub_->exposedChanged();
     }
-}
-
-void OverlayWindow::resizeEvent(QResizeEvent *event) {
-    QRasterWindow::resizeEvent(event);
-    applyInputRegion();
 }
 
 bool OverlayWindow::event(QEvent *e) {
-    if ((e->type() == QEvent::Enter || e->type() == QEvent::Leave) && !qEnvironmentVariableIsSet("HXDL_FORCE_HOVER")) {
-        hovered_ = e->type() == QEvent::Enter;
-        if (hovered_) {
-            lingerTimer_.stop();
-            lockLinger_ = false;
-        } else {
+    if (e->type() == QEvent::Enter || e->type() == QEvent::Leave) {
+        if (e->type() == QEvent::Leave)
             hot_.reset();
-            if (clickThrough_) {
-                lockLinger_ = true;
-                lingerTimer_.start();
-            }
-        }
-        update(box());
+        hub_->hoverChanged(this, e->type() == QEvent::Enter);
     }
     return QRasterWindow::event(e);
 }
 
 void OverlayWindow::mousePressEvent(QMouseEvent *e) {
-    const QPoint p = e->position().toPoint() - box().topLeft();
+    const QPoint local = e->position().toPoint();
+    const QPoint p = local - localBox().topLeft();
     if (e->button() == Qt::RightButton) {
-        emit contextMenuRequested(e->position().toPoint());
+        emit hub_->contextMenuRequested(this, local);
         return;
     }
     if (e->button() != Qt::LeftButton)
         return;
     if (const auto c = controlAt(p)) {
         pressed_ = c;
-        update(box());
+        refresh(hub_->box());
         return;
     }
-    if (clickThrough_ || fullscreen_)
+    if (hub_->clickThrough() || (hub_->fullscreen() && edgeAt(p) == None))
         return;
-    // 窗口铺满输出且不动, 窗口坐标就是输出上的坐标
-    pressAt_ = e->position().toPoint();
-    pressRect_ = placement_.rect;
+    // 全局坐标 = 本屏原点 + 窗口内坐标; 按下期间 Wayland 把指针隐式交给本 surface, 出了本屏也照样收到
+    pressAt_ = origin() + local;
+    pressBox_ = hub_->box();
     pressEdge_ = edgeAt(p);
+    hub_->beginDrag();
 }
 
 void OverlayWindow::mouseMoveEvent(QMouseEvent *e) {
-    const QPoint p = e->position().toPoint() - box().topLeft();
+    const QPoint local = e->position().toPoint();
     if (pressAt_) {
-        const QPoint d = e->position().toPoint() - *pressAt_;
-        QRect r = pressRect_;
+        const QPoint d = origin() + local - *pressAt_;
+        QRect r = pressBox_;
+        const QSize m = OverlayHub::kMinSize;
         if (pressEdge_ == None) {
-            r.moveTopLeft(pressRect_.topLeft() + d);
+            r.moveTopLeft(pressBox_.topLeft() + d);
         } else {
             if (pressEdge_ & L)
-                r.setLeft(std::min(r.right() - kMinSize.width(), r.left() + d.x()));
+                r.setLeft(std::min(r.right() - m.width(), r.left() + d.x()));
             if (pressEdge_ & R)
-                r.setRight(std::max(r.left() + kMinSize.width(), r.right() + d.x()));
+                r.setRight(std::max(r.left() + m.width(), r.right() + d.x()));
             if (pressEdge_ & T)
-                r.setTop(std::min(r.bottom() - kMinSize.height(), r.top() + d.y()));
+                r.setTop(std::min(r.bottom() - m.height(), r.top() + d.y()));
             if (pressEdge_ & B)
-                r.setBottom(std::max(r.top() + kMinSize.height(), r.bottom() + d.y()));
+                r.setBottom(std::max(r.top() + m.height(), r.bottom() + d.y()));
         }
-        if (r != placement_.rect)
-            emit rectChanging(r);
+        if (r != hub_->box())
+            emit hub_->rectChanging(r);
         return;
     }
+    const QPoint p = local - localBox().topLeft();
     updateCursor(p);
     const auto hot = controlAt(p);
     if (hot != hot_) {
         hot_ = hot;
-        update(box());
+        refresh(hub_->box());
     }
 }
 
 void OverlayWindow::mouseReleaseEvent(QMouseEvent *e) {
     if (e->button() != Qt::LeftButton)
         return;
-    const QPoint p = e->position().toPoint() - box().topLeft();
+    const QPoint p = e->position().toPoint() - localBox().topLeft();
     if (pressAt_) {
-        const QPoint grab = *pressAt_ - pressRect_.topLeft();
-        const bool moving = pressEdge_ == None;
         pressAt_.reset();
-        if (moving)
-            emit dropped(e->position().toPoint(), grab);
-        else
-            emit rectFinished(placement_.rect);
-        updateCursor(p);
+        hub_->endDrag();
+        emit hub_->rectFinished(hub_->box());
+        updateCursor(e->position().toPoint() - localBox().topLeft());
         return;
     }
     const auto c = controlAt(p);
     if (pressed_ && c == pressed_)
-        emit controlClicked(*c);
+        emit hub_->controlClicked(*c);
     pressed_.reset();
-    update(box());
+    refresh(hub_->box());
 }
 
 void OverlayWindow::logState(const char *why) const {
-    const QScreen *s = screen();
-    const auto *ls = LsWindow::get(const_cast<OverlayWindow *>(this));
-    qInfo("[window] %s: QWindow::screen=%s layerShell.screen=%s dpr=%.3f rect=%d,%d %dx%d visible=%d exposed=%d "
-          "clickThrough=%d",
-          why, s ? qPrintable(s->name()) : "-", ls->screen() ? qPrintable(ls->screen()->name()) : "-",
-          devicePixelRatio(), placement_.rect.x(), placement_.rect.y(), width(), height(), isVisible(), isExposed(),
-          clickThrough_);
+    const QRect b = hub_->box();
+    qInfo("[window] %s %s: dpr=%.3f size=%dx%d box=%d,%d %dx%d home=%d visible=%d exposed=%d", why,
+          qPrintable(output_->name()), devicePixelRatio(), width(), height(), b.x(), b.y(), b.width(), b.height(),
+          isHome(), isVisible(), isExposed());
 }
 
-// 白色 SVG (HX-Music 的图标) 按物理像素渲染后着色, 缓存
-QImage OverlayWindow::icon(const QString &name, QSize px, const QColor &tint) {
-    const QString key = QStringLiteral("%1@%2x%3#%4").arg(name).arg(px.width()).arg(px.height()).arg(tint.rgba());
+// 白色 SVG (HX-Music 的图标) 按本屏物理像素渲染后着色, 缓存
+QImage OverlayWindow::icon(const QString &name, const QColor &tint) {
+    const qreal dpr = devicePixelRatio();
+    const QString key = name + QLatin1Char('#') + QString::number(tint.rgba());
     if (auto it = iconCache_.constFind(key); it != iconCache_.constEnd())
         return *it;
-    QImage img(px, QImage::Format_ARGB32_Premultiplied);
+    QImage img(QSize(kIcon, kIcon) * dpr, QImage::Format_ARGB32_Premultiplied);
     img.fill(Qt::transparent);
     QSvgRenderer svg(QStringLiteral(":/overlay/%1.svg").arg(name));
     {
@@ -423,29 +298,27 @@ QImage OverlayWindow::icon(const QString &name, QSize px, const QColor &tint) {
         ip.setCompositionMode(QPainter::CompositionMode_SourceIn);
         ip.fillRect(img.rect(), tint);
     }
+    img.setDevicePixelRatio(dpr);
     iconCache_.insert(key, img);
     return img;
 }
 
 void OverlayWindow::paintBar(QPainter &p) {
-    const qreal dpr = devicePixelRatio();
-    const QSize px = QSize(kIcon, kIcon) * dpr;
+    const bool locked = hub_->clickThrough();
     for (Control c : kOrder) {
-        if (c != Control::Lock && clickThrough_)
-            continue;
-        if (c == Control::Lock && !lockVisible())
+        if (locked && (c != Control::Lock || !isHome() || !hub_->lockVisible()))
             continue;
         QString name;
         switch (c) {
         case Control::Prev: name = QStringLiteral("previous"); break;
-        case Control::Toggle: name = playing_ ? QStringLiteral("pause") : QStringLiteral("play"); break;
+        case Control::Toggle: name = hub_->playing() ? QStringLiteral("pause") : QStringLiteral("play"); break;
         case Control::Next: name = QStringLiteral("next"); break;
         case Control::Reset: name = QStringLiteral("reset"); break;
         case Control::OffsetBack: name = QStringLiteral("back"); break;
         case Control::OffsetForward: name = QStringLiteral("enter"); break;
-        case Control::Lock: name = clickThrough_ ? QStringLiteral("unlock") : QStringLiteral("lock"); break;
+        case Control::Lock: name = locked ? QStringLiteral("unlock") : QStringLiteral("lock"); break;
         case Control::Center: name = QStringLiteral("center"); break;
-        case Control::Fullscreen: name = fullscreen_ ? QStringLiteral("restore") : QStringLiteral("up"); break;
+        case Control::Fullscreen: name = hub_->fullscreen() ? QStringLiteral("restore") : QStringLiteral("up"); break;
         case Control::Close: name = QStringLiteral("close"); break;
         }
         const QRect r = buttonRect(c);
@@ -454,14 +327,14 @@ void OverlayWindow::paintBar(QPainter &p) {
             p.setBrush(QColor(255, 255, 255, pressed_ == c ? 56 : 32));
             p.drawRoundedRect(QRectF(r).adjusted(-3, -3, 3, 3), 6, 6);
         }
-        QImage img = icon(name, px, kHighlight);
-        img.setDevicePixelRatio(dpr);
-        p.drawImage(r.topLeft(), img);
+        p.drawImage(r.topLeft(), icon(name, kHighlight));
     }
-    if (clickThrough_)
+    if (locked)
         return;
-    // 左侧: 提示 (偏移, 按钮说明) 或曲名; 不挡按钮
-    QString text = !flash_.isEmpty() ? flash_ : hot_ ? QString::fromUtf8(tipOf(*hot_)) : title_;
+    // 左侧: 提示 (偏移, 按钮说明) 或曲名
+    const QString text = !hub_->flashText().isEmpty() ? hub_->flashText()
+                         : hot_                       ? QString::fromUtf8(tipOf(*hot_))
+                                                      : hub_->title();
     if (text.isEmpty())
         return;
     QFont f(QStringLiteral("Noto Sans CJK SC"));
@@ -477,19 +350,21 @@ void OverlayWindow::paintEvent(QPaintEvent *event) {
     QPainter p(this);
     p.setCompositionMode(QPainter::CompositionMode_Source);
     p.fillRect(event->rect(), Qt::transparent);
-    const QRect b = box();
-    if (!clickThrough_)
+    const QRect b = localBox();
+    if (!b.intersects(event->rect()))
+        return;
+    if (!hub_->clickThrough())
         p.fillRect(b, kUnlockedBg);
     p.setCompositionMode(QPainter::CompositionMode_SourceOver);
     p.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform | QPainter::TextAntialiasing);
     p.translate(b.topLeft());
     p.setClipRect(QRect(QPoint(), b.size()));
-    if (!frame_.isNull())
-        p.drawImage(QPointF(0, kBarHeight), frame_); // frame_ 带 dpr, 物理像素 1:1
+    // 帧按主屏的缩放比出图; 其它屏上 (拖动跨屏时) 由 QPainter 换算到本屏
+    if (!hub_->frame().isNull())
+        p.drawImage(QPointF(0, OverlayHub::kBarHeight), hub_->frame());
     paintBar(p);
-    if (paints_ <= 3 || paints_ % 1000 == 0)
-        qInfo("[window] paint #%d on %s dpr=%.3f frame=%dx%d", paints_, screen() ? qPrintable(screen()->name()) : "-",
-              devicePixelRatio(), frame_.width(), frame_.height());
+    if (paints_ <= 2 || paints_ % 2000 == 0)
+        qInfo("[window] paint #%d on %s dpr=%.3f", paints_, qPrintable(output_->name()), devicePixelRatio());
 }
 
 } // namespace hxdl

@@ -2,7 +2,7 @@
 #pragma once
 
 #include "output/output_identity.h"
-#include "window/overlay_window.h"
+#include "window/overlay_hub.h"
 
 #include <optional>
 

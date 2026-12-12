@@ -11,6 +11,7 @@
 class QLocalServer;
 class QQmlApplicationEngine;
 class QMenu;
+class QWindow;
 
 namespace hxdl {
 
@@ -79,7 +80,7 @@ private:
     void listenForHandOff();
     void runCommand(const QByteArray &line);
     void onControl(Control c);
-    void popupContextMenu(QPoint pos);
+    void popupContextMenu(QWindow *w, QPoint pos);
     void syncNowPlaying();
 
     AppOptions opt_;

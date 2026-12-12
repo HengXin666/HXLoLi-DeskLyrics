@@ -15,7 +15,7 @@
 
 namespace hxdl {
 
-class OverlayWindow;
+class OverlayHub;
 
 struct SessionOptions {
     quint16 port = 47821;
@@ -47,7 +47,7 @@ const char *phaseName(Phase p);
 class LyricsSession : public QObject {
     Q_OBJECT
 public:
-    LyricsSession(OverlayWindow *window, SessionOptions opt, QObject *parent = nullptr);
+    LyricsSession(OverlayHub *window, SessionOptions opt, QObject *parent = nullptr);
     ~LyricsSession() override;
 
     Phase phase() const;
@@ -73,7 +73,7 @@ private:
     void onFrame(quint64 seq, const QImage &image, bool changed, double renderMs);
     qint64 lyricTimeMs() const;
 
-    OverlayWindow *window_;
+    OverlayHub *window_;
     SessionOptions opt_;
     BridgeServer bridge_;
     TrackLoader loader_;
