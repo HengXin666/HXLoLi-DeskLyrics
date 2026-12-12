@@ -35,3 +35,10 @@
 cmake --build build && ./build/hx-desk-lyrics          # 停止: pkill -x hx-desk-lyrics
 # 博客开发服务器 http://localhost:3400/HXLoLi/ (停止: pkill -f "start --port 3400"), 播放器面板点「桌面歌词」
 ```
+
+## 跨仓库待办 (lead 汇总, 2026-12-12)
+- 博客 PR 待你验收后再合: #246 歌词重复下载修复, #247 /music 播放页, #249 hx-ai-docs skill + Explainer 组件, #251 桌面歌词桥接; 超级仓库 HengXin666/HXLoLis#8 目录归类.
+- #247 合并时 dock 分支的 resize 要走 #246 的 jso.resize 路径.
+- 音乐 CDN 不支持 Range 请求, 线上博客无法拖动进度, 需单独开 issue.
+- dsh web 重启后新路径才生效; 确认后可删 /tmp/dsh-guard.sh 和兼容软链 HXLoLis/HXLoLi-Music.
+- 停开发服务器: :3200 (music-page), :3400 (desk-lyrics 桥接).
