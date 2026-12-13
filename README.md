@@ -178,6 +178,7 @@ hxloli-studio --open blog/2026/12/13/01_日报.md
 - 粘贴或拖进图片: 按配置存进图片目录 (默认与文档同目录, `HX_<日期>_<时间>.png`), 在光标处插入链接
 - 专注模式 (F11 或 "专注"): 全屏, 只留编辑区, 预览可随时切换, 底部字数, 可选计时
 - "在 VSCode 中打开" (Ctrl+Alt+O): 打开博客的工作区并跳到当前文件与光标所在行; 找不到 `code` 时给出提示
+- Snippets (VSCode 格式): 输入前缀弹出补全, Tab 或 Enter 展开, Tab 在占位符间跳; 自带 HXLoLi 的 `mdBlogBegin` (前置元数据, 标题取文件名) 与 `mdTime` (`HX_年-月-日_时-分-秒`); 见下面配置里的 `snippets`
 
 **预览**
 
@@ -210,7 +211,10 @@ hxloli-studio --open blog/2026/12/13/01_日报.md
 | `kinds[]` | 内容类型: `label`, 是否问标题 (`askTitle`), 每天只建一篇 (`once`), 目录 `dir` 与文件名 `file` 模板, 前置元数据与正文模板 `template` (`{cursor}` 是光标位置), 图片目录 `assetDir`, 图片文件名 `assetName`, 插入的链接 `link`, 上线路径 `route` |
 | `publish` | `remote`, `base`, 分支名 `branch`, 提交与 PR 标题 `commitTitle` / `prTitle`, PR 正文 `prBody`, 发布前检查 `check` 与要软链进 worktree 的目录 `checkLinks`, 合并方式 `merge` (`auto` / `now` / `manual`) 与 `mergeMethod`, 线上地址 `liveUrl`, 部署工作流 `deployWorkflow` |
 | `exactPreview` | 精确预览的命令 `command`, 端口 `port`, 页面地址 `url` |
+| `snippets` | `builtin` 用不用自带的 HXLoLi snippets, `file` 本 profile 的 snippets 文件 (空为 `~/.config/hxloli-studio/snippets/<id>.code-snippets`), `vscode` 也读 VSCode 用户 snippets, 目录 `vscodeDir` (默认 `~/.config/Code/User/snippets`, 读 `markdown.json`, `mdx.json` 与 scope 含 markdown 或为空的 `*.code-snippets`); 同一前缀以 profile 文件, VSCode, 自带的顺序为准 |
 | `editor` | 外部编辑器命令 `command` (默认 `code`), 参数模板 `args`, 工作区 `workspace` (空时用仓库里的 `.code-workspace`, 没有就用仓库目录) |
+
+Snippets 的写法与 VSCode 相同 (带注释的 JSON, `prefix` / `body` 可为数组, `scope`, `description`; tab stop, 占位符, choice, 变量与变换); 变量在插入前由本程序算好: `TM_FILENAME` `TM_FILENAME_BASE` `TM_DIRECTORY` `TM_FILEPATH` `RELATIVE_FILEPATH` `TM_SELECTED_TEXT` `TM_CURRENT_LINE` `TM_CURRENT_WORD` `TM_LINE_INDEX` `TM_LINE_NUMBER` `WORKSPACE_NAME` `WORKSPACE_FOLDER` `CLIPBOARD` `CURRENT_*` (含 `CURRENT_SECONDS_UNIX`, `CURRENT_TIMEZONE_OFFSET`) `RANDOM` `RANDOM_HEX` `UUID` `BLOCK_COMMENT_START` `BLOCK_COMMENT_END` `LINE_COMMENT`; 时间用本机时区. 设置里可关 "输入前缀时提示 snippets" (`ui.snippetSuggest`), 关了仍可在前缀后按 Tab 展开
 
 模板里可用的记号: `{YYYY}` `{MM}` `{DD}` `{HH}` `{mm}` `{ss}` `{date}` `{time}` `{title}` `{slug}` (标题转成的文件名) `{seq}` (目录里下一个两位序号) `{kind}`; 发布模板另有 `{action}` (新增 / 更新), `{branch}`, `{file}`, `{route}`; 外部编辑器参数有 `{workspace}` `{repo}` `{file}` `{line}` `{column}`
 

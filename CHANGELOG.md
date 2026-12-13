@@ -26,6 +26,7 @@
 - 发布: 在独立 worktree 里建分支, 提交, 推送, 开 PR, 检查通过后 squash 合并, 等部署后给出线上地址; 支持试运行
 - 专注模式: 全屏, 只留编辑区, 字数, 可选计时
 - "在 VSCode 中打开": 打开博客工作区并跳到当前行, 命令与工作区可配置
+- Snippets (#17): VSCode 格式 (带注释与多余逗号的 JSON, prefix / body 数组, scope, description), tab stop, 占位符, choice, 变量与变换; Monaco 独立版不认的变量 (文件名, 目录, 剪贴板, CURRENT_*, UUID, RANDOM 等) 先算好再插入; 输入前缀弹出补全, Tab / Enter 展开; 来源依次为 profile 自己的 snippets 文件, 可选的 VSCode 用户目录 (`~/.config/Code/User/snippets`, 可配置), HXLoLi 自带的 `mdBlogBegin` 与 `mdTime`
 - 配置: `~/.config/hxloli-studio/write.json`, 可有多个博客 profile, 内容类型, 模板, 预览, 发布与外部编辑器全都可改; 自带 HXLoLi profile
 
 ### 自更新

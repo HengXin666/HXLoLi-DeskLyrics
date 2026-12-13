@@ -186,6 +186,10 @@ if(HXDL_TESTS)
     add_executable(test_update tests/test_update.cpp)
     target_link_libraries(test_update PRIVATE hxdl_update Qt6::Test)
     add_test(NAME update COMMAND test_update)
+    find_program(HXDL_NODE node)
+    if(HXDL_NODE)
+        add_test(NAME snippets COMMAND ${HXDL_NODE} --test ${CMAKE_SOURCE_DIR}/tests/snippets.test.mjs)
+    endif()
 endif()
 
 # 写作窗口: 插件库 (QtWebEngine) 由 --write 进程按需加载, 主程序不链接它; 网页依赖由 npm 按 package-lock 取, 运行时离线
@@ -206,6 +210,8 @@ if(HXDL_WRITER)
         src/write/proc.h
         src/write/publisher.cpp
         src/write/publisher.h
+        src/write/snippets.cpp
+        src/write/snippets.h
         src/write/write_config.cpp
         src/write/write_config.h
         src/write/writer_window.cpp

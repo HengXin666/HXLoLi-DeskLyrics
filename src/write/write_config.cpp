@@ -152,6 +152,13 @@ QJsonObject defaultConfig() {
              {QStringLiteral("port"), 3000},
              {QStringLiteral("url"), QStringLiteral("http://localhost:{port}/HXLoLi{route}")},
          }},
+        {QStringLiteral("snippets"),
+         QJsonObject{
+             {QStringLiteral("builtin"), true},
+             {QStringLiteral("file"), QString()},
+             {QStringLiteral("vscode"), false},
+             {QStringLiteral("vscodeDir"), QStringLiteral("~/.config/Code/User/snippets")},
+         }},
         {QStringLiteral("editor"),
          QJsonObject{
              {QStringLiteral("command"), QStringLiteral("code")},
@@ -247,6 +254,13 @@ Profile activeProfile(const QJsonObject &cfg) {
     p.editor.args = strings(ed.value(QStringLiteral("args")), {QStringLiteral("{workspace}"), QStringLiteral("-g"),
                                                                QStringLiteral("{file}:{line}:{column}")});
     p.editor.workspace = str(ed, "workspace");
+
+    // 没写 snippets 的旧配置: HXLoLi profile 照样有内置的
+    const QJsonObject sn = o.value(QStringLiteral("snippets")).toObject();
+    p.snippets.builtin = flag(sn, "builtin", p.id == QLatin1String("hxloli"));
+    p.snippets.file = str(sn, "file");
+    p.snippets.vscode = flag(sn, "vscode", false);
+    p.snippets.vscodeDir = str(sn, "vscodeDir", p.snippets.vscodeDir);
     return p;
 }
 
