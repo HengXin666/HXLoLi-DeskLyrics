@@ -13,7 +13,7 @@ Rectangle {
     signal clicked()
 
     readonly property bool hot: area.containsMouse && enabled
-    readonly property color ink: kind === "accent" ? Theme.onAccent : kind === "tint" ? Theme.accent : (hot ? Theme.text : Theme.textDim)
+    readonly property color ink: kind === "accent" ? Theme.inkOnAccent : kind === "tint" ? Theme.accent : (hot ? Theme.text : Theme.textDim)
 
     implicitWidth: row.implicitWidth + (size >= 36 ? 36 : 24)
     implicitHeight: size

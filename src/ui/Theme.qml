@@ -23,7 +23,7 @@ QtObject {
     readonly property color popupBg: "#211e26"
     readonly property color popupHover: "#2e2934"
     readonly property color popupOn: "#28232d"
-    readonly property color onAccent: "#17151a"
+    readonly property color inkOnAccent: "#17151a"
     // 全程序一个界面字体, 由 main.cpp 设为应用默认字体
     readonly property string fontFamily: Qt.application.font.family
     readonly property int radiusSm: 8
