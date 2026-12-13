@@ -7,5 +7,6 @@
 - 空闲时不得有定时器或轮询, 只在内容变化时重绘
 - GUI 验证要用用户会话环境 (`WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`, `DBUS_SESSION_BUS_ADDRESS`), 截图用 `spectacle -b -n -f -o <png>`; 用 `WAYLAND_DEBUG=client` 看 `set_input_region` 确认点击穿透
 - `render/` 归渲染工作线, 其他工作线不要改
-- 写作窗口 (`src/write/`) 是 `--write` 进程按需加载的插件库, 只有它链接 QtWebEngine; 主程序与播放器路径不得依赖它
+- 写作是主窗口的一页: 本机一侧 (`src/write/`) 编进主程序, 不依赖 QtWebEngine; 只有 `src/ui/WriteView.qml` import QtWebEngine, 由写作页的 Loader 在第一次打开时建, 其它 QML 与 C++ 不得引用 QtWebEngine
+- 界面只用现有组件与 `Theme` (颜色, 圆角, `Theme.icon` 的 SVG 路径, 应用字体); 网页里的界面色值同 `Theme.qml`, 不另起一套按钮, 对话框, 图标或字体
 - 不在本机启动博客的 dev server 做测试; 精确预览由用户自己点

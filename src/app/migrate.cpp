@@ -1,7 +1,6 @@
 #include "app/migrate.h"
 
 #include "app/app_names.h"
-#include "app/writer_launch.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -64,6 +63,11 @@ QString autostartDir() {
 }
 
 } // namespace
+
+QString selfExecutable() {
+    const QString appimage = qEnvironmentVariable("APPIMAGE");
+    return appimage.isEmpty() ? QCoreApplication::applicationFilePath() : appimage;
+}
 
 QString autostartPath() {
     return autostartDir() + kAppId + QStringLiteral(".desktop");

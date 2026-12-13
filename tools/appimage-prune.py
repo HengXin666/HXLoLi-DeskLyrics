@@ -15,15 +15,16 @@ KEEP_IMAGEFORMATS = {"libqgif.so", "libqico.so", "libqjpeg.so", "libqsvg.so", "l
 # 输入法: 搜索框要能打中文
 KEEP_INPUTCONTEXTS = {"libcomposeplatforminputcontextplugin.so", "libfcitx5platforminputcontextplugin.so",
                       "libibusplatforminputcontextplugin.so"}
-# Main.qml 用到 QtQuick, Controls (Basic), Layouts, Dialogs, Shapes, Window; Dialogs 的 Quick 实现要 Qt.labs.folderlistmodel
+# Main.qml 用到 QtQuick, Controls (Basic), Layouts, Dialogs, Shapes, Window; Dialogs 的 Quick 实现要 Qt.labs.folderlistmodel;
+# 写作页的 WriteView.qml 用 QtWebEngine 与 QtWebChannel
 DROP_QML = ["QtQuick/VirtualKeyboard", "QtQuick/Timeline", "QtQuick/VectorImage", "QtQuick/Particles",
             "QtQuick/LocalStorage", "QtQuick/Pdf", "QtQuick/Scene2D", "QtQuick/Scene3D", "QtQuick/Effects",
             "QtQuick/Controls/Fusion", "QtQuick/Controls/Imagine", "QtQuick/Controls/Material",
             "QtQuick/Controls/Universal", "QtQuick/Controls/FluentWinUI3", "QtQuick/Controls/iOS",
             "QtQuick/Controls/macOS", "QtQuick/Controls/Windows", "QtQuick/NativeStyle", "QtQuick/tooling",
-            "QtQuick/Studio", "QtQuick3D", "Qt3D", "QtTest", "QtWebEngine", "QtWebView", "QtPositioning", "QtLocation",
+            "QtQuick/Studio", "QtQuick3D", "Qt3D", "QtTest", "QtWebView", "QtPositioning", "QtLocation",
             "QtSensors", "QtCharts", "QtDataVisualization", "QtGraphs", "QtTextToSpeech", "QtRemoteObjects",
-            "QtScxml", "QtWebSockets", "QtWebChannel", "QtMultimedia"]
+            "QtScxml", "QtWebSockets", "QtMultimedia"]
 
 
 def elf(p: Path) -> bool:

@@ -6,109 +6,20 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header id="bar">
-  <span class="brand" id="profileName">写作</span>
-  <button id="btnDaily" class="primary" title="用今天的日期新建或打开日报 (Ctrl+Alt+D)">新建日报</button>
-  <button id="btnNew" title="新建文章 (Ctrl+Alt+N)">新建文章</button>
-  <span class="spacer"></span>
-  <span id="saveState" class="dim"></span>
-  <button id="btnTree" class="icon" title="文件树 (Ctrl+B)">☰</button>
-  <button id="btnPreview" class="icon toggle on" title="预览 (Ctrl+Shift+V)">◧</button>
-  <button id="btnExact" title="在博客 dev server 里看真实页面">精确预览</button>
-  <button id="btnVscode" title="在 VSCode 中打开 (Ctrl+Alt+O)">在 VSCode 中打开</button>
-  <button id="btnFocus" title="专注模式 (F11)">专注</button>
-  <button id="btnPublish" class="accent" title="发布 (Ctrl+Alt+P)">发布</button>
-  <button id="btnSettings" class="icon" title="设置">⚙</button>
-</header>
 <main id="main">
-  <aside id="tree"><div id="treeBody"></div></aside>
-  <section id="center">
-    <nav id="tabs"></nav>
-    <div id="conflict" hidden>
-      <span>文件在外部被修改过</span>
-      <button id="btnReload">载入磁盘上的版本</button>
-      <button id="btnOverwrite">用这里的覆盖</button>
-    </div>
-    <div id="editor"></div>
-    <div id="empty">
-      <div class="hero">写点什么吧</div>
-      <div class="dim">Ctrl+Alt+D 新建今天的日报 · Ctrl+Alt+N 新建文章</div>
-      <div id="noRepo" hidden>
-        <p>还没选博客仓库</p>
-        <button id="btnPickRepo" class="primary">选择博客仓库目录</button>
-      </div>
-    </div>
-  </section>
-  <div id="split" title="拖动调整宽度"></div>
+  <section id="center"><div id="editor"></div></section>
+  <div id="split"></div>
   <section id="preview">
-    <div id="exactBar" hidden><span id="exactState"></span><span class="spacer"></span><button id="btnExactClose">回到快速预览</button></div>
     <iframe id="previewFrame" src="preview.html"></iframe>
     <iframe id="exactFrame" hidden></iframe>
   </section>
 </main>
-<footer id="status">
-  <span id="stPath" class="dim"></span>
-  <span class="spacer"></span>
-  <span id="stTimer" hidden></span>
-  <span id="stWords"></span>
-  <span id="stPos" class="dim"></span>
-</footer>
-
-<dialog id="dlgNew">
-  <form method="dialog">
-    <h3>新建</h3>
-    <label>类型 <select id="newKind"></select></label>
-    <label>标题 <input id="newTitle" autocomplete="off" required></label>
-    <menu><button value="cancel" formnovalidate>取消</button><button id="newOk" value="ok" class="primary">新建</button></menu>
-  </form>
-</dialog>
-
-<dialog id="dlgPublish">
-  <h3>发布 <span id="pubDoc" class="dim"></span></h3>
-  <p class="dim" id="pubHint"></p>
-  <ol id="pubStages"></ol>
-  <div id="pubLinks"></div>
-  <pre id="pubLog"></pre>
-  <menu>
-    <label class="check"><input type="checkbox" id="pubDry"> 试运行 (不推送, 不开 PR)</label>
-    <span class="spacer"></span>
-    <button id="pubCancel">取消发布</button>
-    <button id="pubClose">关闭</button>
-    <button id="pubGo" class="accent">开始发布</button>
-  </menu>
-</dialog>
-
-<dialog id="dlgSettings">
-  <h3>设置</h3>
-  <div class="row"><span>博客仓库</span><code id="setRepo"></code><button id="setPick">选择...</button></div>
-  <div class="row">
-    <label>字号 <input id="setFont" type="number" min="10" max="30"></label>
-    <label class="check"><input id="setWrap" type="checkbox"> 自动换行</label>
-    <label class="check"><input id="setTimer" type="checkbox"> 专注计时</label>
-  </div>
-  <div class="row">
-    <label class="check"><input id="setSnipSuggest" type="checkbox"> 输入前缀时提示 snippets</label>
-    <label class="check"><input id="setSnipVscode" type="checkbox"> 也读取 VSCode 的 snippets</label>
-  </div>
-  <p class="dim">snippets 用 VSCode 格式; 本 profile 的文件在 <code id="setSnipFile"></code>, VSCode 目录与内置开关在下面 JSON 的 <code>snippets</code> 里</p>
-  <p class="dim">全部配置 (profile, 内容类型, 模板, 预览, 发布, 外部编辑器) 都在下面的 JSON 里, 保存后立即生效; 文件在 <code id="setPath"></code></p>
-  <div id="setJson"></div>
-  <p id="setErr" class="err"></p>
-  <menu>
-    <button id="setReset">恢复默认 (保留仓库路径)</button>
-    <span class="spacer"></span>
-    <button id="setCancel">取消</button>
-    <button id="setSave" class="primary">保存</button>
-  </menu>
-</dialog>
-
-<div id="toast" hidden></div>
-
 <script src="vendor/qwebchannel.js"></script>
 <script src="vendor/monaco/vs/loader.js"></script>
 <script src="snippet_core.js"></script>
 <script src="app.js"></script>
 <script src="snippets.js"></script>
-<script src="panels.js"></script>
+<script src="commands.js"></script>
+<script src="split.js"></script>
 </body>
 </html>

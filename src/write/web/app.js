@@ -1,4 +1,4 @@
-// 写作窗口主体: 桥, Monaco 编辑器, 标签页, 文件树, 自动保存, 预览联动, 图片粘贴; snippets 在 snippets.js
+// 写作页的编辑器网页: 桥, Monaco, 标签页状态, 自动保存, 预览联动, 图片粘贴; 外壳 (文件树, 标签栏, 按钮, 对话框) 在主窗口 QML 里
 'use strict';
 
 const S = { hx: null, info: null, cfg: null, monaco: null, editor: null, tabs: [], active: null, syncLock: 0 };
@@ -9,18 +9,22 @@ function call(method, ...args) {
   return new Promise((resolve) => S.hx[method](...args, resolve));
 }
 
-function toast(text, isErr = false, ms = 3200) {
-  const t = $('toast');
-  t.textContent = text;
-  t.className = isErr ? 'err' : '';
-  t.hidden = false;
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { t.hidden = true; }, ms);
-}
+// 通知由主窗口画
+function toast(text, isErr = false) { S.hx.notify(text, isErr); }
 
 function uiPref(key, fallback) {
   const ui = (S.cfg && S.cfg.ui) || {};
   return ui[key] === undefined ? fallback : ui[key];
+}
+
+// ---------- 报给主窗口的编辑状态 ----------
+// 标签只在变了时才报, 光标移动只报行列
+function report(extra) {
+  const tabs = S.tabs.map((t) => ({ rel: t.rel, name: t.rel.split('/').pop(), dirty: t.dirty }));
+  const key = JSON.stringify(tabs);
+  const msg = Object.assign({ active: S.active ? S.active.rel : '', conflict: !!(S.active && S.active.conflict) }, extra || {});
+  if (key !== report.tabs) { report.tabs = key; msg.tabs = tabs; }
+  S.hx.report(msg);
 }
 
 // ---------- 标签页 ----------
@@ -31,30 +35,10 @@ function persistTabs() {
   localStorage.setItem('hx.active', S.active ? S.active.rel : '');
 }
 
-function renderTabs() {
-  const nav = $('tabs');
-  nav.textContent = '';
-  for (const t of S.tabs) {
-    const el = document.createElement('div');
-    el.className = 'tab' + (t === S.active ? ' active' : '') + (t.dirty ? ' dirty' : '');
-    el.title = t.rel;
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = t.rel.split('/').pop();
-    const x = document.createElement('span');
-    x.className = 'x';
-    x.textContent = '×';
-    x.onclick = (e) => { e.stopPropagation(); closeTab(t); };
-    el.append(name, x);
-    el.onclick = () => activate(t);
-    el.onauxclick = (e) => { if (e.button === 1) closeTab(t); };
-    nav.append(el);
-  }
-  $('empty').hidden = !!S.active;
+function tabsChanged() {
   $('editor').style.visibility = S.active ? 'visible' : 'hidden';
-  $('stPath').textContent = S.active ? S.active.rel : '';
-  document.querySelectorAll('#tree .node.file').forEach((n) => n.classList.toggle('active', !!S.active && n.dataset.rel === S.active.rel));
   persistTabs();
+  report();
 }
 
 async function openDoc(rel, line, column) {
@@ -79,10 +63,9 @@ async function openDoc(rel, line, column) {
 function activate(t) {
   if (S.active && S.active !== t) S.active.view = S.editor.saveViewState();
   S.active = t;
-  $('conflict').hidden = !t.conflict;
   S.editor.setModel(t.model);
   if (t.view) S.editor.restoreViewState(t.view);
-  renderTabs();
+  tabsChanged();
   updateWords();
   renderPreview(true);
   window.dispatchEvent(new CustomEvent('hx-active'));
@@ -96,18 +79,16 @@ async function closeTab(t) {
   if (S.active === t) {
     S.active = null;
     const next = S.tabs[Math.min(i, S.tabs.length - 1)];
-    if (next) activate(next); else { S.editor.setModel(null); renderTabs(); renderPreview(true); }
-  } else renderTabs();
+    if (next) activate(next); else { S.editor.setModel(null); tabsChanged(); updateWords(); renderPreview(true); }
+  } else tabsChanged();
 }
 
 // ---------- 保存 ----------
-function setSaveState(text) { $('saveState').textContent = text; }
-
 function onEdit(t) {
   if (t.reloading) return;
+  const first = !t.dirty;
   t.dirty = true;
-  renderTabs();
-  setSaveState('未保存');
+  if (first) report({ saved: '未保存' });
   clearTimeout(t.timer);
   t.timer = setTimeout(() => save(t), uiPref('autosaveMs', 800));
   if (t === S.active) { updateWords(); renderPreview(false); }
@@ -119,17 +100,14 @@ async function save(t, force = false) {
   const r = await call('write', t.rel, t.model.getValue(), force ? 0 : t.mtime);
   if (r.conflict) {
     t.conflict = true;
-    if (t === S.active) $('conflict').hidden = false;
-    setSaveState('外部有改动, 未保存');
+    report({ saved: '外部有改动, 未保存' });
     return;
   }
   if (r.error) { toast('保存失败: ' + r.error, true); return; }
   t.mtime = r.mtime;
   t.dirty = false;
   t.conflict = false;
-  if (t === S.active) $('conflict').hidden = true;
-  renderTabs();
-  setSaveState('已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }));
+  report({ saved: '已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }) });
 }
 
 async function reloadFromDisk(t) {
@@ -141,8 +119,8 @@ async function reloadFromDisk(t) {
   t.mtime = r.mtime;
   t.dirty = false;
   t.conflict = false;
-  if (t === S.active) { $('conflict').hidden = true; renderPreview(false); updateWords(); }
-  renderTabs();
+  if (t === S.active) { renderPreview(false); updateWords(); }
+  report();
 }
 
 // 回到窗口时看外部 (VSCode, git) 有没有改过打开的文件
@@ -150,7 +128,7 @@ async function checkExternal() {
   for (const t of S.tabs) {
     const s = await call('stat', t.rel);
     if (!s.exists || s.mtime === t.mtime) continue;
-    if (t.dirty) { t.conflict = true; if (t === S.active) $('conflict').hidden = false; } else await reloadFromDisk(t);
+    if (t.dirty) { t.conflict = true; report(); } else await reloadFromDisk(t);
   }
 }
 
@@ -163,7 +141,7 @@ function countWords(text) {
 }
 
 function updateWords() {
-  $('stWords').textContent = S.active ? countWords(S.active.model.getValue()) + ' 字' : '';
+  report({ words: S.active ? countWords(S.active.model.getValue()) : -1 });
 }
 
 // ---------- 预览 ----------
@@ -179,6 +157,7 @@ function renderPreview(jump) {
       text: t ? t.model.getValue() : '',
       base: t ? t.dirUrl : '',
       css: (S.info && S.info.css) || [],
+      uiFont: (S.info && S.info.uiFont) || '',
       line: jump && S.editor ? topLine() : 0,
     }, '*');
   }, jump ? 0 : 120);
@@ -243,158 +222,75 @@ function wireImages() {
   }, true);
 }
 
-// ---------- 文件树 ----------
-async function fillDir(container, rel, depth) {
-  const items = await call('list', rel);
-  container.textContent = '';
-  for (const it of items) {
-    const node = document.createElement('div');
-    node.className = 'node ' + (it.dir ? 'dir' : 'file');
-    node.dataset.rel = it.rel;
-    node.style.paddingLeft = (6 + depth * 12) + 'px';
-    const tw = document.createElement('span');
-    tw.className = 'tw';
-    tw.textContent = it.dir ? '▸' : '';
-    const name = document.createElement('span');
-    name.textContent = it.name;
-    node.append(tw, name);
-    container.append(node);
-    if (!it.dir) { node.onclick = () => openDoc(it.rel); continue; }
-    const kids = document.createElement('div');
-    kids.hidden = true;
-    container.append(kids);
-    node.onclick = async () => {
-      kids.hidden = !kids.hidden;
-      tw.textContent = kids.hidden ? '▸' : '▾';
-      if (!kids.hidden && !kids.childElementCount) await fillDir(kids, it.rel, depth + 1);
-    };
-  }
+// ---------- 配置 ----------
+function snippetSuggestOption() {
+  return uiPref('snippetSuggest', true) ? { other: 'on', comments: 'off', strings: 'off' } : false;
 }
 
-// 展开到某个文件所在的目录
-async function revealInTree(rel) {
-  const parts = rel.split('/');
-  for (let i = 1; i < parts.length; ++i) {
-    const dir = parts.slice(0, i).join('/');
-    const node = document.querySelector(`#tree .node.dir[data-rel="${CSS.escape(dir)}"]`);
-    if (!node) continue;
-    const kids = node.nextElementSibling;
-    if (kids.hidden || !kids.childElementCount) {
-      kids.hidden = false;
-      node.firstChild.textContent = '▾';
-      await fillDir(kids, dir, i);
-    }
-  }
-  renderTabs();
+// 本程序的默认值叠上 VSCode 的编辑器设置 (开了沿用时), 再加写作编辑器自己定的
+async function editorOptions() {
+  const lang = S.active && S.active.rel.endsWith('.mdx') ? 'mdx' : 'markdown';
+  const o = await call('editorOptions', lang);
+  return Object.assign(o, { quickSuggestions: snippetSuggestOption() });
 }
 
 async function refreshInfo() {
   S.info = await call('info');
   S.cfg = await call('config');
-  $('profileName').textContent = S.info.profile || '写作';
-  $('noRepo').hidden = S.info.hasRepo;
-  await fillDir($('treeBody'), '', 0);
+  document.documentElement.style.setProperty('--hx-ui-font', JSON.stringify(S.info.uiFont || 'sans-serif'));
   if (S.editor) {
-    S.editor.updateOptions({
-      fontSize: uiPref('fontSize', 15),
-      wordWrap: uiPref('wordWrap', true) ? 'on' : 'off',
-      quickSuggestions: snippetSuggestOption(),
-    });
+    S.editor.updateOptions(await editorOptions());
     if (Snip.key) loadSnippets();
   }
-  window.dispatchEvent(new CustomEvent('hx-info'));
   renderPreview(true);
 }
 
 // ---------- 启动 ----------
-function snippetSuggestOption() {
-  return uiPref('snippetSuggest', true) ? { other: 'on', comments: 'off', strings: 'off' } : false;
-}
-
-function defineTheme(monaco) {
-  monaco.editor.defineTheme('hx-dark', {
-    base: 'vs-dark',
-    inherit: true,
-    rules: [
-      { token: 'keyword', foreground: 'ff88ff', fontStyle: 'bold' },
-      { token: 'strong', fontStyle: 'bold', foreground: 'ffd6ff' },
-      { token: 'emphasis', fontStyle: 'italic' },
-      { token: 'string.link', foreground: '7cc4ff' },
-      { token: 'variable', foreground: 'ffc440' },
-      { token: 'comment', foreground: '7a7380' },
-      { token: 'tag', foreground: 'ff9de2' },
-      { token: 'meta', foreground: 'b39ddb' },
-    ],
-    colors: {
-      'editor.background': '#121212',
-      'editor.foreground': '#ececef',
-      'editorLineNumber.foreground': '#4a4452',
-      'editorLineNumber.activeForeground': '#ff88ff',
-      'editor.selectionBackground': '#ff88ff40',
-      'editor.lineHighlightBackground': '#ffffff08',
-      'editorCursor.foreground': '#ff88ff',
-      'editorWidget.background': '#17151a',
-      'scrollbarSlider.background': '#ffffff18',
-    },
-  });
-}
-
-// MDX: Markdown 之上加 import/export 行与 JSX 组件标签
-function registerMdx(monaco) {
-  monaco.languages.register({ id: 'mdx', extensions: ['.mdx'] });
-  require(['vs/basic-languages/markdown/markdown'], ({ conf, language }) => {
-    const root = [[/^(import|export)\b.*$/, 'keyword'], [/<\/?[A-Z][\w.]*/, 'tag'], ...language.tokenizer.root];
-    monaco.languages.setMonarchTokensProvider('mdx', { ...language, tokenizer: { ...language.tokenizer, root } });
-    monaco.languages.setLanguageConfiguration('mdx', conf);
-  });
-}
-
-function boot(monaco) {
+async function boot(monaco) {
   S.monaco = monaco;
   defineTheme(monaco);
   registerMdx(monaco);
-  S.editor = monaco.editor.create($('editor'), {
+  S.info = await call('info');
+  S.cfg = await call('config');
+  document.documentElement.style.setProperty('--hx-ui-font', JSON.stringify(S.info.uiFont || 'sans-serif'));
+  S.editor = monaco.editor.create($('editor'), Object.assign({
     model: null,
     theme: 'hx-dark',
     automaticLayout: true,
-    fontFamily: '"JetBrains Mono", "Noto Sans Mono CJK SC", monospace',
-    fontSize: uiPref('fontSize', 15),
-    lineHeight: 1.7,
-    wordWrap: uiPref('wordWrap', true) ? 'on' : 'off',
     minimap: { enabled: false },
     renderWhitespace: 'none',
     unicodeHighlight: { ambiguousCharacters: false, invisibleCharacters: false },
     padding: { top: 14, bottom: 14 },
     smoothScrolling: true,
     scrollBeyondLastLine: true,
+    // 与主窗口的滚动条一样: 细, 圆, 不滚动时淡出
+    scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10, useShadows: false, verticalSliderSize: 6, horizontalSliderSize: 6 },
+    overviewRulerLanes: 0,
+    hideCursorInOverviewRuler: true,
+    overviewRulerBorder: false,
     // 只有 snippets 提供补全, 不收正文里的词; 输入前缀时弹出, Tab / Enter 展开
-    quickSuggestions: snippetSuggestOption(),
     wordBasedSuggestions: 'off',
     suggest: { showWords: false },
     occurrencesHighlight: 'off',
-  });
+    // 右键用主窗口的菜单 (WebEngineView 自带的剪切, 复制, 粘贴)
+    contextmenu: false,
+  }, await editorOptions()));
   S.editor.onDidScrollChange(() => {
     if (Date.now() <= S.syncLock) return;
     S.syncLock = Date.now() + 150;
     previewWin().postMessage({ type: 'scroll', line: topLine() }, '*');
   });
-  S.editor.onDidChangeCursorPosition((e) => {
-    $('stPos').textContent = `行 ${e.position.lineNumber}, 列 ${e.position.column}`;
-  });
+  S.editor.onDidChangeCursorPosition((e) => report({ line: e.position.lineNumber, column: e.position.column }));
   S.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => S.active && save(S.active, false));
   S.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyW, () => S.active && closeTab(S.active));
   wireImages();
   registerSnippets(monaco);
-  $('btnReload').onclick = () => S.active && reloadFromDisk(S.active);
-  $('btnOverwrite').onclick = () => S.active && save(S.active, true);
-  // 回到窗口时外部 (VSCode) 可能改过文件或 snippets
-  window.addEventListener('focus', () => { checkExternal(); loadSnippets(); });
+  wireCommands(monaco);
   window.addEventListener('beforeunload', () => S.tabs.forEach((t) => t.dirty && save(t)));
   start();
 }
 
 async function start() {
-  await refreshInfo();
   const saved = JSON.parse(localStorage.getItem('hx.tabs') || '[]');
   for (const rel of saved) {
     const s = await call('stat', rel);
@@ -402,10 +298,12 @@ async function start() {
   }
   const act = localStorage.getItem('hx.active');
   if (act && tabOf(act)) activate(tabOf(act));
-  renderTabs();
-  S.hx.request.connect((req) => window.dispatchEvent(new CustomEvent('hx-request', { detail: req })));
+  tabsChanged();
+  S.hx.request.connect((req) => onRequest(req));
   S.hx.configChanged.connect(refreshInfo);
-  for (const req of await call('takePending')) window.dispatchEvent(new CustomEvent('hx-request', { detail: req }));
+  S.hx.exactChanged.connect(onExact);
+  for (const req of await call('takePending')) onRequest(req);
+  report({ ready: true });
   window.__hxReady = true;
 }
 

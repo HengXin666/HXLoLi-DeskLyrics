@@ -1,27 +1,23 @@
-// 自绘的文件夹选择器: 常用位置, 路径面包屑, 子文件夹列表 (双击进入), 当前文件夹里有几首歌, "选这个文件夹"
+// 自绘的文件夹选择器: 常用位置, 路径面包屑, 子文件夹列表 (单击进入), 当前文件夹的说明, "选这个文件夹";
+// 默认用来加音乐文件夹 (数这一层有几首歌), 选博客仓库时由 describe 给出说明
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Qt.labs.folderlistmodel
 
-Popup {
+HxPopup {
     id: picker
     signal picked(url folder)
 
-    modal: true
-    anchors.centerIn: Overlay.overlay
+    property string title: "添加音乐文件夹"
+    property var places: app.musicPlaces()
+    property string markIcon: Theme.icon.library   // 常用位置里 mark 为真的项用这个图标
+    // path => {text, good}; 不给时数这一层的歌
+    property var describe: null
+
     width: Math.min(720, Overlay.overlay ? Overlay.overlay.width - 80 : 720)
     height: Math.min(520, Overlay.overlay ? Overlay.overlay.height - 80 : 520)
     padding: 0
-    background: Rectangle { radius: Theme.radiusLg; color: Theme.surface0; border.color: Theme.border }
-    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.5) }
-    enter: Transition {
-        ParallelAnimation {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.dur }
-            NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: Theme.durMed; easing.type: Easing.OutCubic }
-        }
-    }
-    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.dur } }
 
     property url folder: "file://" + app.homeDir()
     readonly property string path: decodeURIComponent(folder.toString().replace(/^file:\/\//, ""))
@@ -33,9 +29,14 @@ Popup {
         visible = true;
     }
 
+    readonly property var note: describe ? describe(path)
+        : songs.count > 0 ? { text: "这个文件夹里有 " + songs.count + " 首歌 (子文件夹也会一起扫描)", good: true }
+        : { text: "这一层没有歌, 子文件夹里的也会扫描", good: false }
+
+    // 打开时才列目录
     FolderListModel {
         id: dirs
-        folder: picker.folder
+        folder: picker.visible ? picker.folder : ""
         showFiles: false
         showDotAndDotDot: false
         showHidden: false
@@ -43,7 +44,7 @@ Popup {
     }
     FolderListModel {
         id: songs
-        folder: picker.folder
+        folder: picker.visible && !picker.describe ? picker.folder : ""
         showDirs: false
         nameFilters: ["*.mp3", "*.flac", "*.m4a", "*.ogg", "*.opus", "*.wav", "*.aac", "*.ape",
                       "*.MP3", "*.FLAC", "*.M4A"]
@@ -65,11 +66,11 @@ Popup {
                 spacing: 2
                 Text { text: "常用位置"; color: Theme.textFaint; font.pixelSize: 11; Layout.leftMargin: 8; Layout.bottomMargin: 6 }
                 Repeater {
-                    model: app.musicPlaces()
+                    model: picker.visible ? picker.places : []
                     delegate: NavItem {
                         required property var modelData
                         text: modelData.name
-                        icon: modelData.music ? Theme.icon.library : Theme.icon.folder
+                        icon: modelData.mark ? picker.markIcon : Theme.icon.folder
                         selected: picker.path === modelData.path
                         onClicked: picker.go(modelData.path)
                     }
@@ -84,7 +85,7 @@ Popup {
             Layout.margins: 18
             spacing: 10
 
-            Text { text: "添加音乐文件夹"; color: Theme.text; font.pixelSize: 17; font.bold: true }
+            Text { text: picker.title; color: Theme.text; font.pixelSize: 17; font.bold: true }
 
             // 面包屑
             RowLayout {
@@ -108,7 +109,7 @@ Popup {
                                 required property string modelData
                                 required property int index
                                 height: 28
-                                Text { visible: index > 0; text: "›"; color: Theme.textFaint; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter; rightPadding: 2 }
+                                IconButton { visible: index > 0; size: 14; iconSize: 14; path: Theme.icon.chevronRight; enabled: false; opacity: 0.5; anchors.verticalCenter: parent.verticalCenter }
                                 Rectangle {
                                     height: 24
                                     anchors.verticalCenter: parent.verticalCenter
@@ -162,7 +163,7 @@ Popup {
                             spacing: 10
                             IconButton { size: 20; iconSize: 18; path: Theme.icon.folder; enabled: false; active: dArea.containsMouse; opacity: 1 }
                             Text { Layout.fillWidth: true; text: d.fileName; color: Theme.text; font.pixelSize: 13; elide: Text.ElideRight }
-                            Text { text: "›"; color: Theme.textFaint; font.pixelSize: 15; visible: dArea.containsMouse }
+                            IconButton { size: 16; iconSize: 16; path: Theme.icon.chevronRight; enabled: false; opacity: 0.6; visible: dArea.containsMouse }
                         }
                         MouseArea {
                             id: dArea
@@ -187,31 +188,16 @@ Popup {
                 spacing: 10
                 Text {
                     Layout.fillWidth: true
-                    text: songs.count > 0 ? "这个文件夹里有 " + songs.count + " 首歌 (子文件夹也会一起扫描)" : "这一层没有歌, 子文件夹里的也会扫描"
-                    color: songs.count > 0 ? Theme.accent : Theme.textFaint
+                    text: picker.note.text
+                    color: picker.note.good ? Theme.accent : Theme.textFaint
                     font.pixelSize: 12
                     elide: Text.ElideRight
                 }
-                Rectangle {
-                    implicitWidth: 72; implicitHeight: 36; radius: 18
-                    color: cancelArea.containsMouse ? Theme.surface2 : Theme.surface1
-                    Behavior on color { ColorAnimation { duration: Theme.dur } }
-                    Text { anchors.centerIn: parent; text: "取消"; color: Theme.textDim; font.pixelSize: 13 }
-                    MouseArea { id: cancelArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.close() }
-                }
-                Rectangle {
-                    implicitWidth: okText.implicitWidth + 36; implicitHeight: 36; radius: 18
-                    color: okArea.pressed ? Theme.accentDark : Theme.accent
-                    scale: okArea.containsMouse ? 1.03 : 1
-                    Behavior on scale { NumberAnimation { duration: Theme.dur } }
-                    Text { id: okText; anchors.centerIn: parent; text: "选择这个文件夹"; color: "#17151a"; font.pixelSize: 13; font.bold: true }
-                    MouseArea {
-                        id: okArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: { picker.picked(picker.folder); picker.close(); }
-                    }
+                PillButton { text: "取消"; onClicked: picker.close() }
+                PillButton {
+                    text: "选择这个文件夹"
+                    kind: "accent"
+                    onClicked: { picker.picked(picker.folder); picker.close(); }
                 }
             }
         }

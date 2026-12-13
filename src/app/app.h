@@ -28,6 +28,9 @@ class Updater;
 class PerfMonitor;
 class CacheInfo;
 enum class Control;
+namespace write {
+class Writer;
+}
 
 struct AppOptions {
     OverlayConfig overlay;
@@ -51,20 +54,23 @@ public:
     explicit App(AppOptions opt, QObject *parent = nullptr);
     ~App() override;
 
-    // 已有实例在跑时把命令 (show / toggle / next / prev / play <序号>) 交给它, 返回 true 表示本进程应退出
+    // 已有实例在跑时把命令 (show / toggle / next / prev / play <序号> / seek <毫秒> / write <JSON>) 交给它,
+    // 返回 true 表示本进程应退出
     static bool handOffToRunning(const QByteArray &command);
 
     void start();
     Q_INVOKABLE void showMain();
     Q_INVOKABLE void addMusicDir(const QUrl &dir);
-    // 自绘文件夹选择器用: 主目录与常用位置 [{name, path, music}]
+    // 自绘文件夹选择器用: 主目录与常用位置 [{name, path, mark}], mark 为音乐目录
     Q_INVOKABLE QString homeDir() const;
     Q_INVOKABLE QVariantList musicPlaces() const;
     Q_INVOKABLE void removeMusicDir(int i);
     Q_INVOKABLE void refreshLibrary();
-    // 写作窗口在独立进程, 见 app/writer_launch.h
+    // 显示主窗口并切到写作页
     Q_INVOKABLE void openWriter();
     Q_INVOKABLE void quit();
+    // 本进程收到的命令, 与 handOffToRunning 交来的一样
+    void runCommand(const QByteArray &line);
 
     bool overlayShown() const;
     void setOverlayShown(bool on);
@@ -92,10 +98,10 @@ signals:
     void libraryStatusChanged();
     void lyricsPhaseChanged();
     void autostartChanged();
+    void writerRequested();
 
 private:
     void listenForHandOff();
-    void runCommand(const QByteArray &line);
     void onControl(Control c);
     void popupContextMenu(QWindow *w, QPoint pos);
     void syncNowPlaying();
@@ -112,6 +118,7 @@ private:
     std::unique_ptr<PerfMonitor> perf_;
     std::unique_ptr<CacheInfo> cache_;
     std::unique_ptr<Updater> updater_;
+    std::unique_ptr<write::Writer> writer_;
     std::unique_ptr<Tray> tray_;
     std::unique_ptr<QQmlApplicationEngine> engine_;
     std::unique_ptr<QMenu> songMenu_;

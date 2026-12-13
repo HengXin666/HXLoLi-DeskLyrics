@@ -1,4 +1,4 @@
-// 侧栏项: 可带封面或图标, 右侧数量; 悬停与选中带过渡
+// 侧栏项, 也是写作页文件树的行: 可带封面或图标, 右侧数量; 悬停与选中带过渡
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -11,10 +11,12 @@ Rectangle {
     property bool showCover: false
     property int count: -1
     property bool selected: false
+    property int indent: 0         // 文件树的层级缩进
+    property bool dense: false     // 文件树用的矮行
     signal clicked()
 
     Layout.fillWidth: true
-    implicitHeight: showCover ? 44 : 36
+    implicitHeight: showCover ? 44 : dense ? 30 : 36
     radius: Theme.radiusSm
     color: selected ? Theme.accentSoft : (area.containsMouse ? Theme.surface1 : "transparent")
     Behavior on color { ColorAnimation { duration: Theme.dur } }
@@ -32,23 +34,25 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 10
+        anchors.leftMargin: 10 + nav.indent
         anchors.rightMargin: 10
-        spacing: 10
+        spacing: nav.dense ? 8 : 10
         Cover {
             visible: nav.showCover
             source: nav.cover
             size: 30
         }
         Shape {
+            id: navIcon
             visible: !nav.showCover && nav.icon !== ""
-            Layout.preferredWidth: 18
-            Layout.preferredHeight: 18
+            readonly property int px: nav.dense ? 16 : 18
+            Layout.preferredWidth: px
+            Layout.preferredHeight: px
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeWidth: -1
                 fillColor: nav.selected ? Theme.accent : Theme.textDim
-                scale: Qt.size(18 / 24, 18 / 24)
+                scale: Qt.size(navIcon.px / 24, navIcon.px / 24)
                 PathSvg { path: nav.icon }
             }
         }

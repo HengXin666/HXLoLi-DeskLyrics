@@ -110,6 +110,12 @@ const Kind *Profile::kindOf(const QString &rel) const {
     return nullptr;
 }
 
+QString expandHome(const QString &path) {
+    if (path == QLatin1String("~") || path.startsWith(QLatin1String("~/")))
+        return QDir::homePath() + path.mid(1);
+    return path;
+}
+
 QString configPath() {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QLatin1Char('/') + kAppId +
            QStringLiteral("/write.json");

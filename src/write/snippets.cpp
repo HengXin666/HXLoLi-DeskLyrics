@@ -42,12 +42,6 @@ constexpr auto kHxloliSnippets = R"json({
     }
 })json";
 
-QString expandHome(const QString &path) {
-    if (path == QLatin1String("~") || path.startsWith(QLatin1String("~/")))
-        return QDir::homePath() + path.mid(1);
-    return path;
-}
-
 QJsonObject source(const QString &kind, const QString &path, const QString &scope, const QString &text) {
     return QJsonObject{{QStringLiteral("source"), kind},
                        {QStringLiteral("path"), path},

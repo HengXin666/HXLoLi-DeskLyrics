@@ -1,4 +1,4 @@
-// 排序下拉: 自绘深色圆角浮层, 当前项粉色带勾, 悬停高亮; 替掉 Basic 风格的白底 Menu
+// 选项下拉 (排序, 新建类型): 自绘深色圆角浮层, 当前项粉色带勾, 悬停高亮; 替掉 Basic 风格的白底 Menu
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -24,7 +24,7 @@ Popup {
         Rectangle {
             anchors.fill: parent
             radius: Theme.radiusMd
-            color: "#211e26"
+            color: Theme.popupBg
             border.color: Theme.borderStrong
         }
     }
@@ -46,7 +46,7 @@ Popup {
                 Layout.fillWidth: true
                 implicitHeight: 34
                 radius: 8
-                color: area.containsMouse ? "#2e2934" : item.on ? "#28232d" : "#211e26"
+                color: area.containsMouse ? Theme.popupHover : item.on ? Theme.popupOn : Theme.popupBg
                 Behavior on color { ColorAnimation { duration: Theme.dur } }
                 RowLayout {
                     anchors.fill: parent
@@ -58,12 +58,7 @@ Popup {
                         color: item.on ? Theme.accent : Theme.text
                         font.pixelSize: 13
                     }
-                    Text {
-                        visible: item.on
-                        text: "✓"
-                        color: Theme.accent
-                        font.pixelSize: 13
-                    }
+                    IconButton { visible: item.on; size: 16; iconSize: 16; path: Theme.icon.check; enabled: false; active: true; opacity: 1 }
                 }
                 MouseArea {
                     id: area

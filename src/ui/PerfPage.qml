@@ -1,26 +1,17 @@
-// 设置与性能: 打开时才采样 (perf.active), 看实时与近 30 秒的 CPU, 内存与歌词渲染耗时; 下面是常用设置与更新
+// 设置与性能: 打开时才采样 (perf.active), 看实时与近 30 秒的 CPU, 内存与歌词渲染耗时; 下面是常用设置, 写作与更新
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 Flickable {
     id: page
+    // 写作页的设置按钮跳到这里
+    function showWriter() { contentY = Math.max(0, Math.min(writerCard.y + col.y - 20, contentHeight - height)); }
     contentHeight: col.implicitHeight + 40
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar {}
 
-    component Card: Rectangle {
-        default property alias content: inner.data
-        property string title
-        Layout.fillWidth: true
-        implicitHeight: inner.implicitHeight + 44
-        radius: Theme.radiusLg
-        color: Theme.surface1
-        border.color: Theme.border
-        Text { x: 16; y: 12; text: parent.title; color: Theme.textFaint; font.pixelSize: 11; font.letterSpacing: 1 }
-        ColumnLayout { id: inner; x: 16; y: 34; width: parent.width - 32; spacing: 8 }
-    }
     component Metric: ColumnLayout {
         property string label
         property string value
@@ -29,35 +20,6 @@ Flickable {
         Text { text: parent.value; color: parent.tint; font.pixelSize: 22; font.bold: true }
         Text { text: parent.label; color: Theme.textFaint; font.pixelSize: 11 }
     }
-    component Toggle: RowLayout {
-        property string text
-        property string hint
-        property bool checked
-        signal toggled(bool on)
-        Layout.fillWidth: true
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 1
-            Text { text: parent.parent.text; color: Theme.text; font.pixelSize: 13 }
-            Text { text: parent.parent.hint; color: Theme.textFaint; font.pixelSize: 11; visible: text.length > 0 }
-        }
-        Rectangle {
-            id: sw
-            implicitWidth: 40
-            implicitHeight: 22
-            radius: 11
-            color: parent.checked ? Theme.accent : Theme.surface2
-            Behavior on color { ColorAnimation { duration: Theme.dur } }
-            Rectangle {
-                width: 16; height: 16; radius: 8; y: 3
-                x: sw.parent.checked ? sw.width - width - 3 : 3
-                color: sw.parent.checked ? "#17151a" : Theme.textDim
-                Behavior on x { NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
-            }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sw.parent.toggled(!sw.parent.checked) }
-        }
-    }
-
     ColumnLayout {
         id: col
         x: 20
@@ -74,7 +36,7 @@ Flickable {
         RowLayout {
             Layout.fillWidth: true
             spacing: 14
-            Card {
+            SettingCard {
                 title: "CPU (本进程)"
                 RowLayout {
                     spacing: 24
@@ -83,7 +45,7 @@ Flickable {
                 }
                 Sparkline { Layout.fillWidth: true; values: perf.cpuHistory; stroke: Theme.accent; maxValue: 20 }
             }
-            Card {
+            SettingCard {
                 title: "歌词渲染 (每帧)"
                 RowLayout {
                     spacing: 24
@@ -94,7 +56,7 @@ Flickable {
                 Sparkline { Layout.fillWidth: true; values: perf.frameHistory; stroke: Theme.imouto; maxValue: 8 }
             }
         }
-        Card {
+        SettingCard {
             title: "细节"
             GridLayout {
                 columns: 4
@@ -111,7 +73,7 @@ Flickable {
             }
         }
 
-        Card {
+        SettingCard {
             title: "本地缓存  ·  " + cache.human(cache.total) + (cache.busy ? "  ·  统计中…" : "")
             Repeater {
                 model: cache.entries
@@ -155,43 +117,30 @@ Flickable {
         }
 
         Text { text: "设置"; color: Theme.text; font.pixelSize: 18; font.bold: true; Layout.topMargin: 10 }
-        Card {
+        SettingCard {
             title: "播放"
-            Toggle {
+            SettingToggle {
                 text: "无损优先"
                 hint: "博客曲库里有网页版副本时也下载原文件 (更大)"
                 checked: player.lossless
                 onToggled: on => player.lossless = on
             }
-            RowLayout {
-                Layout.fillWidth: true
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 1
-                    Text { text: "歌词偏移"; color: Theme.text; font.pixelSize: 13 }
-                    Text { text: "歌词时间 = 播放位置 + 偏移; 浮窗上的 ‹ › 也改这里"; color: Theme.textFaint; font.pixelSize: 11 }
-                }
+            SettingRow {
+                text: "歌词偏移"
+                hint: "歌词时间 = 播放位置 + 偏移; 浮窗上的 ‹ › 也改这里"
                 IconButton { size: 28; iconSize: 14; path: Theme.icon.prev; tip: "-0.1 s"; onClicked: player.addLyricOffset(-100) }
                 Text { text: (player.lyricOffset / 1000).toFixed(1) + " s"; color: Theme.text; font.pixelSize: 13; Layout.preferredWidth: 52; horizontalAlignment: Text.AlignHCenter }
                 IconButton { size: 28; iconSize: 14; path: Theme.icon.next; tip: "+0.1 s"; onClicked: player.addLyricOffset(100) }
                 IconButton { size: 28; iconSize: 14; path: Theme.icon.refresh; tip: "清零"; onClicked: player.addLyricOffset(0) }
             }
         }
-        Card {
+        SettingCard {
             title: "桌面歌词"
-            Toggle { text: "显示桌面歌词"; checked: app.overlayShown; onToggled: on => app.overlayShown = on }
-            Toggle { text: "锁定 (点击穿透)"; hint: "锁定后只有浮窗上的锁按钮能点"; checked: app.locked; onToggled: on => app.locked = on }
-            RowLayout {
-                Layout.fillWidth: true
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 1
-                    Text { text: "歌词清晰度"; color: Theme.text; font.pixelSize: 13 }
-                    Text {
-                        text: ["画布与博客同大, CPU 最低; 浮窗很大时略糊", "浮窗变大时画布最多放大 1.5 倍", "最多放大 3 倍, 最锐利, CPU 约为省电的数倍"][app.renderQuality]
-                        color: Theme.textFaint; font.pixelSize: 11
-                    }
-                }
+            SettingToggle { text: "显示桌面歌词"; checked: app.overlayShown; onToggled: on => app.overlayShown = on }
+            SettingToggle { text: "锁定 (点击穿透)"; hint: "锁定后只有浮窗上的锁按钮能点"; checked: app.locked; onToggled: on => app.locked = on }
+            SettingRow {
+                text: "歌词清晰度"
+                hint: ["画布与博客同大, CPU 最低; 浮窗很大时略糊", "浮窗变大时画布最多放大 1.5 倍", "最多放大 3 倍, 最锐利, CPU 约为省电的数倍"][app.renderQuality]
                 Row {
                     spacing: 4
                     Repeater {
@@ -209,22 +158,23 @@ Flickable {
                     }
                 }
             }
-            Toggle { text: "盖住全屏窗口"; hint: "放到 Overlay 层, 全屏视频与游戏上也能看到"; checked: app.overlayLayer; onToggled: on => app.overlayLayer = on }
+            SettingToggle { text: "盖住全屏窗口"; hint: "放到 Overlay 层, 全屏视频与游戏上也能看到"; checked: app.overlayLayer; onToggled: on => app.overlayLayer = on }
         }
-        Card {
+        WriterSettings { id: writerCard }
+        SettingCard {
             title: "系统"
-            Toggle { text: "登录后自动启动"; hint: "只开托盘与桌面歌词, 不弹主窗口"; checked: app.autostart; onToggled: on => app.autostart = on }
+            SettingToggle { text: "登录后自动启动"; hint: "只开托盘与桌面歌词, 不弹主窗口"; checked: app.autostart; onToggled: on => app.autostart = on }
         }
-        Card {
+        SettingCard {
             title: "更新"
-            Toggle {
+            SettingToggle {
                 visible: updater.supported
                 text: "启动时检查更新"
                 hint: "一天最多查一次 GitHub Release"
                 checked: updater.autoCheck
                 onToggled: on => updater.autoCheck = on
             }
-            Toggle {
+            SettingToggle {
                 visible: updater.supported
                 text: "自动下载并安装"
                 hint: "关闭时只提示; 校验通过才替换, 旧版本留在同目录的 .old/, 重启后生效"

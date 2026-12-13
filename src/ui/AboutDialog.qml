@@ -1,20 +1,11 @@
 // 关于: 版本, 说明, 相关仓库与博客的链接
 import QtQuick
-import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-Popup {
+HxPopup {
     id: about
-    modal: true
-    anchors.centerIn: Overlay.overlay
     width: 440
     padding: 28
-    background: Rectangle {
-        radius: Theme.radiusLg
-        color: Theme.surface0
-        border.color: Theme.border
-    }
-    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.5) }
 
     readonly property var links: [
         { t: "HXLoLi-Studio", d: "本程序的源码", u: "https://github.com/HengXin666/HXLoLi-Studio" },

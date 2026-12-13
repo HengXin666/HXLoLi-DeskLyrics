@@ -4,6 +4,8 @@
 
 #include <QCommandLineParser>
 #include <QGuiApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QScreen>
 #include <cstdio>
 #include <tuple>
@@ -62,13 +64,13 @@ std::optional<CliOptions> parseCli(const QStringList &args) {
                                   QStringLiteral("port"));
     const QCommandLineOption fps(QStringLiteral("fps"), QStringLiteral("动画帧上限 (默认 24, 同博客)"),
                                  QStringLiteral("fps"));
-    // 写作参数由 main 先拦下交给写作进程, 这里只为 --help
-    const QCommandLineOption write(QStringLiteral("write"), QStringLiteral("打开写作窗口"));
-    const QCommandLineOption fresh(QStringLiteral("new"), QStringLiteral("在写作窗口新建 (daily, article 或类型名)"),
+    // 写作: 交给运行中的实例 (没有就启动), 主窗口切到写作页
+    const QCommandLineOption write(QStringLiteral("write"), QStringLiteral("打开写作页"));
+    const QCommandLineOption fresh(QStringLiteral("new"), QStringLiteral("在写作页新建 (daily, article 或类型名)"),
                                    QStringLiteral("kind"));
     const QCommandLineOption title(QStringLiteral("title"), QStringLiteral("配合 --new 给出标题"),
                                    QStringLiteral("title"));
-    const QCommandLineOption open(QStringLiteral("open"), QStringLiteral("在写作窗口打开相对博客仓库的文件"),
+    const QCommandLineOption open(QStringLiteral("open"), QStringLiteral("在写作页打开相对博客仓库的文件"),
                                   QStringLiteral("file"));
     p.addOptions({list, pin,  anchor, margin,  size, layer, unlock, noTray, hidden, toggle, next,
                   prev, play, seek,   pinOnly, port, fps,   write,  fresh,  title,  open});
@@ -89,6 +91,14 @@ std::optional<CliOptions> parseCli(const QStringList &args) {
         o.command = "play " + p.value(play).toUtf8();
     else if (p.isSet(seek))
         o.command = "seek " + p.value(seek).toUtf8();
+    else if (p.isSet(write) || p.isSet(fresh) || p.isSet(open)) {
+        QJsonObject w;
+        if (p.isSet(fresh))
+            w = {{QStringLiteral("new"), p.value(fresh)}, {QStringLiteral("title"), p.value(title)}};
+        else if (p.isSet(open))
+            w = {{QStringLiteral("open"), p.value(open)}};
+        o.command = "write " + QJsonDocument(w).toJson(QJsonDocument::Compact);
+    }
     o.exitAfterPin = p.isSet(pinOnly);
     if (p.isSet(unlock))
         o.locked = false;

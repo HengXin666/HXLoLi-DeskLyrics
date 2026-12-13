@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(hxloli-studio VERSION 1.1.0 LANGUAGES C CXX)
+project(hxloli-studio VERSION 1.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -86,6 +86,29 @@ target_include_directories(hxdl_update PUBLIC src)
 target_link_libraries(hxdl_update PUBLIC Qt6::Core Qt6::Network)
 target_compile_options(hxdl_update PRIVATE -Wall -Wextra)
 
+# 写作页的本机一侧: 文件, 配置, 新建, 发布, 精确预览, snippets, VSCode 编辑器设置; 不依赖 QtWebEngine
+add_library(hxdl_write STATIC
+    src/write/exact_preview.cpp
+    src/write/exact_preview.h
+    src/write/posts.cpp
+    src/write/posts.h
+    src/write/proc.cpp
+    src/write/proc.h
+    src/write/publisher.cpp
+    src/write/publisher.h
+    src/write/snippets.cpp
+    src/write/snippets.h
+    src/write/vscode_settings.cpp
+    src/write/vscode_settings.h
+    src/write/write_config.cpp
+    src/write/write_config.h
+    src/write/writer.cpp
+    src/write/writer.h
+)
+target_include_directories(hxdl_write PUBLIC src)
+target_link_libraries(hxdl_write PUBLIC Qt6::Gui Qt6::Network)
+target_compile_options(hxdl_write PRIVATE -Wall -Wextra)
+
 add_executable(hxloli-studio
     src/app/main.cpp
     src/app/app.cpp
@@ -103,8 +126,6 @@ add_executable(hxloli-studio
     src/app/migrate.h
     src/app/tray.cpp
     src/app/tray.h
-    src/app/writer_launch.cpp
-    src/app/writer_launch.h
     src/mpris/mpris.cpp
     src/mpris/mpris.h
     src/mpris/adaptors.cpp
@@ -114,6 +135,15 @@ add_executable(hxloli-studio
     src/ui/cache_info.cpp
     src/ui/cache_info.h
 )
+
+# 写作编辑器 (QtWebEngine): 只有 WriteView.qml import 它, 写作页第一次打开时由 QML 引擎加载, 主程序不链接;
+# 网页依赖由 npm 按 package-lock 取, 运行时离线
+option(HXDL_WRITER "build the writer page editor (QtWebEngine QML view + offline web assets)" ON)
+set(HXDL_WRITER_QML)
+if(HXDL_WRITER)
+    find_package(Qt6 6.10 REQUIRED COMPONENTS WebEngineQuick WebChannelQuick)
+    set(HXDL_WRITER_QML src/ui/WriteView.qml)
+endif()
 
 # 主窗口 (QML), 资源前缀 qrc:/qt/qml/HxMusic/
 set_source_files_properties(src/ui/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -137,9 +167,23 @@ qt_add_qml_module(hxloli-studio
         src/ui/PerfPage.qml
         src/ui/Sparkline.qml
         src/ui/FolderPicker.qml
-        src/ui/SortMenu.qml
+        src/ui/OptionMenu.qml
         src/ui/MarqueeText.qml
         src/ui/UpdateStatus.qml
+        src/ui/PillButton.qml
+        src/ui/ToggleSwitch.qml
+        src/ui/SettingCard.qml
+        src/ui/SettingRow.qml
+        src/ui/SettingToggle.qml
+        src/ui/FieldBox.qml
+        src/ui/HxPopup.qml
+        src/ui/Toast.qml
+        src/ui/WritePage.qml
+        src/ui/WriteTree.qml
+        src/ui/WriterSettings.qml
+        src/ui/NewPostDialog.qml
+        src/ui/PublishDialog.qml
+        ${HXDL_WRITER_QML}
 )
 # 图标由 tools/make-icons.py 从博客 logo 生成
 qt_add_resources(hxloli-studio "icons"
@@ -164,6 +208,7 @@ target_link_libraries(hxloli-studio PRIVATE
     hxdl_lyrics
     hxdl_player
     hxdl_update
+    hxdl_write
     Qt6::Widgets
     Qt6::DBus
     Qt6::Qml
@@ -186,42 +231,18 @@ if(HXDL_TESTS)
     add_executable(test_update tests/test_update.cpp)
     target_link_libraries(test_update PRIVATE hxdl_update Qt6::Test)
     add_test(NAME update COMMAND test_update)
+    add_executable(test_vscode_settings tests/test_vscode_settings.cpp)
+    target_link_libraries(test_vscode_settings PRIVATE hxdl_write Qt6::Test)
+    add_test(NAME vscode_settings COMMAND test_vscode_settings)
     find_program(HXDL_NODE node)
     if(HXDL_NODE)
         add_test(NAME snippets COMMAND ${HXDL_NODE} --test ${CMAKE_SOURCE_DIR}/tests/snippets.test.mjs)
     endif()
 endif()
 
-# 写作窗口: 插件库 (QtWebEngine) 由 --write 进程按需加载, 主程序不链接它; 网页依赖由 npm 按 package-lock 取, 运行时离线
-option(HXDL_WRITER "build the blog writing window (QtWebEngine plugin + offline web assets)" ON)
 if(HXDL_WRITER)
-    find_package(Qt6 6.10 REQUIRED COMPONENTS WebEngineWidgets WebChannel)
     find_program(HXDL_NPM npm REQUIRED)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
-    add_library(hxdl-write MODULE
-        src/write/bridge.cpp
-        src/write/bridge.h
-        src/write/exact_preview.cpp
-        src/write/exact_preview.h
-        src/write/plugin.cpp
-        src/write/posts.cpp
-        src/write/posts.h
-        src/write/proc.cpp
-        src/write/proc.h
-        src/write/publisher.cpp
-        src/write/publisher.h
-        src/write/snippets.cpp
-        src/write/snippets.h
-        src/write/write_config.cpp
-        src/write/write_config.h
-        src/write/writer_window.cpp
-        src/write/writer_window.h
-    )
-    set_target_properties(hxdl-write PROPERTIES PREFIX "lib" LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-    target_include_directories(hxdl-write PRIVATE src)
-    target_link_libraries(hxdl-write PRIVATE Qt6::Widgets Qt6::Network Qt6::WebEngineWidgets Qt6::WebChannel)
-    target_compile_options(hxdl-write PRIVATE -Wall -Wextra)
-
     set(HXDL_WEB_SRC ${CMAKE_SOURCE_DIR}/src/write/web)
     set(HXDL_WEB_NPM ${CMAKE_BINARY_DIR}/write-npm)
     set(HXDL_WEB_OUT ${CMAKE_BINARY_DIR}/share/hxloli-studio/write)
@@ -242,8 +263,7 @@ if(HXDL_WRITER)
         COMMENT "stage writer web assets"
     )
     add_custom_target(hxdl-write-web ALL DEPENDS ${HXDL_WEB_OUT}/index.html)
-    add_dependencies(hxdl-write hxdl-write-web)
-    install(TARGETS hxdl-write LIBRARY DESTINATION lib/hxloli-studio)
+    add_dependencies(hxloli-studio hxdl-write-web)
     install(DIRECTORY ${HXDL_WEB_OUT} DESTINATION share/hxloli-studio)
 endif()
 install(FILES assets/hxloli-studio.desktop DESTINATION share/applications)

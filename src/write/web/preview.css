@@ -1,5 +1,8 @@
-/* 快速预览的底样式: 近似 Docusaurus (Infima) 暗色下的正文; 博客自己的 custom.css 之后加载, 覆盖这里 */
+/* 快速预览的底样式: 近似 Docusaurus (Infima) 暗色下的正文; 博客自己的 custom.css 之后加载, 覆盖这里
+   正文与代码字体取 Infima 的默认值, 与博客页面一致; 占位提示等预览自己的文字用主窗口的界面字体 (--hx-ui-font) */
 :root {
+  --ifm-font-family-base: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  --ifm-font-family-monospace: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --ifm-color-primary: #ff88ff;
   --ifm-background-color: #121212;
   --ifm-font-color-base: #e3e3e3;
@@ -9,7 +12,7 @@
   --hx-surface-1: rgba(255, 255, 255, 0.035);
 }
 html { background: var(--ifm-background-color); color: var(--ifm-font-color-base); }
-body { margin: 0; padding: 28px 36px 60vh; font: 16px/1.75 system-ui, -apple-system, "Noto Sans CJK SC", "PingFang SC", sans-serif; }
+body { margin: 0; padding: 28px 36px 60vh; font: 16px/1.75 var(--ifm-font-family-base); }
 .markdown { max-width: 860px; margin: 0 auto; word-wrap: break-word; }
 .markdown h1, .markdown h2, .markdown h3, .markdown h4 { line-height: 1.3; margin: 1.6em 0 0.6em; font-weight: 700; }
 .markdown h1 { font-size: 2.1em; }
@@ -19,7 +22,7 @@ body { margin: 0; padding: 28px 36px 60vh; font: 16px/1.75 system-ui, -apple-sys
 .markdown a:hover { text-decoration: underline; }
 .markdown p, .markdown ul, .markdown ol, .markdown blockquote, .markdown pre, .markdown table { margin: 0 0 1.1em; }
 .markdown img { max-width: 100%; border-radius: 8px; }
-.markdown code { background: var(--ifm-code-background); border-radius: 5px; padding: 0.1em 0.35em; font: 0.88em "JetBrains Mono", "Noto Sans Mono CJK SC", monospace; }
+.markdown code { background: var(--ifm-code-background); border-radius: 5px; padding: 0.1em 0.35em; font: 0.88em var(--ifm-font-family-monospace); }
 .markdown pre { background: #1d1b22; border: 1px solid var(--hx-border); border-radius: 10px; padding: 14px 16px; overflow: auto; }
 .markdown pre code { background: none; padding: 0; font-size: 0.86em; line-height: 1.6; }
 .markdown blockquote { border-left: 4px solid var(--ifm-color-emphasis-300); padding: 0.2em 1em; color: rgba(255, 255, 255, 0.72); margin-left: 0; }
@@ -28,7 +31,7 @@ body { margin: 0; padding: 28px 36px 60vh; font: 16px/1.75 system-ui, -apple-sys
 .markdown tr:nth-child(2n) { background: var(--hx-surface-1); }
 .markdown hr { border: 0; border-top: 1px solid var(--hx-border); margin: 2em 0; }
 .markdown .katex-display { overflow-x: auto; overflow-y: hidden; }
-.empty { color: rgba(255, 255, 255, 0.42); text-align: center; margin-top: 30vh; }
+.empty { color: rgba(255, 255, 255, 0.42); text-align: center; margin-top: 30vh; font-family: var(--hx-ui-font, sans-serif); font-size: 14px; }
 
 .post-header { margin-bottom: 1.6em; }
 .post-header h1 { margin-top: 0; }
@@ -51,10 +54,10 @@ summary { cursor: pointer; font-weight: 600; }
 
 .mdx-box { display: block; border: 1px dashed rgba(255, 136, 255, 0.45); border-radius: 10px; padding: 22px 14px 8px; margin: 0 0 1.1em; position: relative; }
 span.mdx-box { display: inline; padding: 0 4px; border-radius: 5px; }
-.mdx-label { position: absolute; top: 2px; left: 10px; font: 11px "JetBrains Mono", monospace; color: #ff88ff; }
+.mdx-label { position: absolute; top: 2px; left: 10px; font: 11px var(--hx-ui-font, sans-serif); color: #ff88ff; }
 span.mdx-box > .mdx-label { position: static; margin-right: 4px; }
 .mdx-ph { display: block; border: 1px dashed rgba(255, 136, 255, 0.45); border-radius: 10px; padding: 14px; text-align: center; color: #ff88ff;
-  font: 12px "JetBrains Mono", monospace; margin: 0 0 1.1em; background: rgba(255, 136, 255, 0.05); }
+  font: 12px var(--hx-ui-font, sans-serif); margin: 0 0 1.1em; background: rgba(255, 136, 255, 0.05); }
 span.mdx-ph { display: inline; padding: 0 6px; margin: 0; }
 .mdx-ph::before { content: "<"; } .mdx-ph::after { content: " /> 组件, 精确预览里看效果"; }
 span.mdx-ph::after { content: " />"; }
@@ -68,3 +71,9 @@ span.mdx-ph::after { content: " />"; }
 .token.tag, .token.selector, .token.property, .token.deleted { color: #ff88ff; }
 .token.attr-name, .token.builtin, .token.variable { color: #8be9fd; }
 .token.macro, .token.directive { color: #ffb86c; }
+
+/* 滚动条照主窗口: 6px 圆角滑块, 两侧留 2px */
+::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(74, 68, 82, 0.75); border: 2px solid transparent; background-clip: content-box; border-radius: 5px; }
+::-webkit-scrollbar-thumb:active { background-color: rgba(90, 83, 99, 0.75); }
+::-webkit-scrollbar-corner { background: transparent; }

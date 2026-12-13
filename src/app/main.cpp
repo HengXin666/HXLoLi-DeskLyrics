@@ -1,12 +1,12 @@
-// 入口: 解析命令行, 读配置, 已有实例时把它的窗口叫出来, 否则启动播放器, 浮层与托盘; 写作参数另走写作进程
+// 入口: 解析命令行, 读配置, 已有实例时把命令 (含写作的 --write/--new/--open) 交给它, 否则启动主窗口, 浮层与托盘
 #include "app/app.h"
 #include "app/app_names.h"
 #include "app/cli.h"
 #include "app/migrate.h"
-#include "app/writer_launch.h"
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QFont>
 #include <QIcon>
 #include <QQuickStyle>
 #include <cstdio>
@@ -16,8 +16,6 @@ int main(int argc, char *argv[]) {
     if (!qEnvironmentVariableIsSet("QT_FORCE_STDERR_LOGGING"))
         qputenv("QT_FORCE_STDERR_LOGGING", "1");
     qSetMessagePattern(QStringLiteral("%{time hh:mm:ss.zzz} %{message}"));
-    if (hxdl::wantsWriter(argc, argv))
-        return hxdl::runWriter(argc, argv);
     // 遥控命令 (--toggle/--next/--prev/--play/--seek) 只连本地套接字, 不需要图形会话: 从快捷键脚本, tty 或 ssh 里也能用
     for (int i = 1; i < argc; ++i) {
         const QByteArray a(argv[i]);
@@ -33,6 +31,9 @@ int main(int argc, char *argv[]) {
             return 1;
         }
     }
+    // 写作页的 WebEngineView 要在建 QApplication 之前打开共享 GL 上下文 (同 QtWebEngineQuick::initialize);
+    // QtWebEngine 本身由 QML 在写作页第一次打开时才加载
+    QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
     QApplication app(argc, argv);
     QApplication::setApplicationName(hxdl::kAppId);
     QApplication::setApplicationDisplayName(hxdl::kDisplayName);
@@ -40,6 +41,10 @@ int main(int argc, char *argv[]) {
     QApplication::setDesktopFileName(hxdl::kAppId);
     QApplication::setWindowIcon(QIcon(hxdl::kAppIcon));
     QApplication::setQuitOnLastWindowClosed(false);
+    // 界面字体不跟系统默认字体走: QML 里没写字体的文字, 托盘菜单与写作网页里的界面文字都用它
+    QFont ui = QApplication::font();
+    ui.setFamilies({hxdl::kUiFont});
+    QApplication::setFont(ui);
     // 主窗口自己画全部控件, 不跟系统 (Breeze) 风格走
     QQuickStyle::setStyle(QStringLiteral("Basic"));
 
@@ -70,11 +75,14 @@ int main(int argc, char *argv[]) {
         qInfo("[app] already running, sent '%s'", cli->command.constData());
         return 0;
     }
-    if (cli->command != "show")
+    const bool write = cli->command.startsWith("write");
+    if (cli->command != "show" && !write)
         return 1; // 遥控命令却没有实例在跑
 
     hxdl::migrateLegacyAutostart();
     hxdl::App hub({cfg, !cli->noTray, cli->startHidden});
     hub.start();
+    if (write)
+        hub.runCommand(cli->command);
     return app.exec();
 }

@@ -182,6 +182,7 @@ function setCss(list) {
 
 function render(m) {
   setCss(m.css || []);
+  if (m.uiFont) document.documentElement.style.setProperty('--hx-ui-font', JSON.stringify(m.uiFont));
   base.href = m.base || './';
   const { meta, body, lines } = splitFrontMatter(m.text || '');
   offset = lines;
