@@ -1,4 +1,5 @@
-// 写作页左侧的文件树: 配置里的目录, 展开时才列子项 (writer.list), 打开的文档跟着展开并高亮
+// 写作页左侧的文件树: 配置里的目录, 展开时才列子项 (writer.list), 打开的文档跟着展开并高亮;
+// 右键新建文件, 新建文件夹, 原地重命名, 删除 (进回收站); 行的颜色与图标沿用 VSCode 主题 (writer.look), 没有时用主窗口配色
 import QtQuick
 import QtQuick.Controls.Basic
 
@@ -6,6 +7,9 @@ ListView {
     id: tree
     property string active: ""
     signal openFile(string rel)
+
+    readonly property var vs: writer.look.colors || ({})
+    function vsColor(key, fallback) { return vs[key] !== undefined ? vs[key] : fallback; }
 
     clip: true
     spacing: 1
@@ -19,10 +23,22 @@ ListView {
                 return i;
         return -1;
     }
+    function row(it, depth) {
+        return { name: it.name, rel: it.rel, dir: it.dir, depth: depth, open: false, renaming: false, draft: "" };
+    }
     function reload() {
+        const opened = [];
+        for (let i = 0; i < rows.count; ++i)
+            if (rows.get(i).open)
+                opened.push(rows.get(i).rel);
         rows.clear();
         for (const it of writer.list(""))
-            rows.append({ name: it.name, rel: it.rel, dir: it.dir, depth: 0, open: false });
+            rows.append(row(it, 0));
+        for (const rel of opened) {
+            const i = indexOf(rel);
+            if (i >= 0)
+                expand(i);
+        }
     }
     function expand(i) {
         const r = rows.get(i);
@@ -31,7 +47,7 @@ ListView {
         r.open = true;
         let at = i + 1;
         for (const it of writer.list(r.rel))
-            rows.insert(at++, { name: it.name, rel: it.rel, dir: it.dir, depth: r.depth + 1, open: false });
+            rows.insert(at++, row(it, r.depth + 1));
     }
     function collapse(i) {
         const r = rows.get(i);
@@ -55,6 +71,72 @@ ListView {
             positionViewAtIndex(at, ListView.Contain);
     }
 
+    // ---- 右键操作 ----
+    // 菜单打开时针对的行
+    property int target: -1
+    readonly property var actions: target < 0 ? [] : rows.get(target).depth === 0 ? ["newFile", "newDir"] : ["newFile", "newDir", "rename", "remove"]
+    readonly property var labels: ({ newFile: "新建文件", newDir: "新建文件夹", rename: "重命名", remove: "删除" })
+
+    function openMenu(i, item, x, y) {
+        target = i;
+        const p = item.mapToItem(tree, x, y);
+        menu.x = Math.min(p.x, tree.width - menu.width - 4);
+        menu.y = p.y;
+        menu.open();
+    }
+    function run(action) {
+        const r = rows.get(target);
+        if (action === "rename") {
+            r.draft = r.name;
+            r.renaming = true;
+        } else if (action === "remove") {
+            confirm.ask(r.rel, r.dir);
+        } else {
+            startNew(target, action === "newDir");
+        }
+    }
+    // 新建: 在目标目录 (文件则是它所在目录) 的第一行插一个空的输入行, 回车才落盘
+    function startNew(i, dir) {
+        let parent = rows.get(i);
+        if (!parent.dir)
+            for (let k = i - 1; k >= 0; --k)
+                if (rows.get(k).depth < parent.depth) { i = k; parent = rows.get(k); break; }
+        expand(i);
+        rows.insert(i + 1, { name: "", rel: parent.rel + "/", dir: dir, depth: parent.depth + 1, open: false, renaming: true, draft: "" });
+        positionViewAtIndex(i + 1, ListView.Contain);
+    }
+    function finishEdit(i, text) {
+        const r = rows.get(i);
+        const fresh = r.rel.endsWith("/");
+        const name = text.trim();
+        if (name === "" || (!fresh && name === r.name)) {
+            cancelEdit(i);
+            return;
+        }
+        const res = fresh ? writer.createEntry(r.rel.slice(0, -1), name, r.dir) : writer.renameEntry(r.rel, name);
+        if (res.error) {
+            r.renaming = false; // writer 已经弹了提示; 重新进入输入框让用户改
+            r.draft = name;
+            r.renaming = true;
+            return;
+        }
+        r.renaming = false;
+        refreshAround(res.rel);
+    }
+    function cancelEdit(i) {
+        const r = rows.get(i);
+        if (r.rel.endsWith("/"))
+            rows.remove(i);
+        else
+            r.renaming = false;
+    }
+    // 重列整棵树并保留展开状态, 再定位到 rel
+    function refreshAround(rel) {
+        reload();
+        if (rel)
+            reveal(rel);
+    }
+
     Component.onCompleted: reload()
     onActiveChanged: if (active !== "") reveal(active)
     Connections {
@@ -62,19 +144,55 @@ ListView {
         function onConfigChanged() { tree.reload(); if (tree.active !== "") tree.reveal(tree.active); }
     }
 
+    OptionMenu {
+        id: menu
+        width: 148
+        current: -1
+        options: tree.actions.map(a => tree.labels[a])
+        dangerIndex: tree.actions.indexOf("remove")
+        // 菜单关上后再动手: 关菜单会把焦点还给之前的控件, 先建的输入框会被抢走焦点
+        property string chosen: ""
+        onPicked: i => chosen = tree.actions[i]
+        onClosed: if (chosen !== "") { const a = chosen; chosen = ""; tree.run(a); }
+    }
+    ConfirmDialog {
+        id: confirm
+        property string rel: ""
+        function ask(r, dir) {
+            rel = r;
+            title = dir ? "删除文件夹?" : "删除文件?";
+            text = r + (dir ? " 及其中的全部内容" : "") + " 会被移到回收站";
+            open();
+        }
+        confirmText: "移到回收站"
+        danger: true
+        onConfirmed: { writer.removeEntry(rel); tree.refreshAround(""); }
+    }
+
     delegate: NavItem {
+        id: item
         required property int index
         required property string name
         required property string rel
         required property bool dir
         required property int depth
         required property bool open
+        required property bool renaming
+        required property string draft
         width: ListView.view.width - 10
         dense: true
         indent: depth * 14
         text: name
         icon: dir ? (open ? Theme.icon.folderOpen : Theme.icon.folder) : Theme.icon.doc
+        iconSource: writer.look.icons ? writer.fileIcon(name, dir, open, depth === 0) : ""
         selected: !dir && rel === tree.active
+        editing: renaming
+        editText: draft
+        fillSelected: tree.vsColor("list.activeSelectionBackground", Theme.accentSoft)
+        fillHover: tree.vsColor("list.hoverBackground", Theme.surface1)
+        ink: tree.vsColor("sideBar.foreground", Theme.textDim)
+        inkHover: tree.vsColor("list.hoverForeground", Theme.text)
+        inkSelected: tree.vsColor("list.activeSelectionForeground", Theme.accent)
         onClicked: {
             if (!dir)
                 tree.openFile(rel);
@@ -83,13 +201,16 @@ ListView {
             else
                 tree.expand(index);
         }
+        onMenuRequested: (x, y) => tree.openMenu(index, item, x, y)
+        onEdited: text => tree.finishEdit(index, text)
+        onEditCanceled: tree.cancelEdit(index)
     }
 
     Text {
         anchors.centerIn: parent
         visible: tree.count === 0
         text: writer.hasRepo ? "这里没有文档" : "还没选博客仓库"
-        color: Theme.textFaint
+        color: tree.vsColor("sideBar.foreground", Theme.textFaint)
         font.pixelSize: 12
     }
 }

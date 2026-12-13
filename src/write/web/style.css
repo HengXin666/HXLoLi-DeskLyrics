@@ -11,7 +11,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: #ececef; ove
 [hidden] { display: none !important; }
 
 #main { height: 100%; display: flex; }
-#center { flex: 1; min-width: 0; display: flex; }
+#center { flex: 1; min-width: 0; display: flex; background: var(--editor-bg, var(--bg)); }
 #editor { flex: 1; min-height: 0; }
 #split { width: 5px; cursor: col-resize; border-left: 1px solid var(--border); transition: background 160ms; }
 #split:hover, #split.drag { background: var(--accent-soft); }

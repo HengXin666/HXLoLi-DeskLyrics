@@ -250,12 +250,13 @@ async function boot(monaco) {
   S.monaco = monaco;
   defineTheme(monaco);
   registerMdx(monaco);
+  const theme = await applyEditorTheme(monaco);
   S.info = await call('info');
   S.cfg = await call('config');
   document.documentElement.style.setProperty('--hx-ui-font', JSON.stringify(S.info.uiFont || 'sans-serif'));
   S.editor = monaco.editor.create($('editor'), Object.assign({
     model: null,
-    theme: 'hx-dark',
+    theme,
     automaticLayout: true,
     minimap: { enabled: false },
     renderWhitespace: 'none',
@@ -301,6 +302,7 @@ async function start() {
   tabsChanged();
   S.hx.request.connect((req) => onRequest(req));
   S.hx.configChanged.connect(refreshInfo);
+  S.hx.lookChanged.connect(() => applyEditorTheme(S.monaco));
   S.hx.exactChanged.connect(onExact);
   for (const req of await call('takePending')) onRequest(req);
   report({ ready: true });

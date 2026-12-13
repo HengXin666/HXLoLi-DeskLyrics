@@ -6,7 +6,6 @@
 #include "write/proc.h"
 #include "write/publisher.h"
 #include "write/snippets.h"
-#include "write/vscode_settings.h"
 
 #include <QClipboard>
 #include <QCoreApplication>
@@ -17,7 +16,6 @@
 #include <QFont>
 #include <QGuiApplication>
 #include <QProcess>
-#include <QSaveFile>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -27,25 +25,11 @@ namespace {
 
 constexpr int kDefaultFontSize = 15;
 
-bool isDoc(const QFileInfo &f) {
-    const QString s = f.suffix().toLower();
-    return s == QLatin1String("md") || s == QLatin1String("mdx");
-}
-
-double mtimeOf(const QString &abs) {
-    return double(QFileInfo(abs).lastModified().toMSecsSinceEpoch());
-}
-
 QString workspaceOf(const Profile &p) {
     if (!p.editor.workspace.isEmpty())
         return QDir::isAbsolutePath(p.editor.workspace) ? p.editor.workspace : p.repo + u'/' + p.editor.workspace;
     const QStringList ws = QDir(p.repo).entryList({QStringLiteral("*.code-workspace")}, QDir::Files, QDir::Name);
     return ws.isEmpty() ? p.repo : p.repo + u'/' + ws.first();
-}
-
-QString tilde(const QString &path) {
-    const QString home = QDir::homePath();
-    return path.startsWith(home + u'/') ? u'~' + path.mid(home.size()) : path;
 }
 
 } // namespace
@@ -65,6 +49,7 @@ Writer::Writer(QObject *parent)
       exact_(new ExactPreview(this)), pub_(new Publisher(this)) {
     connect(exact_, &ExactPreview::changed, this, &Writer::exactChanged);
     connect(pub_, &Publisher::changed, this, &Writer::publishChanged);
+    refreshLook();
 }
 
 bool Writer::busy() const {
@@ -136,6 +121,7 @@ void Writer::apply(const QJsonObject &cfg) {
     cfg_ = cfg;
     p_ = activeProfile(cfg_);
     emit configChanged();
+    refreshLook();
 }
 
 void Writer::setUi(const QString &key, const QJsonValue &v) {
@@ -149,12 +135,14 @@ void Writer::setUi(const QString &key, const QJsonValue &v) {
 }
 
 void Writer::reload() {
+    refreshLook();
     const QJsonObject cfg = loadConfig();
     if (cfg == cfg_)
         return;
     cfg_ = cfg;
     p_ = activeProfile(cfg_);
     emit configChanged();
+    refreshLook();
 }
 
 void Writer::resetConfig() {
@@ -280,55 +268,6 @@ void Writer::setSnippetVscode(bool on) {
     apply(cfg);
 }
 
-bool Writer::followVscode() const {
-    return ui().value(QStringLiteral("followVscode")).toBool(true);
-}
-
-void Writer::setFollowVscode(bool on) {
-    setUi(QStringLiteral("followVscode"), on);
-}
-
-QString Writer::vscodeSettings() const {
-    return ui().value(QStringLiteral("vscodeSettings")).toString(tilde(defaultVscodeSettingsPath()));
-}
-
-void Writer::setVscodeSettings(const QString &path) {
-    setUi(QStringLiteral("vscodeSettings"), path.trimmed());
-}
-
-QString Writer::vscodeStatus() const {
-    if (!followVscode())
-        return QStringLiteral("用下面的字号与换行, 等宽字体用本程序默认的");
-    const VscodeEditor v = readVscodeEditor(vscodeSettings());
-    if (!v.error.isEmpty())
-        return v.error + QStringLiteral(", 先用本程序的默认值");
-    if (v.options.isEmpty())
-        return QStringLiteral("VSCode 里没有编辑器设置, 用本程序的默认值");
-    QStringList parts;
-    if (v.options.contains(QStringLiteral("fontFamily")))
-        parts << v.options[QStringLiteral("fontFamily")].toString().remove(u'\'').remove(u'"');
-    if (v.options.contains(QStringLiteral("fontSize")))
-        parts << QString::number(v.options[QStringLiteral("fontSize")].toDouble()) + QStringLiteral(" px");
-    return QStringLiteral("已沿用 %1 项: ").arg(v.options.size()) +
-           (parts.isEmpty() ? QStringList(v.options.keys()).join(QStringLiteral(", "))
-                            : parts.join(QStringLiteral(", ")));
-}
-
-QJsonObject Writer::editorOptions(const QString &language) const {
-    QJsonObject o{
-        {QStringLiteral("fontFamily"), QStringLiteral("\"JetBrains Mono\", \"Noto Sans Mono CJK SC\", monospace")},
-        {QStringLiteral("fontSize"), fontSize()},
-        {QStringLiteral("lineHeight"), 1.7},
-        {QStringLiteral("wordWrap"), wordWrap() ? QStringLiteral("on") : QStringLiteral("off")},
-    };
-    if (followVscode()) {
-        const QJsonObject vs = readVscodeEditor(vscodeSettings(), language).options;
-        for (auto it = vs.begin(); it != vs.end(); ++it)
-            o[it.key()] = it.value();
-    }
-    return o;
-}
-
 QJsonObject Writer::info() const {
     QJsonArray css;
     for (const QString &c : p_.css)
@@ -342,71 +281,6 @@ QJsonObject Writer::info() const {
         {QStringLiteral("editor"), p_.editor.command},
         {QStringLiteral("uiFont"), QGuiApplication::font().family()},
     };
-}
-
-// ---- 文件 ----
-
-QJsonArray Writer::list(const QString &rel) const {
-    QJsonArray out;
-    if (p_.repo.isEmpty())
-        return out;
-    if (rel.isEmpty()) {
-        for (const QString &t : p_.tree)
-            if (QFileInfo(resolveInRepo(p_, t)).isDir())
-                out << QJsonObject{
-                    {QStringLiteral("name"), t}, {QStringLiteral("rel"), t}, {QStringLiteral("dir"), true}};
-        return out;
-    }
-    const QString abs = resolveInRepo(p_, rel);
-    if (abs.isEmpty())
-        return out;
-    const QFileInfoList entries =
-        QDir(abs).entryInfoList(QDir::Dirs | QDir::Files | QDir::NoDotAndDotDot, QDir::DirsFirst | QDir::Name);
-    for (const QFileInfo &f : entries) {
-        if (f.isFile() && !isDoc(f))
-            continue;
-        out << QJsonObject{{QStringLiteral("name"), f.fileName()},
-                           {QStringLiteral("rel"), rel + u'/' + f.fileName()},
-                           {QStringLiteral("dir"), f.isDir()}};
-    }
-    return out;
-}
-
-QJsonObject Writer::read(const QString &rel) const {
-    const QString abs = resolveInRepo(p_, rel);
-    QFile f(abs);
-    if (abs.isEmpty() || !f.open(QIODevice::ReadOnly))
-        return {{QStringLiteral("error"), QStringLiteral("打不开 ") + rel}};
-    return {{QStringLiteral("text"), QString::fromUtf8(f.readAll())},
-            {QStringLiteral("mtime"), mtimeOf(abs)},
-            {QStringLiteral("dirUrl"), QUrl::fromLocalFile(QFileInfo(abs).absolutePath() + u'/').toString()}};
-}
-
-QJsonObject Writer::stat(const QString &rel) const {
-    const QString abs = resolveInRepo(p_, rel);
-    return {{QStringLiteral("exists"), !abs.isEmpty() && QFileInfo::exists(abs)},
-            {QStringLiteral("mtime"), mtimeOf(abs)}};
-}
-
-QJsonObject Writer::write(const QString &rel, const QString &text, double mtime) {
-    const QString abs = resolveInRepo(p_, rel);
-    if (abs.isEmpty())
-        return {{QStringLiteral("error"), QStringLiteral("路径越出了仓库")}};
-    // 外部 (VSCode, git) 改过就不覆盖, 交给页面让用户选
-    if (mtime > 0 && QFileInfo::exists(abs) && mtimeOf(abs) != mtime)
-        return {{QStringLiteral("conflict"), true}, {QStringLiteral("error"), QStringLiteral("文件在外部被修改过")}};
-    QSaveFile f(abs);
-    const QByteArray data = text.toUtf8();
-    if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size() || !f.commit())
-        return {{QStringLiteral("error"), f.errorString()}};
-    return {{QStringLiteral("mtime"), mtimeOf(abs)}};
-}
-
-QJsonObject Writer::saveAsset(const QString &docRel, const QString &base64, const QString &ext, const QString &name) {
-    const SavedAsset r = write::saveAsset(p_, docRel, QByteArray::fromBase64(base64.toLatin1()), ext, name);
-    if (!r.error.isEmpty())
-        return {{QStringLiteral("error"), r.error}};
-    return {{QStringLiteral("rel"), r.rel}, {QStringLiteral("link"), r.link}};
 }
 
 QString Writer::openInEditor(const QString &rel, int line, int column) {

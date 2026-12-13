@@ -116,14 +116,19 @@ Item {
             spacing: 0
 
             // ---- 文件树 ----
-            WriteTree {
+            // 底色沿用 VSCode 主题的 sideBar.background, 没有时透明, 同主窗口
+            Rectangle {
                 visible: page.showTree && !page.focusMode
-                Layout.preferredWidth: 236
+                Layout.preferredWidth: 246
                 Layout.fillHeight: true
-                Layout.leftMargin: 10
-                Layout.topMargin: 8
-                active: page.doc.active || ""
-                onOpenFile: rel => writer.command({ type: "open", rel: rel })
+                color: writer.look.colors && writer.look.colors["sideBar.background"] ? writer.look.colors["sideBar.background"] : "transparent"
+                WriteTree {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.topMargin: 8
+                    active: page.doc.active || ""
+                    onOpenFile: rel => writer.command({ type: "open", rel: rel })
+                }
             }
             Rectangle { visible: page.showTree && !page.focusMode; Layout.preferredWidth: 1; Layout.fillHeight: true; color: Theme.border }
 

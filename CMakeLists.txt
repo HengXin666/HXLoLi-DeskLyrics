@@ -86,8 +86,10 @@ target_include_directories(hxdl_update PUBLIC src)
 target_link_libraries(hxdl_update PUBLIC Qt6::Core Qt6::Network)
 target_compile_options(hxdl_update PRIVATE -Wall -Wextra)
 
-# 写作页的本机一侧: 文件, 配置, 新建, 发布, 精确预览, snippets, VSCode 编辑器设置; 不依赖 QtWebEngine
+# 写作页的本机一侧: 文件, 配置, 新建, 发布, 精确预览, snippets, VSCode 编辑器设置与主题; 不依赖 QtWebEngine
 add_library(hxdl_write STATIC
+    src/write/entries.cpp
+    src/write/entries.h
     src/write/exact_preview.cpp
     src/write/exact_preview.h
     src/write/posts.cpp
@@ -100,10 +102,14 @@ add_library(hxdl_write STATIC
     src/write/snippets.h
     src/write/vscode_settings.cpp
     src/write/vscode_settings.h
+    src/write/vscode_theme.cpp
+    src/write/vscode_theme.h
     src/write/write_config.cpp
     src/write/write_config.h
     src/write/writer.cpp
     src/write/writer.h
+    src/write/writer_files.cpp
+    src/write/writer_vscode.cpp
 )
 target_include_directories(hxdl_write PUBLIC src)
 target_link_libraries(hxdl_write PUBLIC Qt6::Gui Qt6::Network)
@@ -182,6 +188,7 @@ qt_add_qml_module(hxloli-studio
         src/ui/WriteTree.qml
         src/ui/WriterSettings.qml
         src/ui/NewPostDialog.qml
+        src/ui/ConfirmDialog.qml
         src/ui/PublishDialog.qml
         ${HXDL_WRITER_QML}
 )
@@ -234,6 +241,9 @@ if(HXDL_TESTS)
     add_executable(test_vscode_settings tests/test_vscode_settings.cpp)
     target_link_libraries(test_vscode_settings PRIVATE hxdl_write Qt6::Test)
     add_test(NAME vscode_settings COMMAND test_vscode_settings)
+    add_executable(test_write_tree tests/test_write_tree.cpp)
+    target_link_libraries(test_write_tree PRIVATE hxdl_write Qt6::Test)
+    add_test(NAME write_tree COMMAND test_write_tree)
     find_program(HXDL_NODE node)
     if(HXDL_NODE)
         add_test(NAME snippets COMMAND ${HXDL_NODE} --test ${CMAKE_SOURCE_DIR}/tests/snippets.test.mjs)
