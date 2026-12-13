@@ -226,12 +226,14 @@ void OverlayHub::flash(const QString &text) {
     updateAll(box_);
 }
 
-void OverlayHub::hoverChanged(OverlayWindow *, bool in) {
-    hovered_ = std::max(0, hovered_ + (in ? 1 : -1));
+void OverlayHub::hoverChanged(OverlayWindow *w, bool in) {
+    if (in ? hovered_.contains(w) : !hovered_.remove(w))
+        return;
     if (in) {
+        hovered_.insert(w);
         lingerTimer_.stop();
         lockLinger_ = false;
-    } else if (hovered_ == 0 && clickThrough_) {
+    } else if (hovered_.isEmpty() && clickThrough_) {
         lockLinger_ = true;
         lingerTimer_.start();
     }

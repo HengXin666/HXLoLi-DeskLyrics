@@ -97,6 +97,7 @@ void OverlayWindow::unmap() {
     hide();
     destroy();
     hot_.reset();
+    hub_->hoverChanged(this, false); // destroy() 不发 Leave
     qInfo("[window] unmapped %s", qPrintable(output_->name()));
 }
 
