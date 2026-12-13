@@ -1,4 +1,4 @@
-// 选项下拉 (排序, 新建类型): 自绘深色圆角浮层, 当前项粉色带勾, 悬停高亮; 替掉 Basic 风格的白底 Menu
+// 选项下拉 (排序, 新建类型) 与文件树的右键菜单: 自绘深色圆角浮层, 当前项粉色带勾, 悬停高亮; 替掉 Basic 风格的白底 Menu
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -6,7 +6,8 @@ import QtQuick.Layouts
 Popup {
     id: menu
     property var options: []
-    property int current: 0
+    property int current: 0         // -1 表示没有当前项 (右键菜单)
+    property int dangerIndex: -1     // 危险操作 (删除) 用红字
     signal picked(int index)
 
     padding: 6
@@ -55,7 +56,7 @@ Popup {
                     Text {
                         Layout.fillWidth: true
                         text: item.modelData
-                        color: item.on ? Theme.accent : Theme.text
+                        color: item.on ? Theme.accent : item.index === menu.dangerIndex ? Theme.danger : Theme.text
                         font.pixelSize: 13
                     }
                     IconButton { visible: item.on; size: 16; iconSize: 16; path: Theme.icon.check; enabled: false; active: true; opacity: 1 }

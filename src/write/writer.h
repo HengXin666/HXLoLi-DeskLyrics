@@ -2,6 +2,7 @@
 // 文件, 配置, 新建, 图片, 外部编辑器, 精确预览, 发布, snippets, 编辑器选项; 标签页与光标等编辑状态由网页报上来
 #pragma once
 
+#include "write/vscode_theme.h"
 #include "write/write_config.h"
 
 #include <QJsonArray>
@@ -34,6 +35,8 @@ class Writer : public QObject {
     Q_PROPERTY(bool followVscode READ followVscode WRITE setFollowVscode NOTIFY configChanged)
     Q_PROPERTY(QString vscodeSettings READ vscodeSettings WRITE setVscodeSettings NOTIFY configChanged)
     Q_PROPERTY(QString vscodeStatus READ vscodeStatus NOTIFY configChanged)
+    // VSCode 配色主题给文件树用的部分 {theme, type, colors, icons}; 没沿用或没找到时 theme 为空
+    Q_PROPERTY(QJsonObject look READ look NOTIFY lookChanged)
     // 网页报上来的: 标签 [{rel, name, dirty}] 与其余编辑状态 {active, saved, words, line, column, conflict, ready};
     // 分开是为了光标移动时标签栏不重建
     Q_PROPERTY(QJsonArray tabs READ tabs NOTIFY tabsChanged)
@@ -72,6 +75,7 @@ public:
     QString vscodeSettings() const;
     void setVscodeSettings(const QString &path);
     QString vscodeStatus() const;
+    QJsonObject look() const;
     QJsonArray tabs() const { return tabs_; }
     QJsonObject doc() const { return doc_; }
     QJsonObject exactState() const;
@@ -96,7 +100,15 @@ public:
     Q_INVOKABLE QJsonObject info() const;
     // Monaco 选项: 本程序的默认值, 开了沿用 VSCode 时叠上 VSCode 的编辑器设置
     Q_INVOKABLE QJsonObject editorOptions(const QString &language) const;
+    // 编辑器用的 VSCode 主题 {name, type, colors, tokenColors}; 没有时为空
+    Q_INVOKABLE QJsonObject editorTheme() const;
+    // 文件树一行的 VSCode 图标主题图标 (file:// 地址), 没有时为空
+    Q_INVOKABLE QString fileIcon(const QString &name, bool dir, bool open, bool root) const;
     Q_INVOKABLE QJsonArray list(const QString &rel) const;
+    // 文件树右键菜单: 成功返回 {rel}, 失败返回 {error} 并发 toast; 打开的标签跟着改名或关掉
+    Q_INVOKABLE QJsonObject createEntry(const QString &parentRel, const QString &name, bool dir);
+    Q_INVOKABLE QJsonObject renameEntry(const QString &rel, const QString &name);
+    Q_INVOKABLE QJsonObject removeEntry(const QString &rel);
     Q_INVOKABLE QJsonObject read(const QString &rel) const;
     Q_INVOKABLE QJsonObject write(const QString &rel, const QString &text, double mtime);
     Q_INVOKABLE QJsonObject stat(const QString &rel) const;
@@ -121,6 +133,7 @@ signals:
     void exactChanged(const QJsonObject &state);
     void publishChanged();
     void configChanged();
+    void lookChanged();
     void tabsChanged();
     void docChanged();
     void toast(const QString &text, bool error);
@@ -133,6 +146,7 @@ private:
     QJsonObject ui() const { return cfg_.value(QStringLiteral("ui")).toObject(); }
     void setUi(const QString &key, const QJsonValue &v);
     void apply(const QJsonObject &cfg);
+    void refreshLook();
 
     QString webDir_;
     QJsonObject cfg_;
@@ -143,6 +157,7 @@ private:
     QJsonArray tabs_;
     QJsonObject doc_;
     bool pageReady_ = false;
+    VscodeLook look_;
 };
 
 // 网页资源目录: $HXDL_WRITE_WEB, 构建目录的 share/, 安装后的 ../share/; 没有时为空

@@ -1,4 +1,4 @@
-// 侧栏项, 也是写作页文件树的行: 可带封面或图标, 右侧数量; 悬停与选中带过渡
+// 侧栏项, 也是写作页文件树的行: 可带封面, 矢量图标或图片图标, 右侧数量; 悬停与选中带过渡; 文件树里可原地改名
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -13,12 +13,25 @@ Rectangle {
     property bool selected: false
     property int indent: 0         // 文件树的层级缩进
     property bool dense: false     // 文件树用的矮行
+    property url iconSource: ""    // 图片图标 (文件树的 VSCode 图标), 有时代替 icon
+    property bool editing: false   // 原地改名: 文字换成输入框
+    property string editText: ""
+    // 文件树按 VSCode 主题换色, 侧栏用默认的主窗口配色
+    property color fillSelected: Theme.accentSoft
+    property color fillHover: Theme.surface1
+    property color ink: Theme.textDim
+    property color inkHover: Theme.text
+    property color inkSelected: Theme.accent
+    property color bar: Theme.accent
     signal clicked()
+    signal menuRequested(real x, real y)
+    signal edited(string text)
+    signal editCanceled()
 
     Layout.fillWidth: true
     implicitHeight: showCover ? 44 : dense ? 30 : 36
     radius: Theme.radiusSm
-    color: selected ? Theme.accentSoft : (area.containsMouse ? Theme.surface1 : "transparent")
+    color: selected ? fillSelected : (area.containsMouse || editing ? fillHover : "transparent")
     Behavior on color { ColorAnimation { duration: Theme.dur } }
 
     // 选中时左侧的主色竖条
@@ -28,7 +41,7 @@ Rectangle {
         radius: 2
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        color: Theme.accent
+        color: nav.bar
         Behavior on height { NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
     }
 
@@ -44,26 +57,47 @@ Rectangle {
         }
         Shape {
             id: navIcon
-            visible: !nav.showCover && nav.icon !== ""
+            visible: !nav.showCover && nav.icon !== "" && nav.iconSource.toString() === ""
             readonly property int px: nav.dense ? 16 : 18
             Layout.preferredWidth: px
             Layout.preferredHeight: px
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeWidth: -1
-                fillColor: nav.selected ? Theme.accent : Theme.textDim
+                fillColor: nav.selected ? nav.inkSelected : nav.ink
                 scale: Qt.size(navIcon.px / 24, navIcon.px / 24)
                 PathSvg { path: nav.icon }
             }
         }
+        Image {
+            visible: !nav.showCover && nav.iconSource.toString() !== ""
+            source: nav.iconSource
+            readonly property int px: nav.dense ? 16 : 18
+            sourceSize: Qt.size(px * 2, px * 2)
+            Layout.preferredWidth: px
+            Layout.preferredHeight: px
+            asynchronous: true
+        }
         Text {
             id: label
+            visible: !nav.editing
             Layout.fillWidth: true
             text: nav.text
-            color: nav.selected ? Theme.accent : (area.containsMouse ? Theme.text : Theme.textDim)
+            color: nav.selected ? nav.inkSelected : (area.containsMouse ? nav.inkHover : nav.ink)
             font.pixelSize: 13
             elide: Text.ElideRight
             Behavior on color { ColorAnimation { duration: Theme.dur } }
+        }
+        FieldBox {
+            id: editor
+            visible: nav.editing
+            Layout.fillWidth: true
+            implicitHeight: nav.implicitHeight - 6
+            // 回车或失焦提交, 同 VSCode; Esc 放弃
+            property bool done: false
+            onAccepted: { done = true; nav.edited(text); }
+            onEditingFinished: if (!done && nav.editing) { done = true; nav.edited(text); }
+            Keys.onEscapePressed: { done = true; nav.editCanceled(); }
         }
         Text {
             visible: nav.count >= 0
@@ -76,8 +110,18 @@ Rectangle {
         id: area
         anchors.fill: parent
         hoverEnabled: true
+        enabled: !nav.editing
         cursorShape: Qt.PointingHandCursor
-        onClicked: nav.clicked()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: e => e.button === Qt.RightButton ? nav.menuRequested(e.x, e.y) : nav.clicked()
+    }
+    onEditingChanged: if (editing) {
+        editor.done = false;
+        editor.text = editText;
+        editor.field.forceActiveFocus();
+        // 文件名先选中扩展名之前的部分, 同 VSCode
+        const dot = editText.lastIndexOf(".");
+        editor.field.select(0, dot > 0 ? dot : editText.length);
     }
     ToolTipLite { text: nav.text; shown: area.containsMouse && label.truncated }
 }
