@@ -3,6 +3,7 @@
 #include "app/app_names.h"
 #include "write/blog_render.h"
 #include "write/exact_preview.h"
+#include "write/git_repo.h"
 #include "write/posts.h"
 #include "write/proc.h"
 #include "write/publisher.h"
@@ -47,11 +48,23 @@ QString findWebDir() {
 
 Writer::Writer(QObject *parent)
     : QObject(parent), webDir_(findWebDir()), cfg_(loadConfig()), p_(activeProfile(cfg_)),
-      exact_(new ExactPreview(this)), render_(new BlogRender(this)), pub_(new Publisher(this)) {
+      exact_(new ExactPreview(this)), render_(new BlogRender(this)), pub_(new Publisher(this)),
+      git_(new GitRepo(this)) {
     connect(exact_, &ExactPreview::changed, this, &Writer::exactChanged);
     connect(render_, &BlogRender::event, this, &Writer::previewEvent);
     connect(pub_, &Publisher::changed, this, &Writer::publishChanged);
+    connect(git_, &GitRepo::changed, this, &Writer::gitChanged);
+    connect(this, &Writer::lookChanged, this, &Writer::gitChanged);
+    watchGit();
     refreshLook();
+}
+
+void Writer::watchGit() {
+    QStringList dirs;
+    for (const QString &t : std::as_const(p_.tree))
+        if (const QString abs = resolveInRepo(p_, t); !abs.isEmpty())
+            dirs << abs;
+    git_->setRoot(p_.repo, dirs);
 }
 
 bool Writer::busy() const {
@@ -122,6 +135,7 @@ void Writer::apply(const QJsonObject &cfg) {
     }
     cfg_ = cfg;
     p_ = activeProfile(cfg_);
+    watchGit();
     emit configChanged();
     refreshLook();
 }
@@ -146,11 +160,13 @@ void Writer::setLayout(const QString &key, const QJsonValue &value) {
 
 void Writer::reload() {
     refreshLook();
+    git_->refresh();
     const QJsonObject cfg = loadConfig();
     if (cfg == cfg_)
         return;
     cfg_ = cfg;
     p_ = activeProfile(cfg_);
+    watchGit();
     emit configChanged();
     refreshLook();
 }

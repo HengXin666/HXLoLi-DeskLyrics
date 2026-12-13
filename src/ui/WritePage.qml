@@ -237,7 +237,9 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: tab.modelData.name
-                                color: tab.on || tabHover.hovered ? Theme.text : Theme.textDim
+                                // Git 状态色, 同文件树与 VSCode 的标签
+                                readonly property string mark: (writer.git.files || {})[tab.modelData.rel] || ""
+                                color: mark !== "" ? writer.git.colors[mark] : tab.on || tabHover.hovered ? Theme.text : Theme.textDim
                                 font.pixelSize: 12
                                 elide: Text.ElideMiddle
                             }

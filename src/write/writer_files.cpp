@@ -2,6 +2,7 @@
 #include "write/writer.h"
 
 #include "write/entries.h"
+#include "write/git_repo.h"
 #include "write/posts.h"
 
 #include <QDir>
@@ -67,6 +68,21 @@ QJsonObject Writer::read(const QString &rel) const {
             {QStringLiteral("dirUrl"), QUrl::fromLocalFile(QFileInfo(abs).absolutePath() + u'/').toString()}};
 }
 
+QJsonObject Writer::gitBase(const QString &rel) const {
+    if (resolveInRepo(p_, rel).isEmpty())
+        return {};
+    const GitRepo::Base b = git_->headText(rel);
+    if (!b.ok)
+        return {};
+    return {{QStringLiteral("text"), QString::fromUtf8(b.text)}};
+}
+
+QJsonObject Writer::git() const {
+    QJsonObject s = git_->state();
+    s[QStringLiteral("colors")] = gitColors(look_.colors, look_.type);
+    return s;
+}
+
 QJsonObject Writer::stat(const QString &rel) const {
     const QString abs = resolveInRepo(p_, rel);
     return {{QStringLiteral("exists"), !abs.isEmpty() && QFileInfo::exists(abs)},
@@ -84,6 +100,7 @@ QJsonObject Writer::write(const QString &rel, const QString &text, double mtime)
     const QByteArray data = text.toUtf8();
     if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size() || !f.commit())
         return {{QStringLiteral("error"), f.errorString()}};
+    git_->refresh();
     return {{QStringLiteral("mtime"), mtimeOf(abs)}};
 }
 
@@ -102,6 +119,7 @@ QJsonObject Writer::createEntry(const QString &parentRel, const QString &name, b
         post({{QStringLiteral("type"), QStringLiteral("open")}, {QStringLiteral("rel"), r.rel}});
     else if (!dir)
         emit toast(QStringLiteral("已新建 %1; 文件树只列 .md 与 .mdx").arg(r.rel), false);
+    git_->refresh();
     return resultOf(r);
 }
 
@@ -113,6 +131,7 @@ QJsonObject Writer::renameEntry(const QString &rel, const QString &name) {
         post({{QStringLiteral("type"), QStringLiteral("moved")},
               {QStringLiteral("from"), rel},
               {QStringLiteral("to"), r.rel}});
+    git_->refresh();
     return resultOf(r);
 }
 
@@ -123,6 +142,7 @@ QJsonObject Writer::removeEntry(const QString &rel) {
     else {
         post({{QStringLiteral("type"), QStringLiteral("removed")}, {QStringLiteral("rel"), rel}});
         emit toast(QStringLiteral("已移到回收站: ") + rel, false);
+        git_->refresh();
     }
     return resultOf(r);
 }

@@ -1,5 +1,6 @@
 // 写作页左侧的文件树: 配置里的目录, 展开时才列子项 (writer.list), 打开的文档跟着展开并高亮;
-// 右键新建文件, 新建文件夹, 原地重命名, 删除 (进回收站); 行的颜色与图标沿用 VSCode 主题 (writer.look), 没有时用主窗口配色
+// 右键新建文件, 新建文件夹, 原地重命名, 删除 (进回收站); 行的颜色与图标沿用 VSCode 主题 (writer.look), 没有时用主窗口配色;
+// Git 状态同 VSCode: 名字上色, 文件右侧字母, 含改动的文件夹带圆点, 被忽略的变暗 (writer.git)
 import QtQuick
 import QtQuick.Controls.Basic
 
@@ -10,6 +11,19 @@ ListView {
 
     readonly property var vs: writer.look.colors || ({})
     function vsColor(key, fallback) { return vs[key] !== undefined ? vs[key] : fallback; }
+    // 这一行的 Git 字母 (M A R U D ! I), 没有改动时为空
+    function gitMark(rel, dir) {
+        const g = writer.git;
+        if (!g.files)
+            return "";
+        const own = dir ? g.dirs[rel] : g.files[rel];
+        if (own)
+            return own;
+        for (const d in g.under)
+            if (rel === d || rel.startsWith(d + "/"))
+                return g.under[d];
+        return "";
+    }
 
     clip: true
     spacing: 1
@@ -179,6 +193,8 @@ ListView {
         required property bool open
         required property bool renaming
         required property string draft
+        readonly property string mark: tree.gitMark(rel, dir)
+        readonly property color markColor: mark !== "" ? writer.git.colors[mark] : "transparent"
         width: ListView.view.width - 10
         dense: true
         indent: depth * 14
@@ -190,9 +206,11 @@ ListView {
         editText: draft
         fillSelected: tree.vsColor("list.activeSelectionBackground", Theme.accentSoft)
         fillHover: tree.vsColor("list.hoverBackground", Theme.surface1)
-        ink: tree.vsColor("sideBar.foreground", Theme.textDim)
-        inkHover: tree.vsColor("list.hoverForeground", Theme.text)
-        inkSelected: tree.vsColor("list.activeSelectionForeground", Theme.accent)
+        ink: mark !== "" ? markColor : tree.vsColor("sideBar.foreground", Theme.textDim)
+        inkHover: mark !== "" ? markColor : tree.vsColor("list.hoverForeground", Theme.text)
+        inkSelected: mark !== "" ? markColor : tree.vsColor("list.activeSelectionForeground", Theme.accent)
+        badge: mark === "" || mark === "I" ? "" : dir ? "●" : mark
+        badgeColor: markColor
         onClicked: {
             if (!dir)
                 tree.openFile(rel);

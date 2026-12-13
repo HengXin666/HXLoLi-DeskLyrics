@@ -86,7 +86,10 @@ const handlers = {
 function under(rel, from) { return rel === from || rel.startsWith(from + '/'); }
 
 function moveTabs(from, to) {
-  for (const t of S.tabs) if (under(t.rel, from)) t.rel = to + t.rel.slice(from.length);
+  for (const t of S.tabs.filter((x) => under(x.rel, from))) {
+    t.rel = to + t.rel.slice(from.length);
+    gitLoadBase(t);
+  }
   tabsChanged();
 }
 

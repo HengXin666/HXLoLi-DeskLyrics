@@ -1,4 +1,4 @@
-// 侧栏项, 也是写作页文件树的行: 可带封面, 矢量图标或图片图标, 右侧数量; 悬停与选中带过渡; 文件树里可原地改名
+// 侧栏项, 也是写作页文件树的行: 可带封面, 矢量图标或图片图标, 右侧数量或 Git 徽标; 悬停与选中带过渡; 文件树里可原地改名
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -16,6 +16,8 @@ Rectangle {
     property url iconSource: ""    // 图片图标 (文件树的 VSCode 图标), 有时代替 icon
     property bool editing: false   // 原地改名: 文字换成输入框
     property string editText: ""
+    property string badge: ""     // 文件树的 Git 状态字母, 文件夹是圆点
+    property color badgeColor: ink
     // 文件树按 VSCode 主题换色, 侧栏用默认的主窗口配色
     property color fillSelected: Theme.accentSoft
     property color fillHover: Theme.surface1
@@ -98,6 +100,12 @@ Rectangle {
             onAccepted: { done = true; nav.edited(text); }
             onEditingFinished: if (!done && nav.editing) { done = true; nav.edited(text); }
             Keys.onEscapePressed: { done = true; nav.editCanceled(); }
+        }
+        Text {
+            visible: nav.badge !== "" && !nav.editing
+            text: nav.badge
+            color: nav.badgeColor
+            font.pixelSize: 11
         }
         Text {
             visible: nav.count >= 0
