@@ -1,5 +1,7 @@
 #include "assets/fetcher.h"
 
+#include "app/app_names.h"
+
 #include <QFile>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -28,7 +30,7 @@ Fetcher::Fetcher(QNetworkAccessManager *nam, proto::Cdn cdn, QStringList localRo
 void Fetcher::request(const QUrl &url, const QString &source, std::function<void(FetchResult)> done) {
     QNetworkRequest req(url);
     req.setTransferTimeout(kTransferTimeoutMs);
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("hx-desk-lyrics"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, kAppId);
     QNetworkReply *reply = nam_->get(req);
     connect(reply, &QNetworkReply::finished, this, [reply, source, done = std::move(done)] {
         reply->deleteLater();

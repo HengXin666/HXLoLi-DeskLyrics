@@ -1,4 +1,4 @@
-// 写作窗口的配置: ~/.config/hx-desk-lyrics/write.json, 一个或多个博客 profile; 只有这里读写该文件
+// 写作窗口的配置: ~/.config/hxloli-studio/write.json, 一个或多个博客 profile; 只有这里读写该文件
 #pragma once
 
 #include <QJsonObject>

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(hx-desk-lyrics VERSION 1.1.0 LANGUAGES C CXX)
+project(hxloli-studio VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -73,10 +73,11 @@ find_package(taglib 2 REQUIRED)
 target_link_libraries(hxdl_player PUBLIC hxdl_lyrics Qt6::Multimedia Qt6::Network TagLib::tag)
 target_compile_options(hxdl_player PRIVATE -Wall -Wextra)
 
-add_executable(hx-desk-lyrics
+add_executable(hxloli-studio
     src/app/main.cpp
     src/app/app.cpp
     src/app/app.h
+    src/app/app_names.h
     src/app/cli.cpp
     src/app/cli.h
     src/app/config.cpp
@@ -85,6 +86,8 @@ add_executable(hx-desk-lyrics
     src/app/controller.h
     src/app/lyrics_session.cpp
     src/app/lyrics_session.h
+    src/app/migrate.cpp
+    src/app/migrate.h
     src/app/tray.cpp
     src/app/tray.h
     src/app/writer_launch.cpp
@@ -101,7 +104,7 @@ add_executable(hx-desk-lyrics
 
 # 主窗口 (QML), 资源前缀 qrc:/qt/qml/HxMusic/
 set_source_files_properties(src/ui/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-qt_add_qml_module(hx-desk-lyrics
+qt_add_qml_module(hxloli-studio
     URI HxMusic
     VERSION 1.0
     QML_FILES
@@ -125,13 +128,13 @@ qt_add_qml_module(hx-desk-lyrics
         src/ui/MarqueeText.qml
 )
 # 图标由 tools/make-icons.py 从博客 logo 生成
-qt_add_resources(hx-desk-lyrics "icons"
+qt_add_resources(hxloli-studio "icons"
     PREFIX "/icons"
     BASE assets/icons
-    FILES assets/icons/hx-desk-lyrics.png
+    FILES assets/icons/hxloli-studio.png
 )
 # 浮窗控制条图标, 取自 HX-Music (HX-Music-Client/resources/icons)
-qt_add_resources(hx-desk-lyrics "overlay-icons"
+qt_add_resources(hxloli-studio "overlay-icons"
     PREFIX "/overlay"
     BASE assets/overlay
     FILES
@@ -141,7 +144,7 @@ qt_add_resources(hx-desk-lyrics "overlay-icons"
         assets/overlay/close.svg
 )
 
-target_link_libraries(hx-desk-lyrics PRIVATE
+target_link_libraries(hxloli-studio PRIVATE
     hxdl_output
     hxdl_window
     hxdl_lyrics
@@ -153,13 +156,13 @@ target_link_libraries(hx-desk-lyrics PRIVATE
     Qt6::QuickControls2
     KF6::StatusNotifierItem
 )
-target_compile_options(hx-desk-lyrics PRIVATE -Wall -Wextra)
+target_compile_options(hxloli-studio PRIVATE -Wall -Wextra)
 target_compile_options(hxdl_lyrics PRIVATE -Wall -Wextra)
 # fork 的 fontconfig/freetype/harfbuzz 静态库不导出: Qt 自己用系统的那份, 两边互不串
-target_link_options(hx-desk-lyrics PRIVATE -Wl,--exclude-libs,ALL)
-target_compile_definitions(hx-desk-lyrics PRIVATE PROJECT_VERSION="${PROJECT_VERSION}")
+target_link_options(hxloli-studio PRIVATE -Wl,--exclude-libs,ALL)
+target_compile_definitions(hxloli-studio PRIVATE PROJECT_VERSION="${PROJECT_VERSION}")
 
-install(TARGETS hx-desk-lyrics RUNTIME DESTINATION bin)
+install(TARGETS hxloli-studio RUNTIME DESTINATION bin)
 
 # 写作窗口: 插件库 (QtWebEngine) 由 --write 进程按需加载, 主程序不链接它; 网页依赖由 npm 按 package-lock 取, 运行时离线
 option(HXDL_WRITER "build the blog writing window (QtWebEngine plugin + offline web assets)" ON)
@@ -191,7 +194,7 @@ if(HXDL_WRITER)
 
     set(HXDL_WEB_SRC ${CMAKE_SOURCE_DIR}/src/write/web)
     set(HXDL_WEB_NPM ${CMAKE_BINARY_DIR}/write-npm)
-    set(HXDL_WEB_OUT ${CMAKE_BINARY_DIR}/share/hx-desk-lyrics/write)
+    set(HXDL_WEB_OUT ${CMAKE_BINARY_DIR}/share/hxloli-studio/write)
     file(GLOB HXDL_WEB_FILES CONFIGURE_DEPENDS ${HXDL_WEB_SRC}/*.html ${HXDL_WEB_SRC}/*.js ${HXDL_WEB_SRC}/*.css)
     add_custom_command(
         OUTPUT ${HXDL_WEB_NPM}/node_modules/.package-lock.json
@@ -210,8 +213,8 @@ if(HXDL_WRITER)
     )
     add_custom_target(hxdl-write-web ALL DEPENDS ${HXDL_WEB_OUT}/index.html)
     add_dependencies(hxdl-write hxdl-write-web)
-    install(TARGETS hxdl-write LIBRARY DESTINATION lib/hx-desk-lyrics)
-    install(DIRECTORY ${HXDL_WEB_OUT} DESTINATION share/hx-desk-lyrics)
+    install(TARGETS hxdl-write LIBRARY DESTINATION lib/hxloli-studio)
+    install(DIRECTORY ${HXDL_WEB_OUT} DESTINATION share/hxloli-studio)
 endif()
-install(FILES assets/hx-desk-lyrics.desktop DESTINATION share/applications)
+install(FILES assets/hxloli-studio.desktop DESTINATION share/applications)
 install(DIRECTORY assets/icons/hicolor DESTINATION share/icons)

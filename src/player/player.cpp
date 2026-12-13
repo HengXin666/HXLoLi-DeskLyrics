@@ -1,5 +1,7 @@
 #include "player/player.h"
 
+#include "app/app_names.h"
+
 #include <QAudioOutput>
 #include <QDateTime>
 #include <QDir>
@@ -31,8 +33,8 @@ constexpr qint64 kResyncMs = 120;
 constexpr qint64 kRestartMs = 3000;
 
 QString prefsPath() {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) +
-           QStringLiteral("/hx-desk-lyrics/player.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QLatin1Char('/') + kAppId +
+           QStringLiteral("/player.json");
 }
 
 } // namespace
@@ -160,7 +162,7 @@ const LibraryTrack *Player::track() const {
 
 QString Player::title() const {
     const auto *t = track();
-    return t ? t->title : QStringLiteral("HXLoLi Music");
+    return t ? t->title : kDisplayName;
 }
 
 QString Player::artist() const {
@@ -398,7 +400,7 @@ void Player::download(const LibraryTrack &t, const QString &rel, const QString &
         return;
     }
     QNetworkRequest req(url);
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("hx-desk-lyrics"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, kAppId);
     QNetworkReply *reply = nam_->get(req);
     dl_ = reply;
     setStatus(QStringLiteral("缓冲中"));

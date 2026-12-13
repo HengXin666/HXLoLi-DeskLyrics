@@ -1,6 +1,8 @@
 // 入口: 解析命令行, 读配置, 已有实例时把它的窗口叫出来, 否则启动播放器, 浮层与托盘; 写作参数另走写作进程
 #include "app/app.h"
+#include "app/app_names.h"
 #include "app/cli.h"
+#include "app/migrate.h"
 #include "app/writer_launch.h"
 
 #include <QApplication>
@@ -21,22 +23,22 @@ int main(int argc, char *argv[]) {
         const QByteArray a(argv[i]);
         if (a == "--toggle" || a == "--next" || a == "--prev" || a.startsWith("--play") || a.startsWith("--seek")) {
             QCoreApplication core(argc, argv);
-            QCoreApplication::setApplicationName(QStringLiteral("hx-desk-lyrics"));
+            QCoreApplication::setApplicationName(hxdl::kAppId);
             const auto cli = hxdl::parseCli(QCoreApplication::arguments());
             if (!cli)
                 return 2;
             if (hxdl::App::handOffToRunning(cli->command))
                 return 0;
-            std::fprintf(stderr, "hx-desk-lyrics: no running instance\n");
+            std::fprintf(stderr, "%s: no running instance\n", qPrintable(hxdl::kAppId));
             return 1;
         }
     }
     QApplication app(argc, argv);
-    QApplication::setApplicationName(QStringLiteral("hx-desk-lyrics"));
-    QApplication::setApplicationDisplayName(QStringLiteral("HXLoLi Music"));
+    QApplication::setApplicationName(hxdl::kAppId);
+    QApplication::setApplicationDisplayName(hxdl::kDisplayName);
     QApplication::setApplicationVersion(QStringLiteral(PROJECT_VERSION));
-    QApplication::setDesktopFileName(QStringLiteral("hx-desk-lyrics"));
-    QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/hx-desk-lyrics.png")));
+    QApplication::setDesktopFileName(hxdl::kAppId);
+    QApplication::setWindowIcon(QIcon(hxdl::kAppIcon));
     QApplication::setQuitOnLastWindowClosed(false);
     // 主窗口自己画全部控件, 不跟系统 (Breeze) 风格走
     QQuickStyle::setStyle(QStringLiteral("Basic"));
@@ -49,6 +51,7 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
+    hxdl::migrateLegacyDirs();
     hxdl::OverlayConfig cfg = hxdl::loadConfig();
     const bool changed = !cli->pinConnector.isEmpty() || cli->anchor || cli->margin || cli->size || cli->overlayLayer ||
                          cli->locked || cli->port || cli->maxFps;
@@ -56,7 +59,7 @@ int main(int argc, char *argv[]) {
         return 2;
     if (changed) {
         if (!hxdl::saveConfig(cfg)) {
-            std::fprintf(stderr, "hx-desk-lyrics: cannot write %s\n", qPrintable(hxdl::configPath()));
+            std::fprintf(stderr, "%s: cannot write %s\n", qPrintable(hxdl::kAppId), qPrintable(hxdl::configPath()));
             return 1;
         }
         qInfo("[app] config saved to %s", qPrintable(hxdl::configPath()));
@@ -70,6 +73,7 @@ int main(int argc, char *argv[]) {
     if (cli->command != "show")
         return 1; // 遥控命令却没有实例在跑
 
+    hxdl::migrateLegacyAutostart();
     hxdl::App hub({cfg, !cli->noTray, cli->startHidden});
     hub.start();
     return app.exec();

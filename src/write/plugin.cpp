@@ -1,5 +1,7 @@
 // 写作插件的入口: 主程序在 --write 进程里用 QLibrary 加载本库, 播放器进程从不加载 QtWebEngine
 #include "write/bridge.h"
+
+#include "app/app_names.h"
 #include "write/writer_window.h"
 
 #include <QApplication>
@@ -68,7 +70,7 @@ void smoke(const QString &png) {
 extern "C" Q_DECL_EXPORT bool hxdlWriteStart(const QStringList &args) {
     const QString web = hxdl::write::findWebDir();
     if (web.isEmpty()) {
-        std::fprintf(stderr, "hx-desk-lyrics: writer web assets not found (set HXDL_WRITE_WEB)\n");
+        std::fprintf(stderr, "%s: writer web assets not found (set HXDL_WRITE_WEB)\n", qPrintable(hxdl::kAppId));
         return false;
     }
     window = new hxdl::write::WriterWindow(web);

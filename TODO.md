@@ -1,8 +1,8 @@
-# HXLoLi-DeskLyrics TODO
+# HXLoLi-Studio TODO
 
 ## 已完成 (M4 播放器, feat/player)
 
-- 独立播放器 HXLoLi Music: QML 主窗口 (博客暗色令牌), 曲库 = 博客 playlist.json (tag 取自 HXLoLi 主线 data/musicCdnVersion.ts) + 本地目录扫描 (同名 .ass / 名.标签.ass, 同名或 cover.* 封面); 远程音频整首下到 ~/.cache/hx-desk-lyrics/audio 再放 (CF 不支持 Range), 本机 HXLoLi-Music 仓库有的直接读盘
+- 独立播放器 HXLoLi Studio: QML 主窗口 (博客暗色令牌), 曲库 = 博客 playlist.json (tag 取自 HXLoLi 主线 data/musicCdnVersion.ts) + 本地目录扫描 (同名 .ass / 名.标签.ass, 同名或 cover.* 封面); 远程音频整首下到 ~/.cache/hxloli-studio/audio 再放 (CF 不支持 Range), 本机 HXLoLi-Music 仓库有的直接读盘
 - 歌词来源两路: 博客页面 (WebSocket) 与本机播放器, 最后发曲目的那个拥有时钟; 本地 ASS 用同目录字体
 - 浮窗照 HX-Music LyricsWindow.qml: 整屏透明 layer surface + 输入掩码, 歌词框在其中拖动/拖边缩放, 拖到别的屏松手即换屏并钉住; 控制条 (上一首 播放 下一首 重播 | 偏移 -0.5 +0.5 锁 | 居中 铺满 关闭), 右键选歌/歌词版本
 - 浮窗比整首歌最大裁剪范围大时画布按 0.25 档放大 (最多 3 倍), 歌词跟着框变大且清晰; 不放大时与博客逐像素一致
@@ -21,7 +21,7 @@
 - 按簇合成 (`render/RESULTS.md` 第 7 节): 与博客 wasm 13/13 逐字节相同; Bravely You 单核 14.9% -> 9.4% (bench)
 - WebSocket 服务 `ws://127.0.0.1:47821`, 协议 v1 (hello/track/state/seek/stop, 回 status), Origin 白名单
 - 播放时钟: 扣掉传输延迟, 单调时钟外推, <40 ms 平滑 500 ms, 否则立即对齐
-- 加载与缓存 `~/.cache/hx-desk-lyrics`: files/<tag>/..., <trackId>/<lyricKey>@<tag>/fonts; CF -> jsDelivr -> 本机仓库; 大 ASS 走 gzip
+- 加载与缓存 `~/.cache/hxloli-studio`: files/<tag>/..., <trackId>/<lyricKey>@<tag>/fonts; CF -> jsDelivr -> 本机仓库; 大 ASS 走 gzip
 - 状态: idle/loading/playing/paused/hidden/error; 暂停, 无字幕, 显示器不在时零唤醒
 - 博客侧: issue #250, PR (feat/desk-lyrics-bridge) 「桌面歌词」开关
 - 实机 (tools/m3-live.cjs): 暂停截图浮层与博客同一帧一致; 漂移 160 个样本 mean |d| 5.1 ms, max 38.2 ms; CPU Bravely 播放 14-21% 单核, 暂停 0.00%
@@ -47,7 +47,7 @@
 ## 使用
 
 ```bash
-cmake --build build && ./build/hx-desk-lyrics          # 停止: pkill -x hx-desk-lyrics
+cmake --build build && ./build/hxloli-studio          # 停止: pkill -x hxloli-studio
 # 博客开发服务器 http://localhost:3400/HXLoLi/ (停止: pkill -f "start --port 3400"), 播放器面板点「桌面歌词」
 ```
 

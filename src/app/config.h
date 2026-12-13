@@ -1,4 +1,4 @@
-// ~/.config/hx-desk-lyrics/config.json 的读写
+// ~/.config/hxloli-studio/config.json 的读写
 #pragma once
 
 #include "output/output_identity.h"

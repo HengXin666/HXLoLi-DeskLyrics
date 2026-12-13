@@ -1,5 +1,8 @@
 #include "app/writer_launch.h"
 
+#include "app/app_names.h"
+#include "app/migrate.h"
+
 #include <QApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -21,13 +24,13 @@ using CommandFn = void (*)(const QStringList &);
 using StopFn = void (*)();
 
 QString serverName() {
-    return QStringLiteral("hx-desk-lyrics-write-") + qEnvironmentVariable("USER", QStringLiteral("user"));
+    return kAppId + QStringLiteral("-write-") + qEnvironmentVariable("USER", QStringLiteral("user"));
 }
 
 QString pluginPath() {
     const QString app = QCoreApplication::applicationDirPath();
-    for (const QString &p :
-         {app + QStringLiteral("/libhxdl-write.so"), app + QStringLiteral("/../lib/hx-desk-lyrics/libhxdl-write.so")})
+    for (const QString &p : {app + QStringLiteral("/libhxdl-write.so"),
+                             app + QStringLiteral("/../lib/") + kAppId + QStringLiteral("/libhxdl-write.so")})
         if (QFileInfo::exists(p))
             return QDir::cleanPath(p);
     return {};
@@ -63,19 +66,20 @@ int runWriter(int argc, char *argv[]) {
     // QtWebEngine 从插件加载时要求在建 QApplication 之前打开共享 GL 上下文
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
     QApplication app(argc, argv);
-    QApplication::setApplicationName(QStringLiteral("hx-desk-lyrics"));
-    QApplication::setApplicationDisplayName(QStringLiteral("HXLoLi Music"));
+    QApplication::setApplicationName(kAppId);
+    QApplication::setApplicationDisplayName(kDisplayName);
     QApplication::setApplicationVersion(QStringLiteral(PROJECT_VERSION));
-    QApplication::setDesktopFileName(QStringLiteral("hx-desk-lyrics"));
-    QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/hx-desk-lyrics.png")));
+    QApplication::setDesktopFileName(kAppId);
+    QApplication::setWindowIcon(QIcon(kAppIcon));
     const QStringList args = QApplication::arguments();
     if (handOff(args))
         return 0;
+    migrateLegacyDirs();
 
     const QString path = pluginPath();
     QLibrary lib(path);
     if (path.isEmpty() || !lib.load()) {
-        std::fprintf(stderr, "hx-desk-lyrics: writer plugin not available: %s\n",
+        std::fprintf(stderr, "%s: writer plugin not available: %s\n", qPrintable(kAppId),
                      qPrintable(path.isEmpty() ? QStringLiteral("libhxdl-write.so not found") : lib.errorString()));
         return 1;
     }

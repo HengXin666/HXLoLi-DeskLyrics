@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HXLoLi Music · KDE Wayland 桌面歌词</title>
-<meta name="description" content="KDE Plasma 6 Wayland 上的桌面歌词播放器: 透明置顶, 点击穿透, 多屏拖动, 按 EDID 记住显示器, ASS 歌词与 HXLoLi 博客逐像素一致">
-<meta property="og:title" content="HXLoLi Music · KDE Wayland 桌面歌词">
+<title>HXLoLi Studio · 博客写作与 KDE Wayland 桌面歌词</title>
+<meta name="description" content="HXLoLi 博客的本地客户端 (原 HXLoLi-DeskLyrics): 写作与一键发布, 播放器, KDE Plasma 6 Wayland 桌面歌词: 透明置顶, 点击穿透, 多屏拖动, 按 EDID 记住显示器, ASS 歌词与 HXLoLi 博客逐像素一致">
+<meta property="og:title" content="HXLoLi Studio · 博客写作与 KDE Wayland 桌面歌词">
 <meta property="og:description" content="Desktop lyrics for KDE Plasma 6 Wayland: borderless, transparent, always on top, click-through, remembers its monitor">
 <meta property="og:image" content="images/art.webp">
 <meta name="theme-color" content="#0d1117">
@@ -21,13 +21,13 @@
 </head>
 <body>
 <header class="nav">
-  <a class="brand" href="#top"><img src="icon.png" alt="" width="28" height="28"><span>HXLoLi Music</span></a>
+  <a class="brand" href="#top"><img src="icon.png" alt="" width="28" height="28"><span>HXLoLi Studio</span></a>
   <nav>
     <a href="#how"><span lang="zh">原理</span><span lang="en">How</span></a>
     <a href="#features"><span lang="zh">功能</span><span lang="en">Features</span></a>
     <a href="#shots"><span lang="zh">截图</span><span lang="en">Screens</span></a>
     <a href="#download"><span lang="zh">下载</span><span lang="en">Download</span></a>
-    <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics">GitHub</a>
+    <a href="https://github.com/HengXin666/HXLoLi-Studio">GitHub</a>
     <button id="lang" type="button" aria-label="切换语言 / Switch language"><span lang="zh">EN</span><span lang="en">中文</span></button>
   </nav>
 </header>
@@ -36,16 +36,16 @@
   <section class="hero">
     <div class="hero-text">
       <p class="kicker">KDE Plasma 6 · Wayland · C++20 / Qt 6</p>
-      <h1>HXLoLi Music</h1>
-      <p class="lead" lang="zh">Linux 上的桌面歌词播放器, 歌词和 HXLoLi 博客上的 ASS 特效字幕 <b>逐像素一致</b></p>
-      <p class="lead" lang="en">A desktop lyrics player for Linux whose ASS karaoke lyrics are <b>pixel-identical</b> to the HXLoLi blog</p>
+      <h1>HXLoLi Studio</h1>
+      <p class="lead" lang="zh">HXLoLi 博客的本地客户端: 写作与一键发布, 播放器, 桌面歌词和博客上的 ASS 特效字幕 <b>逐像素一致</b></p>
+      <p class="lead" lang="en">The local client for the HXLoLi blog: writing and one-click publishing, a music player, and desktop lyrics <b>pixel-identical</b> to the blog</p>
       <p class="karaoke" lang="zh"><span data-text="透明置顶 · 点击穿透 · 多屏拖动 · 记住显示器">透明置顶 · 点击穿透 · 多屏拖动 · 记住显示器</span></p>
       <p class="karaoke" lang="en"><span data-text="Always on top · Click-through · Multi-monitor drag · Remembers its screen">Always on top · Click-through · Multi-monitor drag · Remembers its screen</span></p>
       <div class="cta">
-        <a class="btn primary" href="https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/latest"><span lang="zh">下载 AppImage</span><span lang="en">Download AppImage</span></a>
-        <a class="btn" href="https://github.com/HengXin666/HXLoLi-DeskLyrics"><span lang="zh">查看源码</span><span lang="en">View source</span></a>
+        <a class="btn primary" href="https://github.com/HengXin666/HXLoLi-Studio/releases/latest"><span lang="zh">下载 AppImage</span><span lang="en">Download AppImage</span></a>
+        <a class="btn" href="https://github.com/HengXin666/HXLoLi-Studio"><span lang="zh">查看源码</span><span lang="en">View source</span></a>
       </div>
-      <p class="meta"><span lang="zh">免费开源 · Apache-2.0 · x86_64 AppImage</span><span lang="en">Free and open source · Apache-2.0 · x86_64 AppImage</span></p>
+      <p class="meta"><span lang="zh">免费开源 · Apache-2.0 · x86_64 AppImage · 原名 HXLoLi-DeskLyrics</span><span lang="en">Free and open source · Apache-2.0 · x86_64 AppImage · formerly HXLoLi-DeskLyrics</span></p>
     </div>
     <div class="hero-art"><img src="images/art.webp" alt="" width="1200" height="600"></div>
   </section>
@@ -128,7 +128,7 @@
         </ul>
       </div>
     </article>
-    <p class="more"><a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/blob/main/docs/how-it-works.md"><span lang="zh">技术详解 →</span><span lang="en">Technical write-up (Chinese) →</span></a></p>
+    <p class="more"><a href="https://github.com/HengXin666/HXLoLi-Studio/blob/main/docs/how-it-works.md"><span lang="zh">技术详解 →</span><span lang="en">Technical write-up (Chinese) →</span></a></p>
   </section>
 
   <section id="features" class="block">
@@ -178,12 +178,12 @@
         <p class="note" lang="en">The AppImage needs glibc ≥ 2.44 (Arch, CachyOS, EndeavourOS, ...); on other distros build from source</p>
       </div>
       <div>
-        <pre><code>chmod +x HXLoLi_Music-*-x86_64.AppImage
-./HXLoLi_Music-*-x86_64.AppImage</code></pre>
+        <pre><code>chmod +x HXLoLi_Studio-*-x86_64.AppImage
+./HXLoLi_Studio-*-x86_64.AppImage</code></pre>
         <p class="note" lang="zh">第一次打开后把歌词框拖到想要的屏和位置, 点锁定即可, 之后每次启动都回到那里</p>
         <p class="note" lang="en">On first launch drag the lyrics box where you want it and lock it; it comes back there on every start</p>
-        <a class="btn primary" href="https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/latest"><span lang="zh">从 GitHub Releases 下载</span><span lang="en">Get it from GitHub Releases</span></a>
-        <a class="btn" href="https://github.com/HengXin666/HXLoLi-DeskLyrics#从源码编译"><span lang="zh">从源码编译</span><span lang="en">Build from source</span></a>
+        <a class="btn primary" href="https://github.com/HengXin666/HXLoLi-Studio/releases/latest"><span lang="zh">从 GitHub Releases 下载</span><span lang="en">Get it from GitHub Releases</span></a>
+        <a class="btn" href="https://github.com/HengXin666/HXLoLi-Studio#从源码编译"><span lang="zh">从源码编译</span><span lang="en">Build from source</span></a>
       </div>
     </div>
   </section>
@@ -191,7 +191,7 @@
 
 <footer>
   <p><span lang="zh">由 <a href="https://github.com/HengXin666">Heng_Xin</a> 制作, 以 Apache-2.0 发布 · 看板娘: 最后之作</span><span lang="en">Made by <a href="https://github.com/HengXin666">Heng_Xin</a> · Apache-2.0 · Mascot: Last Order</span></p>
-  <p><a href="https://github.com/HengXin666/HXLoLi">HXLoLi</a> · <a href="https://github.com/HengXin666/HXLoLi-Music">HXLoLi-Music</a> · <a href="https://github.com/HengXin666/HX-Music">HX-Music</a> · <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/issues"><span lang="zh">反馈</span><span lang="en">Issues</span></a></p>
+  <p><a href="https://github.com/HengXin666/HXLoLi">HXLoLi</a> · <a href="https://github.com/HengXin666/HXLoLi-Music">HXLoLi-Music</a> · <a href="https://github.com/HengXin666/HX-Music">HX-Music</a> · <a href="https://github.com/HengXin666/HXLoLi-Studio/issues"><span lang="zh">反馈</span><span lang="en">Issues</span></a></p>
 </footer>
 <script>
   document.getElementById("lang").addEventListener("click", function () {

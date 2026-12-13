@@ -34,7 +34,7 @@ jobs:
           mkdir -p _site/images
           cp -r site/. _site/
           cp docs/images/*.svg docs/images/*.webp _site/images/
-          cp assets/icons/hicolor/128x128/apps/hx-desk-lyrics.png _site/icon.png
+          cp assets/icons/hicolor/128x128/apps/hxloli-studio.png _site/icon.png
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

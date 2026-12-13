@@ -1,5 +1,7 @@
 #include "app/config.h"
 
+#include "app/app_names.h"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -12,8 +14,8 @@
 namespace hxdl {
 
 QString configPath() {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) +
-           QStringLiteral("/hx-desk-lyrics/config.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QLatin1Char('/') + kAppId +
+           QStringLiteral("/config.json");
 }
 
 OverlayConfig loadConfig() {

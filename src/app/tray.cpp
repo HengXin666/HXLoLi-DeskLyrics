@@ -1,5 +1,7 @@
 #include "app/tray.h"
 
+#include "app/app_names.h"
+
 #include "app/app.h"
 #include "app/controller.h"
 #include "player/player.h"
@@ -14,10 +16,9 @@
 namespace hxdl {
 
 Tray::Tray(App *app, QObject *parent)
-    : QObject(parent), app_(app), sni_(new KStatusNotifierItem(QStringLiteral("hx-desk-lyrics"), this)),
-      menu_(new QMenu) {
-    sni_->setTitle(QStringLiteral("HXLoLi Music"));
-    sni_->setIconByPixmap(QIcon(QStringLiteral(":/icons/hx-desk-lyrics.png")));
+    : QObject(parent), app_(app), sni_(new KStatusNotifierItem(kAppId, this)), menu_(new QMenu) {
+    sni_->setTitle(kDisplayName);
+    sni_->setIconByPixmap(QIcon(kAppIcon));
     sni_->setCategory(KStatusNotifierItem::ApplicationStatus);
     sni_->setStatus(KStatusNotifierItem::Active);
     sni_->setStandardActionsEnabled(false);
@@ -90,7 +91,7 @@ void Tray::rebuildMenu() {
                     : ctl->currentConnector().isEmpty() ? QStringLiteral("钉住的显示器不在, 已隐藏")
                                                         : QStringLiteral("歌词在 ") + ctl->currentConnector();
     const QString now = player->current() >= 0 ? player->title() + QStringLiteral("\n") : QString();
-    sni_->setToolTip(QIcon(QStringLiteral(":/icons/hx-desk-lyrics.png")), QStringLiteral("HXLoLi Music"), now + where);
+    sni_->setToolTip(QIcon(kAppIcon), kDisplayName, now + where);
 }
 
 } // namespace hxdl

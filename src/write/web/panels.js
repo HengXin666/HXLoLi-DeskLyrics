@@ -167,7 +167,7 @@ let jsonEditor = null;
 async function openSettings() {
   const cfg = await call('config');
   $('setRepo').textContent = S.info.repo || '(未选择)';
-  $('setPath').textContent = '~/.config/hx-desk-lyrics/write.json';
+  $('setPath').textContent = '~/.config/hxloli-studio/write.json';
   $('setFont').value = uiPref('fontSize', 15);
   $('setWrap').checked = uiPref('wordWrap', true);
   $('setTimer').checked = uiPref('timer', false);

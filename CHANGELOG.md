@@ -6,6 +6,16 @@
 
 ## [1.1.0] - 2026-12-13
 
+### 改名为 HXLoLi Studio
+
+它已不只是桌面歌词, 也是 HXLoLi 博客的本地写作客户端, 所以改名; 仓库 HXLoLi-DeskLyrics → [HXLoLi-Studio](https://github.com/HengXin666/HXLoLi-Studio) (旧地址自动跳转), 项目主页 https://hengxin666.github.io/HXLoLi-Studio/
+
+- 命令 `hx-desk-lyrics` → `hxloli-studio`, AppImage `HXLoLi_Studio-<版本>-x86_64.AppImage`, 显示名 HXLoLi Studio
+- MPRIS 服务名 `org.mpris.MediaPlayer2.hxloli_studio`; 单实例套接字, layer-shell scope, 桌面文件与图标名都随之改为 `hxloli-studio`
+- 与博客的桥接协议与端口 (WebSocket 47821) 不变, 博客的 "桌面歌词" 开关照常可用
+- 迁移: 首次启动时, 若 `~/.config/hxloli-studio` 不存在, 把 `~/.config/hx-desk-lyrics` 整个复制过来 (浮窗位置与钉住的显示器, 播放器设置, `write.json`); 缓存 `~/.cache/hx-desk-lyrics` 同样复制 (同一文件系统上用硬链接, 不多占空间), 写作发布用的 worktree 除外; 旧目录原样保留, 确认无误后可自行删除
+- 自启动: 开着 "登录后自启" 的, 首次启动时把 `~/.config/autostart/hx-desk-lyrics.desktop` 换成指向新程序的 `hxloli-studio.desktop`, 不会登录时起两份; 旧版本 (1.0.x) 仍在运行的话先退出它, 两者会争同一个桥接端口
+
 ### 写作
 
 - 博客写作客户端 (#10): 托盘, 主窗口侧栏或 `--write` 打开的写作窗口, 在独立进程里按需加载 QtWebEngine, 播放器与桌面歌词不加载它
@@ -16,11 +26,11 @@
 - 发布: 在独立 worktree 里建分支, 提交, 推送, 开 PR, 检查通过后 squash 合并, 等部署后给出线上地址; 支持试运行
 - 专注模式: 全屏, 只留编辑区, 字数, 可选计时
 - "在 VSCode 中打开": 打开博客工作区并跳到当前行, 命令与工作区可配置
-- 配置: `~/.config/hx-desk-lyrics/write.json`, 可有多个博客 profile, 内容类型, 模板, 预览, 发布与外部编辑器全都可改; 自带 HXLoLi profile
+- 配置: `~/.config/hxloli-studio/write.json`, 可有多个博客 profile, 内容类型, 模板, 预览, 发布与外部编辑器全都可改; 自带 HXLoLi profile
 
 ### 播放器
 
-- 媒体键: 实现 MPRIS2 (`org.mpris.MediaPlayer2.hxloli_music`), 笔记本的播放/暂停, 停止, 上一首, 下一首键可以控制播放器, 也会出现在 Plasma 的媒体小部件与锁屏上 (#11)
+- 媒体键: 实现 MPRIS2 (`org.mpris.MediaPlayer2.hxloli_studio`), 笔记本的播放/暂停, 停止, 上一首, 下一首键可以控制播放器, 也会出现在 Plasma 的媒体小部件与锁屏上 (#11)
 
 ### 构建
 
@@ -63,6 +73,6 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-DeskLyrics/compare/v1.0.1...HEAD
-[1.0.1]: https://github.com/HengXin666/HXLoLi-DeskLyrics/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/tag/v1.0.0
+[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/HengXin666/HXLoLi-Studio/releases/tag/v1.0.0
