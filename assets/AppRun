@@ -7,4 +7,7 @@ export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export QML_IMPORT_PATH="$HERE/usr/qml"
 export QML2_IMPORT_PATH="$HERE/usr/qml"
 export QT_MEDIA_BACKEND=ffmpeg
+export QTWEBENGINEPROCESS_PATH="$HERE/usr/libexec/QtWebEngineProcess"
+export QTWEBENGINE_RESOURCES_PATH="$HERE/usr/resources"
+export QTWEBENGINE_LOCALES_PATH="$HERE/usr/translations/qtwebengine_locales"
 exec "$HERE/usr/bin/hx-desk-lyrics" "$@"

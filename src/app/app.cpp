@@ -3,6 +3,7 @@
 #include "app/controller.h"
 #include "app/lyrics_session.h"
 #include "app/tray.h"
+#include "app/writer_launch.h"
 #include "library/library.h"
 #include "mpris/mpris.h"
 #include "player/player.h"
@@ -37,12 +38,6 @@ QString serverName() {
 QString autostartPath() {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) +
            QStringLiteral("/autostart/hx-desk-lyrics.desktop");
-}
-
-// AppImage 里 applicationFilePath 是挂载点里的临时路径, 要用 $APPIMAGE
-QString selfExecutable() {
-    const QString appimage = qEnvironmentVariable("APPIMAGE");
-    return appimage.isEmpty() ? QCoreApplication::applicationFilePath() : appimage;
 }
 
 } // namespace
@@ -179,6 +174,10 @@ void App::showMain() {
         w->raise();
         w->requestActivate();
     }
+}
+
+void App::openWriter() {
+    hxdl::openWriter();
 }
 
 void App::quit() {

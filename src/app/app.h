@@ -61,6 +61,8 @@ public:
     Q_INVOKABLE QVariantList musicPlaces() const;
     Q_INVOKABLE void removeMusicDir(int i);
     Q_INVOKABLE void refreshLibrary();
+    // 写作窗口在独立进程, 见 app/writer_launch.h
+    Q_INVOKABLE void openWriter();
     Q_INVOKABLE void quit();
 
     bool overlayShown() const;

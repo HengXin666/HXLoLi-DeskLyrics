@@ -4,9 +4,27 @@
 
 ## [Unreleased]
 
-### 新增
+## [1.1.0] - 2026-12-13
+
+### 写作
+
+- 博客写作客户端 (#10): 托盘, 主窗口侧栏或 `--write` 打开的写作窗口, 在独立进程里按需加载 QtWebEngine, 播放器与桌面歌词不加载它
+- 编辑: 离线打包的 Monaco (VSCode 键位), Markdown / MDX 高亮, 文件树, 标签页, 自动保存, 外部改动不覆盖
+- 新建: "新建日报" 一键按今天的日期建文件并把光标放进正文, "新建文章" 只问类型与标题; 命令行 `--new daily` `--new article --title`
+- 图片: 粘贴或拖入即存进配置的目录并插入链接
+- 预览: 与编辑器同步滚动的快速预览 (前置元数据, KaTeX, 代码高亮, 提示块, 博客 CSS, MDX 组件占位); 一键精确预览, 在博客目录起 dev server 看真实页面
+- 发布: 在独立 worktree 里建分支, 提交, 推送, 开 PR, 检查通过后 squash 合并, 等部署后给出线上地址; 支持试运行
+- 专注模式: 全屏, 只留编辑区, 字数, 可选计时
+- "在 VSCode 中打开": 打开博客工作区并跳到当前行, 命令与工作区可配置
+- 配置: `~/.config/hx-desk-lyrics/write.json`, 可有多个博客 profile, 内容类型, 模板, 预览, 发布与外部编辑器全都可改; 自带 HXLoLi profile
+
+### 播放器
 
 - 媒体键: 实现 MPRIS2 (`org.mpris.MediaPlayer2.hxloli_music`), 笔记本的播放/暂停, 停止, 上一首, 下一首键可以控制播放器, 也会出现在 Plasma 的媒体小部件与锁屏上 (#11)
+
+### 构建
+
+- 新依赖 qt6-webengine, qt6-webchannel, 构建时 npm (`-DHXDL_WRITER=OFF` 可不要); AppImage 带上 QtWebEngine 运行文件, 体积变大约 100 MB
 
 ## [1.0.1] - 2026-12-13
 

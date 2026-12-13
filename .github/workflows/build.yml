@@ -32,6 +32,7 @@ jobs:
           pacman -Syu --noconfirm --needed \
             base-devel git cmake ninja gperf python \
             qt6-base qt6-declarative qt6-wayland qt6-websockets qt6-multimedia qt6-multimedia-ffmpeg qt6-svg qt6-tools \
+            qt6-webengine qt6-webchannel nodejs npm \
             layer-shell-qt kstatusnotifieritem extra-cmake-modules taglib zlib
 
       - uses: actions/checkout@v7
@@ -59,4 +60,7 @@ jobs:
           cmake --build build
 
       - name: 冒烟
-        run: QT_QPA_PLATFORM=offscreen ./build/hx-desk-lyrics --version
+        run: |
+          QT_QPA_PLATFORM=offscreen ./build/hx-desk-lyrics --version
+          test -f build/libhxdl-write.so
+          test -f build/share/hx-desk-lyrics/write/vendor/monaco/vs/editor/editor.main.js

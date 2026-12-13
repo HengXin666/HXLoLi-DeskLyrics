@@ -50,13 +50,19 @@ def main() -> None:
             p.unlink()
     # 只用 FFmpeg 后端; GStreamer 插件会拖进 GTK 一套库, 与系统的混用时在 dlopen 里崩
     (plugins / "multimedia" / "libgstreamermediaplugin.so").unlink(missing_ok=True)
+    # QtWebEngine 依赖带进来的定位插件用不到; 语言包只留中英
+    shutil.rmtree(plugins / "position", ignore_errors=True)
+    for p in (usr / "translations" / "qtwebengine_locales").glob("*.pak"):
+        if p.name not in {"zh-CN.pak", "en-US.pak"}:
+            p.unlink()
     for rel in DROP_QML:
         shutil.rmtree(usr / "qml" / rel, ignore_errors=True)
 
     # 从程序, 插件, QML 插件出发算库的闭包; 闭包外的库删掉
     lib = usr / "lib"
     libs = {p.name: p for p in lib.iterdir() if p.is_file() or p.is_symlink()}
-    roots = [p for p in usr.rglob("*") if p.is_file() and not p.is_relative_to(lib) and elf(p)]
+    # usr/lib 顶层是被收进来的库; 子目录 (写作插件) 与 libexec 是起点
+    roots = [p for p in usr.rglob("*") if p.is_file() and p.parent != lib and elf(p)]
     keep: set[str] = set()
     todo = [n for r in roots for n in needed(r)]
     while todo:
@@ -74,8 +80,10 @@ def main() -> None:
 
     restored = 0
     origins = [(lib, [Path("/usr/lib"), Path("/usr/lib64")]), (plugins, [Path("/usr/lib/qt6/plugins")]),
-               (usr / "qml", [Path("/usr/lib/qt6/qml")])]
+               (usr / "qml", [Path("/usr/lib/qt6/qml")]), (usr / "libexec", [Path("/usr/lib/qt6")])]
     for base, sys_dirs in origins:
+        if not base.exists():
+            continue
         for p in base.rglob("*"):
             if p.is_symlink() or not p.is_file() or not elf(p):
                 continue

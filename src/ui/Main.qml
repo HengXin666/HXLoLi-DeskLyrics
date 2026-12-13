@@ -171,6 +171,7 @@ ApplicationWindow {
                         NavItem { text: "添加文件夹"; icon: Theme.icon.folderAdd; onClicked: folderPicker.open() }
                         IconButton { path: Theme.icon.refresh; tip: "重新扫描曲库"; onClicked: app.refreshLibrary() }
                     }
+                    NavItem { text: "写作"; icon: Theme.icon.edit; onClicked: app.openWriter() }
                     NavItem {
                         text: "设置与性能"
                         icon: Theme.icon.speed

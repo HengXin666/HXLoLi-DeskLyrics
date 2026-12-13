@@ -60,8 +60,16 @@ std::optional<CliOptions> parseCli(const QStringList &args) {
                                   QStringLiteral("port"));
     const QCommandLineOption fps(QStringLiteral("fps"), QStringLiteral("动画帧上限 (默认 24, 同博客)"),
                                  QStringLiteral("fps"));
-    p.addOptions({list, pin, anchor, margin, size, layer, unlock, noTray, hidden, toggle, next, prev, play, seek,
-                  pinOnly, port, fps});
+    // 写作参数由 main 先拦下交给写作进程, 这里只为 --help
+    const QCommandLineOption write(QStringLiteral("write"), QStringLiteral("打开写作窗口"));
+    const QCommandLineOption fresh(QStringLiteral("new"), QStringLiteral("在写作窗口新建 (daily, article 或类型名)"),
+                                   QStringLiteral("kind"));
+    const QCommandLineOption title(QStringLiteral("title"), QStringLiteral("配合 --new 给出标题"),
+                                   QStringLiteral("title"));
+    const QCommandLineOption open(QStringLiteral("open"), QStringLiteral("在写作窗口打开相对博客仓库的文件"),
+                                  QStringLiteral("file"));
+    p.addOptions({list, pin,  anchor, margin,  size, layer, unlock, noTray, hidden, toggle, next,
+                  prev, play, seek,   pinOnly, port, fps,   write,  fresh,  title,  open});
     p.process(args);
 
     CliOptions o;
