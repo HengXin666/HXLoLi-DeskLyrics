@@ -2,7 +2,7 @@
 """把写作窗口的网页与它用到的 npm 依赖放进一个目录 (运行时离线加载)
 
 用法: tools/stage-write-web.py <src/write/web> <node_modules> <输出目录>
-Monaco 只留编辑器本体, 基础语言高亮, JSON 语言服务与中文界面; 去掉 TS/CSS/HTML 语言服务与 source map
+Monaco 只留编辑器本体, 基础语言高亮与中文界面; 去掉 TS/CSS/HTML/JSON 语言服务与 source map
 """
 import shutil
 import sys
@@ -22,7 +22,7 @@ FILES = {
     "js-yaml/dist/js-yaml.min.js": "js-yaml.min.js",
     "qwebchannel/qwebchannel.js": "qwebchannel.js",
 }
-MONACO_DROP_LANG = {"typescript", "css", "html"}
+MONACO_DROP_LANG = {"typescript", "css", "html", "json"}
 
 
 def monaco_keep(rel: Path) -> bool:

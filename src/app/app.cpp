@@ -5,7 +5,6 @@
 #include "app/lyrics_session.h"
 #include "app/migrate.h"
 #include "app/tray.h"
-#include "app/writer_launch.h"
 #include "library/library.h"
 #include "mpris/mpris.h"
 #include "player/player.h"
@@ -13,11 +12,14 @@
 #include "ui/perf_monitor.h"
 #include "ui/track_model.h"
 #include "update/updater.h"
+#include "write/writer.h"
 
 #include <QApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QMap>
@@ -93,10 +95,12 @@ App::App(AppOptions opt, QObject *parent) : QObject(parent), opt_(std::move(opt)
     uo.desktopFiles = {autostartPath(), QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation) +
                                             QLatin1Char('/') + kAppId + QStringLiteral(".desktop")};
     updater_ = std::make_unique<Updater>(uo, loadUpdatePrefs());
+    // 只读 write.json; 编辑器网页 (QtWebEngine) 要等写作页第一次打开才建
+    writer_ = std::make_unique<write::Writer>();
     connect(updater_.get(), &Updater::prefsChanged, this, [this] { saveUpdatePrefs(updater_->prefs()); });
     connect(updater_.get(), &Updater::restartRequested, this, &App::relaunch);
     connect(updater_.get(), &Updater::changed, this, [this] {
-        // 旧文件已挪进 .old, 之后开写作窗口与写自启动项都用新文件
+        // 旧文件已挪进 .old, 之后写自启动项与重启都用新文件
         if (updater_->stateValue() == Updater::State::Ready)
             qputenv("APPIMAGE", QFile::encodeName(updater_->installedPath()));
     });
@@ -151,6 +155,15 @@ void App::runCommand(const QByteArray &line) {
         player_->playIndex(line.mid(5).toInt());
     else if (line.startsWith("seek "))
         player_->seek(line.mid(5).toLongLong());
+    else if (line == "write" || line.startsWith("write ")) {
+        // write {"new": 类型, "title": 标题} 或 {"open": 相对仓库的路径}
+        const QJsonObject o = QJsonDocument::fromJson(line.mid(6)).object();
+        openWriter();
+        if (o.contains(QStringLiteral("new")))
+            writer_->requestNew(o[QStringLiteral("new")].toString(), o[QStringLiteral("title")].toString());
+        else if (o.contains(QStringLiteral("open")))
+            writer_->requestOpen(o[QStringLiteral("open")].toString());
+    }
 }
 
 void App::start() {
@@ -177,6 +190,7 @@ void App::showMain() {
         ctx->setContextProperty(QStringLiteral("perf"), perf_.get());
         ctx->setContextProperty(QStringLiteral("cache"), cache_.get());
         ctx->setContextProperty(QStringLiteral("updater"), updater_.get());
+        ctx->setContextProperty(QStringLiteral("writer"), writer_.get());
         engine_->loadFromModule("HxMusic", "Main");
         if (engine_->rootObjects().isEmpty()) {
             qWarning("[app] main window failed to load");
@@ -192,10 +206,17 @@ void App::showMain() {
 }
 
 void App::openWriter() {
-    hxdl::openWriter();
+    showMain();
+    emit writerRequested();
 }
 
 void App::quit() {
+    // 发布到一半退出会中止并删掉临时 worktree: 先把写作页叫出来, 由用户等它完成或取消
+    if (writer_->busy()) {
+        openWriter();
+        emit writer_->toast(QStringLiteral("正在发布, 等它完成或先取消发布再退出"), true);
+        return;
+    }
     player_->savePrefs();
     QCoreApplication::quit();
 }
@@ -371,7 +392,7 @@ QVariantList App::musicPlaces() const {
             return;
         seen << path;
         out << QVariantMap{
-            {QStringLiteral("name"), name}, {QStringLiteral("path"), path}, {QStringLiteral("music"), music}};
+            {QStringLiteral("name"), name}, {QStringLiteral("path"), path}, {QStringLiteral("mark"), music}};
     };
     add(QStringLiteral("主目录"), QDir::homePath(), false);
     add(QStringLiteral("音乐"), QStandardPaths::writableLocation(QStandardPaths::MusicLocation), true);

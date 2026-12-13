@@ -158,25 +158,26 @@ Wayland 的每个 surface 都有一个 **输入区域**, 只有落在区域里�
 
 ## 博客写作客户端
 
-同一个程序里的 **写作** 窗口: 打开它, 写一篇日报或文章, 旁边实时预览, 一键发布到博客, 不用开 VSCode; 从托盘菜单 "写作", 主窗口侧栏 "写作", 或命令行打开:
+主窗口侧栏里的 **写作** 页: 写一篇日报或文章, 旁边实时预览, 一键发布到博客, 不用开 VSCode; 和曲库, 设置同在一个窗口里, 从侧栏 "写作", 托盘菜单 "写作", 或命令行打开:
 
 ```bash
-hxloli-studio --write                  # 打开写作窗口 (已开着就叫到前面)
+hxloli-studio --write                  # 叫出主窗口并切到写作页 (没在运行就启动)
 hxloli-studio --new daily              # 新建 (或打开) 今天的日报, 光标落在正文
 hxloli-studio --new article --title 标题
 hxloli-studio --open blog/2026/12/13/01_日报.md
 ```
 
-<p align="center"><img src="docs/images/writer.webp" alt="写作窗口: 左侧文件树, 中间编辑器, 右侧预览" width="88%"></p>
+<p align="center"><img src="docs/images/writer.webp" alt="写作页: 左侧文件树, 中间编辑器, 右侧预览" width="88%"></p>
 
-写作窗口在自己的进程里按需加载 QtWebEngine, 播放器和桌面歌词不加载它, 也不受它影响
+编辑器 (QtWebEngine) 在写作页第一次打开时才加载, 只听歌时不起 Chromium 进程
 
 **写**
 
 - Monaco 编辑器 (离线打包, VSCode 的键位), Markdown / MDX 高亮, 左侧内容目录的文件树, 多标签页
+- 默认沿用 VSCode 的编辑器设置: 读 `~/.config/Code/User/settings.json` (路径可改, 带注释也行) 里的 `editor.fontFamily` `fontSize` `lineHeight` `fontLigatures` `tabSize` `wordWrap` `cursorStyle` `cursorBlinking` 等, 以及 `[markdown]` 里的覆盖; 没写的项用设置页里的默认值; 设置页 "写作" 里可关
 - 停笔约 0.8 秒自动保存到文件本身; 文件在外部 (VSCode, git) 被改过时不覆盖, 由你选载入还是覆盖
 - 粘贴或拖进图片: 按配置存进图片目录 (默认与文档同目录, `HX_<日期>_<时间>.png`), 在光标处插入链接
-- 专注模式 (F11 或 "专注"): 全屏, 只留编辑区, 预览可随时切换, 底部字数, 可选计时
+- 专注模式 (F11): 全屏, 收起侧栏, 播放条与文件树, 只留编辑区, 预览可随时切换, 底部字数, 可选计时; Esc 或 F11 退出
 - "在 VSCode 中打开" (Ctrl+Alt+O): 打开博客的工作区并跳到当前文件与光标所在行; 找不到 `code` 时给出提示
 - Snippets (VSCode 格式): 输入前缀弹出补全, Tab 或 Enter 展开, Tab 在占位符间跳; 自带 HXLoLi 的 `mdBlogBegin` (前置元数据, 标题取文件名) 与 `mdTime` (`HX_年-月-日_时-分-秒`); 见下面配置里的 `snippets`
 
@@ -200,7 +201,7 @@ hxloli-studio --open blog/2026/12/13/01_日报.md
 
 **配置**
 
-窗口右上角 ⚙ 打开设置: 选择博客仓库目录, 字号, 换行, 专注计时; 其余配置都在同一页的 JSON 里, 存在 `~/.config/hxloli-studio/write.json`; 一个配置里可以有多个 profile (多个博客), `active` 指定当前用哪个:
+设置页的 "写作" 一节 (写作页右上角的设置按钮直接跳过去): 博客仓库 (用与 "添加音乐文件夹" 同一个文件夹选择器), 沿用 VSCode 编辑器设置与设置文件路径, 默认字号与换行, 专注计时, snippets; 其余配置在 `~/.config/hxloli-studio/write.json`, 设置页里 "打开 write.json" 用系统的默认程序打开它, 改完回到本窗口即生效; 一个配置里可以有多个 profile (多个博客), `active` 指定当前用哪个:
 
 | 字段 | 作用 |
 | --- | --- |
@@ -246,7 +247,7 @@ chmod +x HXLoLi_Studio-*-x86_64.AppImage
 
 ## 从源码编译
 
-依赖: Qt 6.10+ (Base, Declarative, Wayland, WebSockets, Multimedia, Svg, WebEngine, WebChannel), layer-shell-qt 6, KF6 StatusNotifierItem, TagLib 2, CMake 3.25+, GCC 13+ 或 Clang 17+ (C++20), 写作窗口另需 Node.js 与 npm (构建时按 `src/write/web/package-lock.json` 取网页依赖); 以 Arch 为例:
+依赖: Qt 6.10+ (Base, Declarative, Wayland, WebSockets, Multimedia, Svg, WebEngine, WebChannel), layer-shell-qt 6, KF6 StatusNotifierItem, TagLib 2, CMake 3.25+, GCC 13+ 或 Clang 17+ (C++20), 写作编辑器另需 Node.js 与 npm (构建时按 `src/write/web/package-lock.json` 取网页依赖); 以 Arch 为例:
 
 ```bash
 sudo pacman -S --needed base-devel cmake ninja git gperf \
@@ -263,7 +264,7 @@ cmake --build build
 ```
 
 - 不给 `HXDL_DEPS_PREFIX` 时用系统的 freetype / harfbuzz / fontconfig, 能跑, 但不保证与博客逐字节一致
-- 不要写作窗口: `-DHXDL_WRITER=OFF`, 就不需要 QtWebEngine 与 npm
+- 不要写作编辑器: `-DHXDL_WRITER=OFF`, 就不需要 QtWebEngine 与 npm (写作页只显示没有编译)
 - 打 AppImage: `tools/package-appimage.sh`, 产物在 `build/`; CI 用的是同一套步骤 ([.github/workflows](.github/workflows))
 
 ## 命令行
@@ -275,7 +276,7 @@ hxloli-studio --toggle             # 播放/暂停, 也有 --next --prev --play 
 hxloli-studio --list-outputs       # 列出显示器: 连接器, 厂商型号, EDID 摘要, 几何
 hxloli-studio --pin HDMI-A-3 --anchor bottom --margin 0,80    # 用命令行钉到某块屏
 hxloli-studio --layer overlay      # 放到 Overlay 层, 盖住全屏窗口
-hxloli-studio --write              # 写作窗口, 见上面的 "博客写作客户端"
+hxloli-studio --write              # 写作页, 见上面的 "博客写作客户端"
 ```
 
 遥控命令 (`--toggle` 等) 交给已在运行的实例, 不需要图形会话, 在 tty, ssh, 快捷键脚本里都能用; 完整选项见 `hxloli-studio --help`
@@ -341,7 +342,7 @@ src/sync/       播放时钟 (外推与平滑)
 src/player/     播放器 (QMediaPlayer, FFmpeg 后端)
 src/library/    博客曲库与本地曲库
 src/ui/         QML 主窗口, 性能与缓存统计
-src/write/      写作窗口插件: 配置, 新建, 精确预览, 发布; web/ 是编辑器与预览的网页
+src/write/      写作页的本机一侧: 配置, 新建, 精确预览, 发布, VSCode 设置; web/ 是编辑器与预览的网页
 render/         fork 的 libass + renderBlend 原生构建与一致性测试
 tools/          AppImage 打包, 写作网页打包, 图标生成, 图解生成 (diagrams/)
 docs/           技术详解, 设计文档, 发布说明, 图解

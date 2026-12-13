@@ -1,5 +1,5 @@
-// 播放器主窗口: 无边圆角窗口, 自绘标题栏; 左侧曲库与分组 (带封面), 中间曲目列表或设置与性能页, 底部播放条.
-// 关窗只是隐藏, 托盘里还在
+// 主窗口: 无边圆角窗口, 自绘标题栏; 左侧曲库与分组 (带封面), 中间曲目列表, 写作页或设置与性能页, 底部播放条.
+// 关窗只是隐藏, 托盘里还在; 写作的专注模式收起侧栏, 标题栏与播放条并全屏
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -14,7 +14,7 @@ ApplicationWindow {
     flags: Qt.Window | Qt.FramelessWindowHint
     color: "transparent"
     title: player.current >= 0 ? player.title + " · " + Qt.application.displayName : Qt.application.displayName
-    font.family: "Noto Sans CJK SC"
+    font.family: Theme.fontFamily
     // Basic 风格的菜单与滚动条按调色板着色, 统一成暗色
     palette.window: Theme.surface0
     palette.windowText: Theme.text
@@ -29,17 +29,43 @@ ApplicationWindow {
     palette.highlight: Theme.accent
     palette.highlightedText: "#17151a"
 
-    property int page: 0 // 0 曲库, 1 设置与性能
+    property int page: 0 // 0 曲库, 1 设置与性能, 2 写作
+    property bool focusMode: false
+    property int visibilityBeforeFocus: Window.Windowed
     readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
     readonly property int r: maximized ? 0 : Theme.radiusLg
 
     function toggleMaximized() { if (maximized) showNormal(); else showMaximized(); }
     function openAbout() { about.open(); }
+    function pickRepo() { repoPicker.open(writer.repo); }
+    function toggleFocus() {
+        if (!focusMode) {
+            visibilityBeforeFocus = visibility;
+            focusMode = true;
+            showFullScreen();
+        } else {
+            focusMode = false;
+            if (visibilityBeforeFocus === Window.Maximized) showMaximized(); else showNormal();
+        }
+    }
+    onPageChanged: if (page !== 2 && focusMode) toggleFocus()
 
-    Shortcut { sequence: "Space"; onActivated: player.toggle() }
-    Shortcut { sequence: "Ctrl+F"; onActivated: { win.page = 0; search.forceActiveFocus(); } }
-    Shortcut { sequence: "Ctrl+Right"; onActivated: player.next() }
-    Shortcut { sequence: "Ctrl+Left"; onActivated: player.prev() }
+    // 写作页里空格, Ctrl+方向键归编辑器
+    Shortcut { enabled: win.page !== 2; sequence: "Space"; onActivated: player.toggle() }
+    Shortcut { enabled: win.page !== 2; sequence: "Ctrl+F"; onActivated: { win.page = 0; search.focusField(); } }
+    Shortcut { enabled: win.page !== 2; sequence: "Ctrl+Right"; onActivated: player.next() }
+    Shortcut { enabled: win.page !== 2; sequence: "Ctrl+Left"; onActivated: player.prev() }
+
+    // 回到窗口: write.json, VSCode 设置与打开的文件可能在外部改过
+    onActiveChanged: if (active && page === 2 && writePage.started) { writer.reload(); writer.command({ type: "refresh" }); }
+    Connections {
+        target: app
+        function onWriterRequested() { win.page = 2; }
+    }
+    Connections {
+        target: writer
+        function onToast(text, error) { toast.show(text, error); }
+    }
 
     // 性能页只在看得见时采样
     Binding { target: perf; property: "active"; value: win.visible && win.page === 1 && win.visibility !== Window.Minimized }
@@ -48,6 +74,14 @@ ApplicationWindow {
 
     AboutDialog { id: about }
     FolderPicker { id: folderPicker; onPicked: folder => app.addMusicDir(folder) }
+    FolderPicker {
+        id: repoPicker
+        title: "选择博客仓库"
+        places: (writer.repo, writer.places())
+        markIcon: Theme.icon.edit
+        describe: path => writer.describeRepo(path)
+        onPicked: folder => writer.setRepo(folder)
+    }
 
     Rectangle {
         id: frame
@@ -64,6 +98,7 @@ ApplicationWindow {
 
             // ---- 侧栏 ----
             Rectangle {
+                visible: !win.focusMode
                 Layout.preferredWidth: 236
                 Layout.fillHeight: true
                 color: Theme.surface0
@@ -171,7 +206,7 @@ ApplicationWindow {
                         NavItem { text: "添加文件夹"; icon: Theme.icon.folderAdd; onClicked: folderPicker.open() }
                         IconButton { path: Theme.icon.refresh; tip: "重新扫描曲库"; onClicked: app.refreshLibrary() }
                     }
-                    NavItem { text: "写作"; icon: Theme.icon.edit; onClicked: app.openWriter() }
+                    NavItem { text: "写作"; icon: Theme.icon.edit; selected: win.page === 2; onClicked: win.page = 2 }
                     NavItem {
                         text: "设置与性能"
                         icon: Theme.icon.speed
@@ -187,7 +222,7 @@ ApplicationWindow {
                 Layout.fillHeight: true
                 spacing: 0
 
-                TitleBar { window: win; Layout.fillWidth: true }
+                TitleBar { visible: !win.focusMode; window: win; Layout.fillWidth: true }
 
                 StackLayout {
                     Layout.fillWidth: true
@@ -221,49 +256,20 @@ ApplicationWindow {
                                 }
                             }
                             Item { Layout.fillWidth: true }
-                            Rectangle {
-                                Layout.preferredWidth: search.activeFocus || search.text.length ? 300 : 220
+                            FieldBox {
+                                id: search
+                                Layout.preferredWidth: search.field.activeFocus || search.text.length ? 300 : 220
                                 Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.durMed; easing.type: Easing.OutCubic } }
-                                Layout.preferredHeight: 36
-                                radius: 18
-                                color: Theme.surface1
-                                border.color: search.activeFocus ? Theme.accent : Theme.border
-                                Behavior on border.color { ColorAnimation { duration: Theme.dur } }
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 12
-                                    IconButton { size: 20; iconSize: 16; path: Theme.icon.search; enabled: false; opacity: 0.6 }
-                                    TextField {
-                                        id: search
-                                        Layout.fillWidth: true
-                                        placeholderText: "搜索歌名, 歌手, 专辑"
-                                        placeholderTextColor: Theme.textFaint
-                                        color: Theme.text
-                                        font.pixelSize: 13
-                                        background: null
-                                        onTextChanged: tracks.query = text
-                                    }
-                                }
+                                icon: Theme.icon.search
+                                placeholder: "搜索歌名, 歌手, 专辑"
+                                onTextChanged: tracks.query = text
                             }
                             // 排序
-                            Rectangle {
-                                Layout.preferredHeight: 36
-                                Layout.preferredWidth: sortRow.implicitWidth + 20
-                                radius: 18
-                                color: sortArea.containsMouse ? Theme.surface2 : Theme.surface1
-                                border.color: Theme.border
-                                Behavior on color { ColorAnimation { duration: Theme.dur } }
-                                RowLayout {
-                                    id: sortRow
-                                    anchors.centerIn: parent
-                                    spacing: 6
-                                    IconButton { size: 18; iconSize: 16; path: Theme.icon.sort; enabled: false }
-                                    Text { text: ["默认顺序", "歌名", "歌手", "最近添加", "时长"][tracks.sortBy]; color: Theme.textDim; font.pixelSize: 12 }
-                                    Text { text: "▾"; color: Theme.textFaint; font.pixelSize: 11 }
-                                }
-                                MouseArea { id: sortArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sortMenu.opened ? sortMenu.close() : sortMenu.open() }
-                                SortMenu {
+                            PillButton {
+                                icon: Theme.icon.sort
+                                text: ["默认顺序", "歌名", "歌手", "最近添加", "时长"][tracks.sortBy]
+                                onClicked: sortMenu.opened ? sortMenu.close() : sortMenu.open()
+                                OptionMenu {
                                     id: sortMenu
                                     y: parent.height + 6
                                     x: parent.width - width
@@ -317,27 +323,39 @@ ApplicationWindow {
                                     color: Theme.textFaint
                                     font.pixelSize: 14
                                 }
-                                Rectangle {
+                                PillButton {
                                     visible: tracks.origin === 2
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    width: 150; height: 36; radius: 18
-                                    color: addArea.containsMouse ? Theme.accentDark : Theme.accent
-                                    Behavior on color { ColorAnimation { duration: Theme.dur } }
-                                    Text { anchors.centerIn: parent; text: "添加音乐文件夹"; color: "#17151a"; font.pixelSize: 13; font.bold: true }
-                                    MouseArea { id: addArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: folderPicker.open() }
+                                    kind: "accent"
+                                    icon: Theme.icon.folderAdd
+                                    text: "添加音乐文件夹"
+                                    onClicked: folderPicker.open()
                                 }
                             }
                         }
                     }
 
                     PerfPage {
+                        id: perfPage
                         opacity: win.page === 1 ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Theme.durMed } }
+                    }
+
+                    WritePage {
+                        id: writePage
+                        shown: win.page === 2 && win.visible
+                        focusMode: win.focusMode
+                        opacity: win.page === 2 ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.durMed } }
+                        onToggleFocus: win.toggleFocus()
+                        onOpenSettings: { win.page = 1; perfPage.showWriter(); }
+                        onPickRepo: win.pickRepo()
                     }
                 }
 
                 // ---- 播放条 ----
                 Rectangle {
+                    visible: !win.focusMode
                     Layout.fillWidth: true
                     Layout.preferredHeight: 92
                     color: Theme.surface0
@@ -351,6 +369,8 @@ ApplicationWindow {
             }
         }
     }
+
+    Toast { id: toast; y: parent.height - height - (win.focusMode ? 48 : 116) }
 
     // 无边窗口的边缘缩放 (KWin 支持 startSystemResize)
     component Edge: MouseArea {

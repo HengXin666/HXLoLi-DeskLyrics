@@ -1,0 +1,151 @@
+// 写作页的本机一侧: 主窗口 QML 里的 writer, 也经 QWebChannel 以 hx 交给编辑器网页 (web/);
+// 文件, 配置, 新建, 图片, 外部编辑器, 精确预览, 发布, snippets, 编辑器选项; 标签页与光标等编辑状态由网页报上来
+#pragma once
+
+#include "write/write_config.h"
+
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QObject>
+#include <QVariantList>
+
+namespace hxdl::write {
+
+class ExactPreview;
+class Publisher;
+
+class Writer : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QString profileName READ profileName NOTIFY configChanged)
+    Q_PROPERTY(QString repo READ repo NOTIFY configChanged)
+    Q_PROPERTY(bool hasRepo READ hasRepo NOTIFY configChanged)
+    Q_PROPERTY(QVariantList kinds READ kinds NOTIFY configChanged)
+    Q_PROPERTY(QString mergeHint READ mergeHint NOTIFY configChanged)
+    Q_PROPERTY(bool hasExact READ hasExact NOTIFY configChanged)
+    Q_PROPERTY(QString editorName READ editorName NOTIFY configChanged)
+    Q_PROPERTY(QString configFile READ configFile CONSTANT)
+    Q_PROPERTY(QString webDir READ webDir CONSTANT)
+    // 设置页的写作一节
+    Q_PROPERTY(int fontSize READ fontSize WRITE setFontSize NOTIFY configChanged)
+    Q_PROPERTY(bool wordWrap READ wordWrap WRITE setWordWrap NOTIFY configChanged)
+    Q_PROPERTY(bool timer READ timer WRITE setTimer NOTIFY configChanged)
+    Q_PROPERTY(bool snippetSuggest READ snippetSuggest WRITE setSnippetSuggest NOTIFY configChanged)
+    Q_PROPERTY(bool snippetVscode READ snippetVscode WRITE setSnippetVscode NOTIFY configChanged)
+    Q_PROPERTY(bool followVscode READ followVscode WRITE setFollowVscode NOTIFY configChanged)
+    Q_PROPERTY(QString vscodeSettings READ vscodeSettings WRITE setVscodeSettings NOTIFY configChanged)
+    Q_PROPERTY(QString vscodeStatus READ vscodeStatus NOTIFY configChanged)
+    // 网页报上来的: 标签 [{rel, name, dirty}] 与其余编辑状态 {active, saved, words, line, column, conflict, ready};
+    // 分开是为了光标移动时标签栏不重建
+    Q_PROPERTY(QJsonArray tabs READ tabs NOTIFY tabsChanged)
+    Q_PROPERTY(QJsonObject doc READ doc NOTIFY docChanged)
+    Q_PROPERTY(QJsonObject exact READ exactState NOTIFY exactChanged)
+    Q_PROPERTY(QJsonObject publishing READ publishState NOTIFY publishChanged)
+public:
+    explicit Writer(QObject *parent = nullptr);
+
+    // 命令行 --new <类型> [--title] / --open; 页面没就绪时先存着
+    void requestNew(const QString &kind, const QString &title);
+    void requestOpen(const QString &rel);
+    bool busy() const;
+
+    QString profileName() const { return p_.name; }
+    QString repo() const { return p_.repo; }
+    bool hasRepo() const;
+    QVariantList kinds() const;
+    QString mergeHint() const;
+    bool hasExact() const { return !p_.exact.command.isEmpty() || !p_.exact.url.isEmpty(); }
+    QString editorName() const { return p_.editor.command; }
+    QString configFile() const { return configPath(); }
+    QString webDir() const { return webDir_; }
+    int fontSize() const;
+    void setFontSize(int px);
+    bool wordWrap() const;
+    void setWordWrap(bool on);
+    bool timer() const;
+    void setTimer(bool on);
+    bool snippetSuggest() const;
+    void setSnippetSuggest(bool on);
+    bool snippetVscode() const { return p_.snippets.vscode; }
+    void setSnippetVscode(bool on);
+    bool followVscode() const;
+    void setFollowVscode(bool on);
+    QString vscodeSettings() const;
+    void setVscodeSettings(const QString &path);
+    QString vscodeStatus() const;
+    QJsonArray tabs() const { return tabs_; }
+    QJsonObject doc() const { return doc_; }
+    QJsonObject exactState() const;
+    QJsonObject publishState() const;
+
+    // 给 QML: 交给网页做的事 ({type: activate|close|reload|overwrite|preview|exact|vscode|publish, ...})
+    Q_INVOKABLE void command(const QJsonObject &req) { post(req); }
+    // 新建并打开; 出错时发 toast
+    Q_INVOKABLE void create(const QString &kind, const QString &title);
+    Q_INVOKABLE void setRepo(const QString &dir);
+    // 选博客仓库时对当前文件夹的说明 {text, good}
+    Q_INVOKABLE QJsonObject describeRepo(const QString &dir) const;
+    Q_INVOKABLE QVariantList places() const;
+    Q_INVOKABLE void openConfigFile();
+    Q_INVOKABLE void resetConfig();
+    // 回到窗口时: write.json 可能在外部改过
+    Q_INVOKABLE void reload();
+    Q_INVOKABLE void cancelPublish();
+
+    // 给网页
+    Q_INVOKABLE QJsonObject config() const { return cfg_; }
+    Q_INVOKABLE QJsonObject info() const;
+    // Monaco 选项: 本程序的默认值, 开了沿用 VSCode 时叠上 VSCode 的编辑器设置
+    Q_INVOKABLE QJsonObject editorOptions(const QString &language) const;
+    Q_INVOKABLE QJsonArray list(const QString &rel) const;
+    Q_INVOKABLE QJsonObject read(const QString &rel) const;
+    Q_INVOKABLE QJsonObject write(const QString &rel, const QString &text, double mtime);
+    Q_INVOKABLE QJsonObject stat(const QString &rel) const;
+    Q_INVOKABLE QJsonObject saveAsset(const QString &docRel, const QString &base64, const QString &ext,
+                                      const QString &name);
+    Q_INVOKABLE QString openInEditor(const QString &rel, int line, int column);
+    Q_INVOKABLE void openUrl(const QString &url);
+    Q_INVOKABLE void exactStart(const QString &rel, const QString &text);
+    Q_INVOKABLE void exactStop();
+    Q_INVOKABLE QString exactUrl(const QString &rel, const QString &text) const;
+    Q_INVOKABLE void publish(const QString &rel, bool dryRun);
+    Q_INVOKABLE QJsonObject snippets() const;
+    Q_INVOKABLE QString clipboardText() const;
+    Q_INVOKABLE void report(const QJsonObject &doc);
+    Q_INVOKABLE void notify(const QString &text, bool error);
+    Q_INVOKABLE void shortcut(const QString &name) { emit shortcutPressed(name); }
+    // 页面就绪后取走排队的请求
+    Q_INVOKABLE QJsonArray takePending();
+
+signals:
+    void request(const QJsonObject &req); // 交给网页: {type: open, rel, line, column} 及 command() 的各种
+    void exactChanged(const QJsonObject &state);
+    void publishChanged();
+    void configChanged();
+    void tabsChanged();
+    void docChanged();
+    void toast(const QString &text, bool error);
+    void askTitle(const QString &kind); // --new 要标题的类型却没给标题
+    void shortcutPressed(const QString &name);
+
+private:
+    void post(const QJsonObject &req);
+    void openCreated(const QJsonObject &r);
+    QJsonObject ui() const { return cfg_.value(QStringLiteral("ui")).toObject(); }
+    void setUi(const QString &key, const QJsonValue &v);
+    void apply(const QJsonObject &cfg);
+
+    QString webDir_;
+    QJsonObject cfg_;
+    Profile p_;
+    ExactPreview *exact_;
+    Publisher *pub_;
+    QJsonArray pending_;
+    QJsonArray tabs_;
+    QJsonObject doc_;
+    bool pageReady_ = false;
+};
+
+// 网页资源目录: $HXDL_WRITE_WEB, 构建目录的 share/, 安装后的 ../share/; 没有时为空
+QString findWebDir();
+
+} // namespace hxdl::write

@@ -79,6 +79,8 @@ struct Profile {
 };
 
 QString configPath();
+// 开头的 ~ 换成主目录
+QString expandHome(const QString &path);
 // 没有文件时返回带默认 HXLoLi profile 的配置
 QJsonObject loadConfig();
 // 校验后写入 (临时文件 + rename), 失败返回原因

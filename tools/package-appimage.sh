@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 打 AppImage: cmake install 到 AppDir, linuxdeploy (+ qt 插件) 收 Qt 与系统库, 补 layer-shell, wayland 插件与写作窗口的 QtWebEngine 运行文件
+# 打 AppImage: cmake install 到 AppDir, linuxdeploy (+ qt 插件) 收 Qt 与系统库, 补 layer-shell, wayland 插件与写作页的 QtWebEngine 运行文件
 # 用法: tools/package-appimage.sh   产物在 build/HXLoLi_Studio-<版本>-x86_64.AppImage
 # 注意: AppImage 只能在 glibc 不旧于打包机的发行版上运行 (在 Arch 上打的要求较新的系统)
 set -euo pipefail
@@ -34,9 +34,10 @@ for d in wayland-shell-integration/liblayer-shell.so wayland-graphics-integratio
     cp "$QT_PLUGINS/$d" "$APPDIR/usr/plugins/$d"
 done
 
-# 写作窗口 (QtWebEngine): 子进程, 资源包与中英文语言包; 路径由 AppRun 的 QTWEBENGINE_* 变量给出
+# 写作页 (QtWebEngine): 子进程, 资源包与中英文语言包; 路径由 AppRun 的 QTWEBENGINE_* 变量给出;
+# QML 模块 QtWebEngine 与 QtWebChannel 由 linuxdeploy-plugin-qt 按 WriteView.qml 的 import 收
 WRITER=
-if [ -f "$APPDIR/usr/lib/hxloli-studio/libhxdl-write.so" ]; then
+if [ -f "$APPDIR/usr/share/hxloli-studio/write/index.html" ]; then
     install -Dm755 "$QT_LIBEXECS/QtWebEngineProcess" "$APPDIR/usr/libexec/QtWebEngineProcess"
     mkdir -p "$APPDIR/usr/resources" "$APPDIR/usr/translations/qtwebengine_locales"
     cp "$QT_DATA"/resources/qtwebengine_resources*.pak "$QT_DATA"/resources/v8_context_snapshot.bin "$APPDIR/usr/resources/"
@@ -59,7 +60,7 @@ LD=("$TOOLS/linuxdeploy-x86_64.AppImage" --appdir "$APPDIR"
     --desktop-file "$APPDIR/usr/share/applications/hxloli-studio.desktop"
     --icon-file "$APPDIR/usr/share/icons/hicolor/256x256/apps/hxloli-studio.png")
 EXTRA=()
-[ -n "$WRITER" ] && EXTRA=(--deploy-deps-only "$APPDIR/usr/lib/hxloli-studio" --deploy-deps-only "$APPDIR/usr/libexec")
+[ -n "$WRITER" ] && EXTRA=(--deploy-deps-only "$APPDIR/usr/libexec")
 "${LD[@]}" --deploy-deps-only "$APPDIR/usr/plugins/wayland-shell-integration" \
     --deploy-deps-only "$APPDIR/usr/plugins/wayland-graphics-integration-client" "${EXTRA[@]}" --plugin qt
 python3 "$ROOT/tools/appimage-prune.py" "$APPDIR"

@@ -7,6 +7,9 @@ namespace hxdl {
 
 QString autostartPath();
 
+// 本程序的可执行文件; AppImage 里 applicationFilePath 是挂载点里的临时路径, 要用 $APPIMAGE
+QString selfExecutable();
+
 // 写一个以 --hidden 启动本程序的自启动项
 bool writeAutostartEntry(const QString &path);
 

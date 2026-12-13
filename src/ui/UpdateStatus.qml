@@ -25,7 +25,7 @@ ColumnLayout {
                 text: updater.message
                 visible: text.length > 0
                 wrapMode: Text.Wrap
-                color: root.st === "error" ? "#ff8a8a" : root.st === "available" || root.st === "ready" ? Theme.accent : Theme.textFaint
+                color: root.st === "error" ? Theme.danger : root.st === "available" || root.st === "ready" ? Theme.accent : Theme.textFaint
                 font.pixelSize: 11
             }
         }
@@ -36,15 +36,12 @@ ColumnLayout {
             font.pixelSize: 12
             MouseArea { id: notesArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally(updater.notesUrl) }
         }
-        Rectangle {
+        PillButton {
             visible: root.action !== null
-            implicitWidth: label.implicitWidth + 28
-            implicitHeight: 28
-            radius: 14
-            color: btnArea.containsMouse ? Theme.accentDark : Theme.accent
-            Behavior on color { ColorAnimation { duration: Theme.dur } }
-            Text { id: label; anchors.centerIn: parent; text: root.action ? root.action.t : ""; color: "#17151a"; font.pixelSize: 12; font.bold: true }
-            MouseArea { id: btnArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.action.f() }
+            size: 28
+            kind: "accent"
+            text: root.action ? root.action.t : ""
+            onClicked: root.action.f()
         }
     }
     Rectangle {
