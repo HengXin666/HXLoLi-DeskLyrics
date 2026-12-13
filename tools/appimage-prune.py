@@ -50,6 +50,11 @@ def main() -> None:
             p.unlink()
     # 只用 FFmpeg 后端; GStreamer 插件会拖进 GTK 一套库, 与系统的混用时在 dlopen 里崩
     (plugins / "multimedia" / "libgstreamermediaplugin.so").unlink(missing_ok=True)
+    # QtWebEngine 依赖带进来的定位插件用不到; 语言包只留中英
+    shutil.rmtree(plugins / "position", ignore_errors=True)
+    for p in (usr / "translations" / "qtwebengine_locales").glob("*.pak"):
+        if p.name not in {"zh-CN.pak", "en-US.pak"}:
+            p.unlink()
     for rel in DROP_QML:
         shutil.rmtree(usr / "qml" / rel, ignore_errors=True)
 
