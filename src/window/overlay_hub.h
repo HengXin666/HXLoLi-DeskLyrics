@@ -8,6 +8,7 @@
 #include <QImage>
 #include <QObject>
 #include <QRect>
+#include <QSet>
 #include <QTimer>
 #include <optional>
 
@@ -74,7 +75,7 @@ public:
 
     // 窗口回调
     void hoverChanged(OverlayWindow *w, bool in);
-    bool hovered() const { return hovered_ > 0; }
+    bool hovered() const { return !hovered_.isEmpty(); }
     bool lockVisible() const;
     void beginDrag();
     void endDrag();
@@ -112,8 +113,8 @@ private:
     bool playing_ = false;
     QString flash_;
     QTimer flashTimer_;
-    int hovered_ = 0;
-    bool lockLinger_ = false; // 锁定后鼠标离开, 锁按钮再留 1.5 s (同 HX-Music)
+    QSet<const OverlayWindow *> hovered_; // 按窗口记: 取消映射的 surface 收不到 Leave, 不能计数
+    bool lockLinger_ = false;             // 锁定后鼠标离开, 锁按钮再留 1.5 s (同 HX-Music)
     QTimer lingerTimer_;
 };
 

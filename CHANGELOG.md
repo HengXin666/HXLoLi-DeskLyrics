@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-13
+
+### 修复
+
+- 解锁后拖动或隐藏过浮窗, 再锁定时解锁按钮一直显示不消失 (#8)
+
 ### 文档
 
 - README 重写: 讲清 KDE Wayland 上拖拽, 点击穿透, 透明置顶与记忆显示器的实现, 附动态图解
@@ -35,5 +41,6 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-DeskLyrics/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/HengXin666/HXLoLi-DeskLyrics/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/HengXin666/HXLoLi-DeskLyrics/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/tag/v1.0.0
