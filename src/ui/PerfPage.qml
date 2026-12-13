@@ -1,4 +1,4 @@
-// 设置与性能: 打开时才采样 (perf.active), 看实时与近 30 秒的 CPU, 内存与歌词渲染耗时; 下面是常用设置
+// 设置与性能: 打开时才采样 (perf.active), 看实时与近 30 秒的 CPU, 内存与歌词渲染耗时; 下面是常用设置与更新
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -214,6 +214,24 @@ Flickable {
         Card {
             title: "系统"
             Toggle { text: "登录后自动启动"; hint: "只开托盘与桌面歌词, 不弹主窗口"; checked: app.autostart; onToggled: on => app.autostart = on }
+        }
+        Card {
+            title: "更新"
+            Toggle {
+                visible: updater.supported
+                text: "启动时检查更新"
+                hint: "一天最多查一次 GitHub Release"
+                checked: updater.autoCheck
+                onToggled: on => updater.autoCheck = on
+            }
+            Toggle {
+                visible: updater.supported
+                text: "自动下载并安装"
+                hint: "关闭时只提示; 校验通过才替换, 旧版本留在同目录的 .old/, 重启后生效"
+                checked: updater.autoInstall
+                onToggled: on => updater.autoInstall = on
+            }
+            UpdateStatus {}
         }
     }
 }

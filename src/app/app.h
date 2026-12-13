@@ -24,6 +24,7 @@ class Player;
 class Tray;
 class TrackModel;
 class TrackFilter;
+class Updater;
 class PerfMonitor;
 class CacheInfo;
 enum class Control;
@@ -83,6 +84,7 @@ public:
 
     Player *player() const { return player_.get(); }
     Controller *controller() const { return ctl_.get(); }
+    Updater *updater() const { return updater_.get(); }
 
 signals:
     void overlayChanged();
@@ -97,6 +99,8 @@ private:
     void onControl(Control c);
     void popupContextMenu(QWindow *w, QPoint pos);
     void syncNowPlaying();
+    // 退出本进程, 等它退干净 (单实例套接字与博客端口都放开) 再启动 path
+    void relaunch(const QString &path);
 
     AppOptions opt_;
     std::unique_ptr<Controller> ctl_;
@@ -107,6 +111,7 @@ private:
     std::unique_ptr<TrackFilter> filter_;
     std::unique_ptr<PerfMonitor> perf_;
     std::unique_ptr<CacheInfo> cache_;
+    std::unique_ptr<Updater> updater_;
     std::unique_ptr<Tray> tray_;
     std::unique_ptr<QQmlApplicationEngine> engine_;
     std::unique_ptr<QMenu> songMenu_;

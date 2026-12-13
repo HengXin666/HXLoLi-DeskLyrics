@@ -238,6 +238,8 @@ chmod +x HXLoLi_Studio-*-x86_64.AppImage
 
 第一次打开后, 把歌词框拖到想要的屏和位置, 点锁定即可, 之后每次启动都回到那里; 托盘菜单或设置页里可以开 "登录后自动启动"
 
+**更新**: AppImage 会自己更新 (1.1.0 起). 启动时查 GitHub 最新 Release (一天最多一次, 设置页可关), 默认只提示, 也可选 "自动下载并安装"; 设置页与托盘都有 "检查更新". 下载的 AppImage 按 `SHA256SUMS` 校验, 不符就丢弃; 通过后原子替换, 文件名带版本号的换成新版本号, 旧文件留一份在同目录的 `.old/`, 自启动项跟着指向新文件; 装好后点 "立即重启" 或下次启动生效. 源码构建请用 git 更新
+
 ## 从源码编译
 
 依赖: Qt 6.10+ (Base, Declarative, Wayland, WebSockets, Multimedia, Svg, WebEngine, WebChannel), layer-shell-qt 6, KF6 StatusNotifierItem, TagLib 2, CMake 3.25+, GCC 13+ 或 Clang 17+ (C++20), 写作窗口另需 Node.js 与 npm (构建时按 `src/write/web/package-lock.json` 取网页依赖); 以 Arch 为例:

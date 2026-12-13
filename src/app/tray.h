@@ -1,4 +1,4 @@
-// 托盘图标: 左键打开播放器; 菜单里有写作窗口, 播放控制, 桌面歌词的显示, 锁定, 层级, 显示器, 自启与退出
+// 托盘图标: 左键打开播放器; 菜单里有写作窗口, 播放控制, 桌面歌词的显示, 锁定, 层级, 显示器, 自启, 更新与退出
 #pragma once
 
 #include <QObject>
@@ -17,6 +17,7 @@ public:
 
 private:
     void rebuildMenu();
+    void onUpdate();
 
     App *app_;
     KStatusNotifierItem *sni_;

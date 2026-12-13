@@ -28,6 +28,12 @@
 - "在 VSCode 中打开": 打开博客工作区并跳到当前行, 命令与工作区可配置
 - 配置: `~/.config/hxloli-studio/write.json`, 可有多个博客 profile, 内容类型, 模板, 预览, 发布与外部编辑器全都可改; 自带 HXLoLi profile
 
+### 自更新
+
+- AppImage 自更新 (#16): 启动时查 GitHub 最新 Release (一天最多一次), 设置页 "更新" 与托盘有 "检查更新"; 可关自动检查, 可选只提示或自动下载并安装
+- 按 `SHA256SUMS` 校验, 不符拒绝; 写同目录临时文件后原子 rename, 旧文件留一份在 `.old/`; 文件名带旧版本号时换成新版本号, 自启动项改指新路径; "立即重启" 等旧进程退出 (放开单实例与端口 47821) 后启动新文件
+- 只在以 AppImage 运行且所在目录可写时启用, 源码构建提示用 git 更新; 设置存在 `~/.config/hxloli-studio/update.json`
+
 ### 播放器
 
 - 媒体键: 实现 MPRIS2 (`org.mpris.MediaPlayer2.hxloli_studio`), 笔记本的播放/暂停, 停止, 上一首, 下一首键可以控制播放器, 也会出现在 Plasma 的媒体小部件与锁屏上 (#11)

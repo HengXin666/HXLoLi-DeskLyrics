@@ -13,9 +13,26 @@
 
 namespace hxdl {
 
-QString configPath() {
+namespace {
+
+QString configFile(const QString &name) {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QLatin1Char('/') + kAppId +
-           QStringLiteral("/config.json");
+           QLatin1Char('/') + name;
+}
+
+bool writeJson(const QString &path, const QJsonObject &root) {
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile f(path);
+    if (!f.open(QIODevice::WriteOnly))
+        return false;
+    f.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
+    return f.commit();
+}
+
+} // namespace
+
+QString configPath() {
+    return configFile(QStringLiteral("config.json"));
 }
 
 OverlayConfig loadConfig() {
@@ -81,13 +98,27 @@ bool saveConfig(const OverlayConfig &cfg) {
                                                   {QStringLiteral("height"), p.height},
                                               });
     }
-    const QString path = configPath();
-    QDir().mkpath(QFileInfo(path).absolutePath());
-    QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly))
-        return false;
-    f.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
-    return f.commit();
+    return writeJson(configPath(), root);
+}
+
+UpdatePrefs loadUpdatePrefs() {
+    UpdatePrefs p;
+    QFile f(configFile(QStringLiteral("update.json")));
+    if (!f.open(QIODevice::ReadOnly))
+        return p;
+    const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+    p.autoCheck = root.value(QStringLiteral("autoCheck")).toBool(p.autoCheck);
+    p.autoInstall = root.value(QStringLiteral("autoInstall")).toBool(p.autoInstall);
+    p.lastCheck = root.value(QStringLiteral("lastCheck")).toInteger(0);
+    return p;
+}
+
+bool saveUpdatePrefs(const UpdatePrefs &p) {
+    return writeJson(configFile(QStringLiteral("update.json")), QJsonObject{
+                                                                    {QStringLiteral("autoCheck"), p.autoCheck},
+                                                                    {QStringLiteral("autoInstall"), p.autoInstall},
+                                                                    {QStringLiteral("lastCheck"), p.lastCheck},
+                                                                });
 }
 
 double canvasScaleCap(int quality) {
