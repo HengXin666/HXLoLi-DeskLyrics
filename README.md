@@ -177,6 +177,7 @@ hxloli-studio --open blog/2026/12/13/01_日报.md
 - 默认沿用 VSCode 的编辑器设置: 读 `~/.config/Code/User/settings.json` (路径可改, 带注释也行) 里的 `editor.fontFamily` `fontSize` `lineHeight` `fontLigatures` `tabSize` `wordWrap` `cursorStyle` `cursorBlinking` 等, 以及 `[markdown]` 里的覆盖; 没写的项用设置页里的默认值; 设置页 "写作" 里可关
 - 停笔约 0.8 秒自动保存到文件本身; 文件在外部 (VSCode, git) 被改过时不覆盖, 由你选载入还是覆盖
 - 粘贴或拖进图片: 按配置存进图片目录 (默认与文档同目录, `HX_<日期>_<时间>.png`), 在光标处插入链接
+- 布局: 文件树与预览的宽度拖分隔条调整, 重启后保留; 标题栏只留 "新建文章" "发布", 新建日报, 视图开关, 精确预览, VSCode, 专注与写作设置收在 "更多" 菜单里; 播放条可收成文件树下的迷你播放器或隐藏, 回到曲库时恢复
 - 专注模式 (F11): 全屏, 收起侧栏, 播放条与文件树, 只留编辑区, 预览可随时切换, 底部字数, 可选计时; Esc 或 F11 退出
 - "在 VSCode 中打开" (Ctrl+Alt+O): 打开博客的工作区并跳到当前文件与光标所在行; 找不到 `code` 时给出提示
 - Snippets (VSCode 格式): 输入前缀弹出补全, Tab 或 Enter 展开, Tab 在占位符间跳; 自带 HXLoLi 的 `mdBlogBegin` (前置元数据, 标题取文件名) 与 `mdTime` (`HX_年-月-日_时-分-秒`); 见下面配置里的 `snippets`

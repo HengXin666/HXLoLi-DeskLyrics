@@ -253,10 +253,19 @@ async function editorOptions() {
   return Object.assign(o, { quickSuggestions: snippetSuggestOption() });
 }
 
-async function refreshInfo() {
+// 布局 (分隔条, 播放器形态) 以外的配置
+function cfgKey(cfg) {
+  return JSON.stringify(Object.assign({}, cfg, { ui: Object.assign({}, cfg.ui, { layout: null }) }));
+}
+
+// 配置变了时 fromConfig 为真: 只拖了分隔条或切了播放器就不重新渲染预览; 回到窗口时的刷新总是重渲染
+async function refreshInfo(fromConfig) {
+  const before = S.cfg && cfgKey(S.cfg);
   S.info = await call('info');
   S.cfg = await call('config');
   document.documentElement.style.setProperty('--hx-ui-font', JSON.stringify(S.info.uiFont || 'sans-serif'));
+  applySplit();
+  if (fromConfig && before === cfgKey(S.cfg)) return;
   if (S.editor) {
     S.editor.updateOptions(await editorOptions());
     if (Snip.key) loadSnippets();
@@ -274,6 +283,7 @@ async function boot(monaco) {
   S.info = await call('info');
   S.cfg = await call('config');
   document.documentElement.style.setProperty('--hx-ui-font', JSON.stringify(S.info.uiFont || 'sans-serif'));
+  applySplit();
   S.editor = monaco.editor.create($('editor'), Object.assign({
     model: null,
     theme,
@@ -321,7 +331,7 @@ async function start() {
   if (act && tabOf(act)) activate(tabOf(act));
   tabsChanged();
   S.hx.request.connect((req) => onRequest(req));
-  S.hx.configChanged.connect(refreshInfo);
+  S.hx.configChanged.connect(() => refreshInfo(true));
   S.hx.lookChanged.connect(() => applyEditorTheme(S.monaco));
   S.hx.exactChanged.connect(onExact);
   for (const req of await call('takePending')) onRequest(req);
