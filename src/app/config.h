@@ -1,7 +1,8 @@
-// ~/.config/hxloli-studio/config.json 的读写
+// ~/.config/hxloli-studio/ 下 config.json 与 update.json 的读写
 #pragma once
 
 #include "output/output_identity.h"
+#include "update/updater.h"
 #include "window/overlay_hub.h"
 
 #include <optional>
@@ -35,5 +36,9 @@ OverlayConfig loadConfig();
 double canvasScaleCap(int quality);
 // 先写临时文件再 rename
 bool saveConfig(const OverlayConfig &cfg);
+
+// 自更新的开关与上次检查时间, 在 update.json
+UpdatePrefs loadUpdatePrefs();
+bool saveUpdatePrefs(const UpdatePrefs &prefs);
 
 } // namespace hxdl

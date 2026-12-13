@@ -73,6 +73,19 @@ find_package(taglib 2 REQUIRED)
 target_link_libraries(hxdl_player PUBLIC hxdl_lyrics Qt6::Multimedia Qt6::Network TagLib::tag)
 target_compile_options(hxdl_player PRIVATE -Wall -Wextra)
 
+# 自更新 (AppImage): 版本比较, 校验, 原地替换与网络流程
+add_library(hxdl_update STATIC
+    src/update/installer.cpp
+    src/update/installer.h
+    src/update/updater.cpp
+    src/update/updater.h
+    src/update/version.cpp
+    src/update/version.h
+)
+target_include_directories(hxdl_update PUBLIC src)
+target_link_libraries(hxdl_update PUBLIC Qt6::Core Qt6::Network)
+target_compile_options(hxdl_update PRIVATE -Wall -Wextra)
+
 add_executable(hxloli-studio
     src/app/main.cpp
     src/app/app.cpp
@@ -126,6 +139,7 @@ qt_add_qml_module(hxloli-studio
         src/ui/FolderPicker.qml
         src/ui/SortMenu.qml
         src/ui/MarqueeText.qml
+        src/ui/UpdateStatus.qml
 )
 # 图标由 tools/make-icons.py 从博客 logo 生成
 qt_add_resources(hxloli-studio "icons"
@@ -149,6 +163,7 @@ target_link_libraries(hxloli-studio PRIVATE
     hxdl_window
     hxdl_lyrics
     hxdl_player
+    hxdl_update
     Qt6::Widgets
     Qt6::DBus
     Qt6::Qml
@@ -163,6 +178,15 @@ target_link_options(hxloli-studio PRIVATE -Wl,--exclude-libs,ALL)
 target_compile_definitions(hxloli-studio PRIVATE PROJECT_VERSION="${PROJECT_VERSION}")
 
 install(TARGETS hxloli-studio RUNTIME DESTINATION bin)
+
+option(HXDL_TESTS "build unit tests (ctest)" ON)
+if(HXDL_TESTS)
+    find_package(Qt6 6.10 REQUIRED COMPONENTS Test)
+    enable_testing()
+    add_executable(test_update tests/test_update.cpp)
+    target_link_libraries(test_update PRIVATE hxdl_update Qt6::Test)
+    add_test(NAME update COMMAND test_update)
+endif()
 
 # 写作窗口: 插件库 (QtWebEngine) 由 --write 进程按需加载, 主程序不链接它; 网页依赖由 npm 按 package-lock 取, 运行时离线
 option(HXDL_WRITER "build the blog writing window (QtWebEngine plugin + offline web assets)" ON)

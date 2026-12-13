@@ -5,6 +5,7 @@
 #include "app/app.h"
 #include "app/controller.h"
 #include "player/player.h"
+#include "update/updater.h"
 
 #include <KStatusNotifierItem>
 #include <QActionGroup>
@@ -30,6 +31,7 @@ Tray::Tray(App *app, QObject *parent)
     connect(ctl, &Controller::stateChanged, this, &Tray::rebuildMenu, Qt::QueuedConnection);
     connect(player, &Player::playingChanged, this, &Tray::rebuildMenu, Qt::QueuedConnection);
     connect(player, &Player::trackChanged, this, &Tray::rebuildMenu, Qt::QueuedConnection);
+    connect(app_->updater(), &Updater::changed, this, &Tray::onUpdate, Qt::QueuedConnection);
     connect(qGuiApp, &QGuiApplication::screenAdded, this, &Tray::rebuildMenu);
     connect(qGuiApp, &QGuiApplication::screenRemoved, this, &Tray::rebuildMenu, Qt::QueuedConnection);
     rebuildMenu();
@@ -83,6 +85,17 @@ void Tray::rebuildMenu() {
     autostart->setChecked(app_->autostart());
     connect(autostart, &QAction::toggled, app_, &App::setAutostart);
 
+    Updater *up = app_->updater();
+    if (up->stateValue() == Updater::State::Ready)
+        menu_->addAction(QIcon::fromTheme(QStringLiteral("system-reboot")),
+                         QStringLiteral("重启以使用 %1").arg(up->latest()), up, &Updater::restart);
+    else if (up->stateValue() == Updater::State::Available)
+        menu_->addAction(QIcon::fromTheme(QStringLiteral("download")), QStringLiteral("更新到 %1").arg(up->latest()),
+                         up, &Updater::install);
+    else if (up->supported())
+        menu_->addAction(QIcon::fromTheme(QStringLiteral("view-refresh")), QStringLiteral("检查更新"), up,
+                         &Updater::check);
+
     menu_->addSeparator();
     QAction *quit = menu_->addAction(QIcon::fromTheme(QStringLiteral("application-exit")), QStringLiteral("退出"));
     connect(quit, &QAction::triggered, app_, &App::quit);
@@ -92,6 +105,15 @@ void Tray::rebuildMenu() {
                                                         : QStringLiteral("歌词在 ") + ctl->currentConnector();
     const QString now = player->current() >= 0 ? player->title() + QStringLiteral("\n") : QString();
     sni_->setToolTip(QIcon(kAppIcon), kDisplayName, now + where);
+}
+
+void Tray::onUpdate() {
+    rebuildMenu();
+    Updater *up = app_->updater();
+    const auto st = up->stateValue();
+    // 只在结果出来时提示一次; 手动检查时界面上已经能看到
+    if (st == Updater::State::Available || st == Updater::State::Ready)
+        sni_->showMessage(kDisplayName, up->message(), QStringLiteral("system-software-update"));
 }
 
 } // namespace hxdl

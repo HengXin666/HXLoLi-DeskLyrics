@@ -12,6 +12,7 @@
 #include "ui/cache_info.h"
 #include "ui/perf_monitor.h"
 #include "ui/track_model.h"
+#include "update/updater.h"
 
 #include <QApplication>
 #include <QDir>
@@ -21,6 +22,7 @@
 #include <QLocalSocket>
 #include <QMap>
 #include <QMenu>
+#include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -83,6 +85,21 @@ App::App(AppOptions opt, QObject *parent) : QObject(parent), opt_(std::move(opt)
     filter_ = std::make_unique<TrackFilter>(model_.get(), lib_.get(), player_.get());
     perf_ = std::make_unique<PerfMonitor>(session_.get());
     cache_ = std::make_unique<CacheInfo>(cache);
+
+    UpdaterOptions uo;
+    uo.currentVersion = QCoreApplication::applicationVersion();
+    uo.appImage = qEnvironmentVariable("APPIMAGE");
+    uo.releaseUrl = Updater::defaultReleaseUrl();
+    uo.desktopFiles = {autostartPath(), QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation) +
+                                            QLatin1Char('/') + kAppId + QStringLiteral(".desktop")};
+    updater_ = std::make_unique<Updater>(uo, loadUpdatePrefs());
+    connect(updater_.get(), &Updater::prefsChanged, this, [this] { saveUpdatePrefs(updater_->prefs()); });
+    connect(updater_.get(), &Updater::restartRequested, this, &App::relaunch);
+    connect(updater_.get(), &Updater::changed, this, [this] {
+        // 旧文件已挪进 .old, 之后开写作窗口与写自启动项都用新文件
+        if (updater_->stateValue() == Updater::State::Ready)
+            qputenv("APPIMAGE", QFile::encodeName(updater_->installedPath()));
+    });
 }
 
 App::~App() {
@@ -147,6 +164,7 @@ void App::start() {
     lib_->refresh();
     if (!opt_.startHidden)
         showMain();
+    updater_->checkOnStartup();
 }
 
 void App::showMain() {
@@ -158,6 +176,7 @@ void App::showMain() {
         ctx->setContextProperty(QStringLiteral("tracks"), filter_.get());
         ctx->setContextProperty(QStringLiteral("perf"), perf_.get());
         ctx->setContextProperty(QStringLiteral("cache"), cache_.get());
+        ctx->setContextProperty(QStringLiteral("updater"), updater_.get());
         engine_->loadFromModule("HxMusic", "Main");
         if (engine_->rootObjects().isEmpty()) {
             qWarning("[app] main window failed to load");
@@ -179,6 +198,36 @@ void App::openWriter() {
 void App::quit() {
     player_->savePrefs();
     QCoreApplication::quit();
+}
+
+void App::relaunch(const QString &path) {
+    bool visible = false;
+    if (engine_ && !engine_->rootObjects().isEmpty())
+        if (auto *w = qobject_cast<QWindow *>(engine_->rootObjects().constFirst()))
+            visible = w->isVisible();
+    // AppRun 设的这些指向旧的挂载点, 本进程退出后就失效
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    for (const char *k : {"APPIMAGE", "APPDIR", "ARGV0", "OWD", "QT_PLUGIN_PATH", "QML_IMPORT_PATH", "QML2_IMPORT_PATH",
+                          "QTWEBENGINEPROCESS_PATH", "QTWEBENGINE_RESOURCES_PATH", "QTWEBENGINE_LOCALES_PATH"})
+        env.remove(QString::fromLatin1(k));
+    QProcess p;
+    p.setProcessEnvironment(env);
+    p.setProgram(QStringLiteral("/bin/sh"));
+    // 最多等 20 秒
+    QStringList args{
+        QStringLiteral("-c"),
+        QStringLiteral("i=0; while kill -0 \"$1\" 2>/dev/null && [ $i -lt 100 ]; do sleep 0.2; i=$((i+1)); "
+                       "done; shift; exec \"$@\""),
+        QStringLiteral("sh"), QString::number(QCoreApplication::applicationPid()), path};
+    if (!visible)
+        args << QStringLiteral("--hidden");
+    p.setArguments(args);
+    if (!p.startDetached()) {
+        qWarning("[app] cannot start %s", qPrintable(path));
+        return;
+    }
+    qInfo("[app] restarting into %s", qPrintable(path));
+    quit();
 }
 
 void App::onControl(Control c) {

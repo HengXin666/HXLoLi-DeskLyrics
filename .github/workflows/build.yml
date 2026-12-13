@@ -59,6 +59,9 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DHXDL_DEPS_PREFIX=/opt/hxdl-deps
           cmake --build build
 
+      - name: 单元测试
+        run: ctest --test-dir build --output-on-failure
+
       - name: 冒烟
         run: |
           QT_QPA_PLATFORM=offscreen ./build/hxloli-studio --version
