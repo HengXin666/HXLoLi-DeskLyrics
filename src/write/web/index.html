@@ -86,6 +86,11 @@
     <label class="check"><input id="setWrap" type="checkbox"> 自动换行</label>
     <label class="check"><input id="setTimer" type="checkbox"> 专注计时</label>
   </div>
+  <div class="row">
+    <label class="check"><input id="setSnipSuggest" type="checkbox"> 输入前缀时提示 snippets</label>
+    <label class="check"><input id="setSnipVscode" type="checkbox"> 也读取 VSCode 的 snippets</label>
+  </div>
+  <p class="dim">snippets 用 VSCode 格式; 本 profile 的文件在 <code id="setSnipFile"></code>, VSCode 目录与内置开关在下面 JSON 的 <code>snippets</code> 里</p>
   <p class="dim">全部配置 (profile, 内容类型, 模板, 预览, 发布, 外部编辑器) 都在下面的 JSON 里, 保存后立即生效; 文件在 <code id="setPath"></code></p>
   <div id="setJson"></div>
   <p id="setErr" class="err"></p>
@@ -101,7 +106,9 @@
 
 <script src="vendor/qwebchannel.js"></script>
 <script src="vendor/monaco/vs/loader.js"></script>
+<script src="snippet_core.js"></script>
 <script src="app.js"></script>
+<script src="snippets.js"></script>
 <script src="panels.js"></script>
 </body>
 </html>

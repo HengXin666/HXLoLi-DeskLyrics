@@ -1,4 +1,4 @@
-// 写作窗口主体: 桥, Monaco 编辑器, 标签页, 文件树, 自动保存, 预览联动, 图片粘贴
+// 写作窗口主体: 桥, Monaco 编辑器, 标签页, 文件树, 自动保存, 预览联动, 图片粘贴; snippets 在 snippets.js
 'use strict';
 
 const S = { hx: null, info: null, cfg: null, monaco: null, editor: null, tabs: [], active: null, syncLock: 0 };
@@ -295,13 +295,22 @@ async function refreshInfo() {
   $('noRepo').hidden = S.info.hasRepo;
   await fillDir($('treeBody'), '', 0);
   if (S.editor) {
-    S.editor.updateOptions({ fontSize: uiPref('fontSize', 15), wordWrap: uiPref('wordWrap', true) ? 'on' : 'off' });
+    S.editor.updateOptions({
+      fontSize: uiPref('fontSize', 15),
+      wordWrap: uiPref('wordWrap', true) ? 'on' : 'off',
+      quickSuggestions: snippetSuggestOption(),
+    });
+    if (Snip.key) loadSnippets();
   }
   window.dispatchEvent(new CustomEvent('hx-info'));
   renderPreview(true);
 }
 
 // ---------- 启动 ----------
+function snippetSuggestOption() {
+  return uiPref('snippetSuggest', true) ? { other: 'on', comments: 'off', strings: 'off' } : false;
+}
+
 function defineTheme(monaco) {
   monaco.editor.defineTheme('hx-dark', {
     base: 'vs-dark',
@@ -358,7 +367,10 @@ function boot(monaco) {
     padding: { top: 14, bottom: 14 },
     smoothScrolling: true,
     scrollBeyondLastLine: true,
-    quickSuggestions: false,
+    // 只有 snippets 提供补全, 不收正文里的词; 输入前缀时弹出, Tab / Enter 展开
+    quickSuggestions: snippetSuggestOption(),
+    wordBasedSuggestions: 'off',
+    suggest: { showWords: false },
     occurrencesHighlight: 'off',
   });
   S.editor.onDidScrollChange(() => {
@@ -372,9 +384,11 @@ function boot(monaco) {
   S.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => S.active && save(S.active, false));
   S.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyW, () => S.active && closeTab(S.active));
   wireImages();
+  registerSnippets(monaco);
   $('btnReload').onclick = () => S.active && reloadFromDisk(S.active);
   $('btnOverwrite').onclick = () => S.active && save(S.active, true);
-  window.addEventListener('focus', checkExternal);
+  // 回到窗口时外部 (VSCode) 可能改过文件或 snippets
+  window.addEventListener('focus', () => { checkExternal(); loadSnippets(); });
   window.addEventListener('beforeunload', () => S.tabs.forEach((t) => t.dirty && save(t)));
   start();
 }

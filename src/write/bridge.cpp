@@ -4,12 +4,15 @@
 #include "write/posts.h"
 #include "write/proc.h"
 #include "write/publisher.h"
+#include "write/snippets.h"
 
+#include <QClipboard>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QProcess>
 #include <QSaveFile>
 #include <QStandardPaths>
@@ -276,6 +279,16 @@ void Bridge::setFullScreen(bool on) {
         window_->showFullScreen();
     else
         window_->showNormal();
+}
+
+QJsonObject Bridge::snippets() const {
+    QJsonObject r = snippetSources(p_);
+    r[QStringLiteral("profileFile")] = profileSnippetPath(p_);
+    return r;
+}
+
+QString Bridge::clipboardText() const {
+    return QGuiApplication::clipboard()->text();
 }
 
 } // namespace hxdl::write

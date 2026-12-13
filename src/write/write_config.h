@@ -52,6 +52,14 @@ struct ExternalEditor {
     QString workspace; // 空为仓库下第一个 .code-workspace, 没有就用仓库目录
 };
 
+// 写作编辑器的 snippets 从哪里来 (VSCode 格式), 见 write/snippets.h
+struct SnippetConfig {
+    bool builtin = false; // HXLoLi 内置的 mdBlogBegin, mdTime
+    QString file;         // 本 profile 的 snippets 文件, 空为 ~/.config/hxloli-studio/snippets/<id>.code-snippets
+    bool vscode = false;  // 也读 VSCode 用户目录里的 markdown.json, mdx.json 与 *.code-snippets
+    QString vscodeDir = QStringLiteral("~/.config/Code/User/snippets");
+};
+
 struct Profile {
     QString id;
     QString name;
@@ -63,6 +71,7 @@ struct Profile {
     Publish publish;
     ExactConfig exact;
     ExternalEditor editor;
+    SnippetConfig snippets;
 
     const Kind *kind(const QString &id) const;
     // 文档所属的内容类型: 先按 dir 模板匹配, 再按 root 前缀

@@ -1,4 +1,4 @@
-// 网页 (web/) 与本机之间的桥: 经 QWebChannel 暴露为 hx; 文件, 配置, 新建, 图片, 外部编辑器, 精确预览, 发布
+// 网页 (web/) 与本机之间的桥: 经 QWebChannel 暴露为 hx; 文件, 配置, 新建, 图片, 外部编辑器, 精确预览, 发布, snippets
 #pragma once
 
 #include "write/write_config.h"
@@ -47,6 +47,9 @@ public:
     Q_INVOKABLE void cancelPublish();
     Q_INVOKABLE QJsonObject publishState() const;
     Q_INVOKABLE void setFullScreen(bool on);
+    // 当前 profile 的 snippet 来源原文, 见 write/snippets.h
+    Q_INVOKABLE QJsonObject snippets() const;
+    Q_INVOKABLE QString clipboardText() const;
     // 页面就绪后取走排队的请求
     Q_INVOKABLE QJsonArray takePending();
 

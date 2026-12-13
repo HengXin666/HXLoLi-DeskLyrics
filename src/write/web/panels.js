@@ -164,8 +164,18 @@ $('pubClose').onclick = () => $('dlgPublish').close();
 // ---------- 设置 ----------
 let jsonEditor = null;
 
+// 设置框里的 snippets 开关改的是当前 profile
+function activeProfileOf(cfg) {
+  const ps = cfg.profiles || [];
+  return ps.find((p) => p.id === cfg.active) || ps[0] || {};
+}
+
 async function openSettings() {
   const cfg = await call('config');
+  const sn = activeProfileOf(cfg).snippets || {};
+  $('setSnipVscode').checked = !!sn.vscode;
+  $('setSnipSuggest').checked = uiPref('snippetSuggest', true);
+  $('setSnipFile').textContent = (await call('snippets')).profileFile || '';
   $('setRepo').textContent = S.info.repo || '(未选择)';
   $('setPath').textContent = '~/.config/hxloli-studio/write.json';
   $('setFont').value = uiPref('fontSize', 15);
@@ -188,7 +198,10 @@ async function saveSettings() {
     fontSize: Number($('setFont').value) || 15,
     wordWrap: $('setWrap').checked,
     timer: $('setTimer').checked,
+    snippetSuggest: $('setSnipSuggest').checked,
   });
+  const prof = activeProfileOf(cfg);
+  prof.snippets = Object.assign({}, prof.snippets, { vscode: $('setSnipVscode').checked });
   const err = await call('saveConfig', cfg);
   if (err) { $('setErr').textContent = err; return; }
   $('dlgSettings').close();
