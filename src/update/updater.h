@@ -10,6 +10,7 @@
 
 class QNetworkAccessManager;
 class QNetworkReply;
+class QNetworkRequest;
 
 namespace hxdl {
 
@@ -78,9 +79,15 @@ private:
     QString unsupportedReason() const;
     void setState(State s, const QString &message = {});
     void onRelease(QNetworkReply *reply);
+    void checkWeb();
+    // 记下 tag 对应的版本; 不比当前新或看不懂时设好状态并返回 false
+    bool takeTag(const QString &tag, const QString &notesUrl);
+    // 资产地址齐了就提示有新版本, 开着自动安装就装
+    void offer(const QString &tag);
     void onSums(QNetworkReply *reply);
     void onDownloaded();
     void fail(const QString &message);
+    QNetworkRequest request(const QUrl &url) const;
     QNetworkReply *get(const QUrl &url);
 
     UpdaterOptions opt_;

@@ -75,6 +75,8 @@ target_compile_options(hxdl_player PRIVATE -Wall -Wextra)
 
 # 自更新 (AppImage): 版本比较, 校验, 原地替换与网络流程
 add_library(hxdl_update STATIC
+    src/update/github.cpp
+    src/update/github.h
     src/update/installer.cpp
     src/update/installer.h
     src/update/updater.cpp
@@ -240,6 +242,9 @@ if(HXDL_TESTS)
     add_executable(test_update tests/test_update.cpp)
     target_link_libraries(test_update PRIVATE hxdl_update Qt6::Test)
     add_test(NAME update COMMAND test_update)
+    add_executable(test_update_github tests/test_update_github.cpp)
+    target_link_libraries(test_update_github PRIVATE hxdl_update Qt6::Test)
+    add_test(NAME update_github COMMAND test_update_github)
     add_executable(test_vscode_settings tests/test_vscode_settings.cpp)
     target_link_libraries(test_vscode_settings PRIVATE hxdl_write Qt6::Test)
     add_test(NAME vscode_settings COMMAND test_vscode_settings)
