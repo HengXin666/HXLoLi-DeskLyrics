@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-14
+
+### 写作页显示 Git 状态, 同 VSCode (#32)
+
+- 文件树按 `git status --porcelain=v2` 给文件名上色并在右侧标字母: U 未跟踪, A 新增, M 修改, R 改名, D 删除, `!` 冲突; 含改动的文件夹带圆点, 被忽略的变暗; 标签名同样上色
+- 编辑器行槽对比 HEAD: 新增绿条, 修改竖条, 删除小三角, 边打字边更新
+- 颜色取 VSCode 主题的 `gitDecoration.*` 与 `editorGutter.*`, 没有时用 VSCode 默认值
+- 保存, 文件树操作, 回到窗口, `.git` 或文件树目录变动时刷新, 空闲不轮询; 博客目录不是 Git 仓库时没有装饰
+
+### 修复
+
+- 写作页编辑框只会变宽不会变窄, 拖分隔条时盖住预览 (#33)
+
 ## [1.3.0] - 2026-12-13
 
 ### 写作页文件树, 主导航与 VSCode 主题 (#22)
@@ -126,7 +139,8 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.0.1...v1.1.0
