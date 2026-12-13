@@ -11,7 +11,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
 
-find_package(Qt6 6.10 REQUIRED COMPONENTS Core Gui Widgets Network WebSockets Multimedia Qml Quick QuickControls2 Svg)
+find_package(Qt6 6.10 REQUIRED COMPONENTS Core Gui Widgets Network DBus WebSockets Multimedia Qml Quick QuickControls2 Svg)
 qt_policy(SET QTP0001 NEW)
 qt_policy(SET QTP0004 NEW)
 find_package(ZLIB REQUIRED)
@@ -87,6 +87,10 @@ add_executable(hx-desk-lyrics
     src/app/lyrics_session.h
     src/app/tray.cpp
     src/app/tray.h
+    src/mpris/mpris.cpp
+    src/mpris/mpris.h
+    src/mpris/adaptors.cpp
+    src/mpris/adaptors.h
     src/ui/perf_monitor.cpp
     src/ui/perf_monitor.h
     src/ui/cache_info.cpp
@@ -141,6 +145,7 @@ target_link_libraries(hx-desk-lyrics PRIVATE
     hxdl_lyrics
     hxdl_player
     Qt6::Widgets
+    Qt6::DBus
     Qt6::Qml
     Qt6::Quick
     Qt6::QuickControls2

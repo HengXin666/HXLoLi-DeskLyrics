@@ -120,7 +120,21 @@ X11 时代的做法是 `_NET_WM_STATE_ABOVE` 加绝对坐标: 窗口自己说 "�
 
 libass 的耗时和画布像素数成正比, 嫌高就切到省电档, 约能再省一半
 
-## 7. 兼容哪些系统
+## 7. 媒体键: MPRIS2
+
+KDE 不把媒体键直接发给窗口, 而是交给会话总线上的 MPRIS2 播放器; 所以播放器在 `/org/mpris/MediaPlayer2` 上导出 `org.mpris.MediaPlayer2` 与 `org.mpris.MediaPlayer2.Player` (`src/mpris/`), 服务名 `org.mpris.MediaPlayer2.hxloli_music`, 被占时加 `.instance<pid>`
+
+- 播放/暂停, 上一首, 下一首直接调播放器; 停止 = 暂停并回到开头 (播放器没有单独的停止状态); Raise 打开主窗口, Quit 退出
+- 属性变化合成一条 `PropertiesChanged` 只发变了的; `Position` 按规范不发变化, 跳转时发 `Seeked`: 播放器的位置样本偏离按时间外推超过 1 s 就算跳转 (拖进度条, 浮窗的重来, 换歌, 卡顿都能覆盖, 不加定时器)
+- 封面: 本地歌曲的内嵌封面曲库扫描时已写进 `~/.cache/hx-desk-lyrics/covers`, 给 `file://`; 博客曲目给本机仓库的文件或 CDN 的 `https://`
+- 博客网页驱动歌词 (ws 47821) 时: 桥接协议只有页面发给浮窗的方向, 页面只认 `status`, 没有遥控页面播放的消息, 所以 MPRIS 只代表本机播放器, 不转发也不镜像网页的状态; 网页里的 `<audio>` 由浏览器自己的 MPRIS (Firefox, Chromium) 接媒体键, Plasma 优先把媒体键给正在播放的那个, 两边各管各的; 再导出一份只读的网页状态会在小部件里多出一个按不动的播放器
+
+```bash
+qdbus6 org.mpris.MediaPlayer2.hxloli_music /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.PlayPause
+playerctl -p hxloli_music metadata
+```
+
+## 8. 兼容哪些系统
 
 浮窗依赖 wlr-layer-shell, 播放器本身是普通 Qt 窗口:
 
