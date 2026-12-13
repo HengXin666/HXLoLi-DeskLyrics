@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-13
+
+### 写作页文件树, 主导航与 VSCode 主题 (#22)
+
+- 文件树右键: 新建文件 (无扩展名补 `.md`, 建完直接打开), 新建文件夹, 原地重命名, 删除 (确认后进回收站); 打开的标签跟着改名或关闭
+- 进写作页时主导航带动画收起, 标题栏左侧换成程序图标与 "返回音乐"; 离开写作页时恢复
+- 编辑器配色与文件树的颜色, 图标按 VSCode 的 `workbench.colorTheme` 与 `workbench.iconTheme` 运行时读取, 回到窗口时重读; 没装 VSCode 或关了 "沿用 VSCode" 时用内置配色与图标
+
 ### 写作页布局 (#25)
 
 - 文件树 | 编辑区 | 预览之间的分隔条都能拖, 宽度与播放器形态记在 `write.json` 的 `ui.layout`, 重启后保留; 文件树 160-520px, 编辑区至少 360px, 预览至少 240px
@@ -118,6 +126,9 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/HengXin666/HXLoLi-Studio/releases/tag/v1.0.0
