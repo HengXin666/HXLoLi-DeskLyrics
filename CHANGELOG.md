@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 预览照博客真实渲染 (#24)
+
+- 快速预览改用博客自己的 Docusaurus 流水线 (配置, mdx-loader, remark/rehype 插件) 渲染当前这一篇, DOM 照 theme-classic 与博客 swizzle 的组件, 样式用博客构建出的样式表; 和线上文章页并排截图, 正文区域像素差在 0.1% 以内
+- 去掉 markdown-it, KaTeX, Prism 与手写的近似样式; 配置里的 `css` 不再使用
+
 ## [1.2.0] - 2026-12-13
 
 ### 写作并入主窗口 (#20)

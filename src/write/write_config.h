@@ -66,7 +66,6 @@ struct Profile {
     QString repo;
     QString timezone;
     QStringList tree; // 文件树显示的目录, 相对仓库
-    QStringList css;  // 快速预览额外加载的样式, 相对仓库
     QList<Kind> kinds;
     Publish publish;
     ExactConfig exact;

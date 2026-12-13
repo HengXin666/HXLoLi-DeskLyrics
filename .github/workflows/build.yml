@@ -66,3 +66,4 @@ jobs:
         run: |
           QT_QPA_PLATFORM=offscreen ./build/hxloli-studio --version
           test -f build/share/hxloli-studio/write/vendor/monaco/vs/editor/editor.main.js
+          test -f build/share/hxloli-studio/write/node/render.mjs

@@ -1,76 +1,14 @@
-/* 快速预览的底样式: 近似 Docusaurus (Infima) 暗色下的正文; 博客自己的 custom.css 之后加载, 覆盖这里
-   正文与代码字体取 Infima 的默认值, 与博客页面一致; 占位提示等预览自己的文字用主窗口的界面字体 (--hx-ui-font) */
-:root {
-  --ifm-font-family-base: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
-  --ifm-font-family-monospace: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --ifm-color-primary: #ff88ff;
-  --ifm-background-color: #121212;
-  --ifm-font-color-base: #e3e3e3;
-  --ifm-code-background: rgba(255, 255, 255, 0.07);
-  --ifm-color-emphasis-300: #444950;
-  --hx-border: rgba(255, 255, 255, 0.09);
-  --hx-surface-1: rgba(255, 255, 255, 0.035);
-}
-html { background: var(--ifm-background-color); color: var(--ifm-font-color-base); }
-body { margin: 0; padding: 28px 36px 60vh; font: 16px/1.75 var(--ifm-font-family-base); }
-.markdown { max-width: 860px; margin: 0 auto; word-wrap: break-word; }
-.markdown h1, .markdown h2, .markdown h3, .markdown h4 { line-height: 1.3; margin: 1.6em 0 0.6em; font-weight: 700; }
-.markdown h1 { font-size: 2.1em; }
-.markdown h2 { font-size: 1.6em; padding-bottom: 0.2em; border-bottom: 1px solid var(--hx-border); }
-.markdown h3 { font-size: 1.3em; }
-.markdown a { color: var(--ifm-color-primary); text-decoration: none; }
-.markdown a:hover { text-decoration: underline; }
-.markdown p, .markdown ul, .markdown ol, .markdown blockquote, .markdown pre, .markdown table { margin: 0 0 1.1em; }
-.markdown img { max-width: 100%; border-radius: 8px; }
-.markdown code { background: var(--ifm-code-background); border-radius: 5px; padding: 0.1em 0.35em; font: 0.88em var(--ifm-font-family-monospace); }
-.markdown pre { background: #1d1b22; border: 1px solid var(--hx-border); border-radius: 10px; padding: 14px 16px; overflow: auto; }
-.markdown pre code { background: none; padding: 0; font-size: 0.86em; line-height: 1.6; }
-.markdown blockquote { border-left: 4px solid var(--ifm-color-emphasis-300); padding: 0.2em 1em; color: rgba(255, 255, 255, 0.72); margin-left: 0; }
-.markdown table { border-collapse: collapse; display: block; overflow: auto; }
-.markdown th, .markdown td { border: 1px solid var(--hx-border); padding: 6px 12px; }
-.markdown tr:nth-child(2n) { background: var(--hx-surface-1); }
-.markdown hr { border: 0; border-top: 1px solid var(--hx-border); margin: 2em 0; }
-.markdown .katex-display { overflow-x: auto; overflow-y: hidden; }
-.empty { color: rgba(255, 255, 255, 0.42); text-align: center; margin-top: 30vh; font-family: var(--hx-ui-font, sans-serif); font-size: 14px; }
-
-.post-header { margin-bottom: 1.6em; }
-.post-header h1 { margin-top: 0; }
-.post-header .meta { color: rgba(255, 255, 255, 0.5); font-size: 0.9em; }
-.post-header .tags { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
-.post-header .tag { font-size: 0.8em; border: 1px solid var(--hx-border); border-radius: 999px; padding: 1px 10px; color: var(--ifm-color-primary); }
-.fm-error { color: #ff6b81; border: 1px dashed #ff6b81; border-radius: 8px; padding: 8px 12px; }
-.truncate { text-align: center; color: rgba(255, 255, 255, 0.35); font-size: 0.8em; border-top: 1px dashed var(--hx-border); margin: 1.4em 0; padding-top: 4px; }
-
-.admonition, .alert { border-left: 5px solid #4cb3d4; background: rgba(76, 179, 212, 0.1); border-radius: 8px; padding: 10px 16px; margin: 0 0 1.1em; color: inherit; }
-.admonition-heading, .alert::before { font-weight: 700; font-size: 0.85em; text-transform: uppercase; margin-bottom: 4px; display: block; }
-.alert::before { content: attr(data-alert); }
-.admonition-tip, .alert-tip { border-color: #00a400; background: rgba(0, 164, 0, 0.1); }
-.admonition-warning, .admonition-caution, .alert-warning { border-color: #e6a700; background: rgba(230, 167, 0, 0.1); }
-.admonition-danger, .alert-caution { border-color: #e13238; background: rgba(225, 50, 56, 0.1); }
-.alert-important { border-color: #a371f7; background: rgba(163, 113, 247, 0.1); }
-.admonition-content > :last-child, .alert > :last-child { margin-bottom: 0; }
-details { border: 1px solid var(--hx-border); border-radius: 8px; padding: 8px 14px; margin: 0 0 1.1em; }
-summary { cursor: pointer; font-weight: 600; }
-
-.mdx-box { display: block; border: 1px dashed rgba(255, 136, 255, 0.45); border-radius: 10px; padding: 22px 14px 8px; margin: 0 0 1.1em; position: relative; }
-span.mdx-box { display: inline; padding: 0 4px; border-radius: 5px; }
-.mdx-label { position: absolute; top: 2px; left: 10px; font: 11px var(--hx-ui-font, sans-serif); color: #ff88ff; }
-span.mdx-box > .mdx-label { position: static; margin-right: 4px; }
-.mdx-ph { display: block; border: 1px dashed rgba(255, 136, 255, 0.45); border-radius: 10px; padding: 14px; text-align: center; color: #ff88ff;
-  font: 12px var(--hx-ui-font, sans-serif); margin: 0 0 1.1em; background: rgba(255, 136, 255, 0.05); }
-span.mdx-ph { display: inline; padding: 0 6px; margin: 0; }
-.mdx-ph::before { content: "<"; } .mdx-ph::after { content: " /> 组件, 精确预览里看效果"; }
-span.mdx-ph::after { content: " />"; }
-
-.token.comment, .token.prolog, .token.doctype, .token.cdata { color: #7a7380; font-style: italic; }
-.token.keyword, .token.important, .token.atrule, .token.rule { color: #ff79c6; }
-.token.string, .token.char, .token.attr-value, .token.regex, .token.inserted { color: #f1fa8c; }
-.token.number, .token.boolean, .token.constant, .token.symbol { color: #bd93f9; }
-.token.function, .token.class-name { color: #50fa7b; }
-.token.operator, .token.punctuation { color: #d6d6d6; }
-.token.tag, .token.selector, .token.property, .token.deleted { color: #ff88ff; }
-.token.attr-name, .token.builtin, .token.variable { color: #8be9fd; }
-.token.macro, .token.directive { color: #ffb86c; }
+/* 预览页自己的东西 (提示条, 占位框, 滚动条); 文章的样式全来自博客构建出的样式表 */
+#hxNote { position: sticky; top: 0; z-index: 10; margin: 0; padding: 6px 14px; font: 12px/1.5 var(--hx-ui-font, sans-serif);
+  color: #ffd2d8; background: rgba(120, 20, 36, 0.92); border-bottom: 1px solid rgba(255, 107, 129, 0.5); white-space: pre-wrap; }
+#hxNote.info { color: rgba(255, 255, 255, 0.72); background: rgba(30, 30, 34, 0.92); border-bottom-color: rgba(255, 255, 255, 0.09); }
+.hx-preview-ph { border: 1px dashed rgba(255, 136, 255, 0.45); border-radius: 10px; padding: 10px 14px; margin: 0 0 1.25rem;
+  background: rgba(255, 136, 255, 0.05); }
+.hx-preview-ph::before { content: "<" attr(data-name) " /> " "组件, 精确预览里看效果"; display: block; color: #ff88ff;
+  font: 12px var(--hx-ui-font, sans-serif); }
+.hx-preview-ph:not([data-name])::before { content: none; }
+.hx-mermaid { text-align: left; }
+.hx-empty { color: rgba(255, 255, 255, 0.42); text-align: center; margin-top: 30vh; font: 14px var(--hx-ui-font, sans-serif); }
 
 /* 滚动条照主窗口: 6px 圆角滑块, 两侧留 2px */
 ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }

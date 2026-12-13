@@ -1,6 +1,7 @@
 #include "write/writer.h"
 
 #include "app/app_names.h"
+#include "write/blog_render.h"
 #include "write/exact_preview.h"
 #include "write/posts.h"
 #include "write/proc.h"
@@ -46,8 +47,9 @@ QString findWebDir() {
 
 Writer::Writer(QObject *parent)
     : QObject(parent), webDir_(findWebDir()), cfg_(loadConfig()), p_(activeProfile(cfg_)),
-      exact_(new ExactPreview(this)), pub_(new Publisher(this)) {
+      exact_(new ExactPreview(this)), render_(new BlogRender(this)), pub_(new Publisher(this)) {
     connect(exact_, &ExactPreview::changed, this, &Writer::exactChanged);
+    connect(render_, &BlogRender::event, this, &Writer::previewEvent);
     connect(pub_, &Publisher::changed, this, &Writer::publishChanged);
     refreshLook();
 }
@@ -269,14 +271,9 @@ void Writer::setSnippetVscode(bool on) {
 }
 
 QJsonObject Writer::info() const {
-    QJsonArray css;
-    for (const QString &c : p_.css)
-        if (const QString abs = resolveInRepo(p_, c); !abs.isEmpty() && QFileInfo(abs).isFile())
-            css << QUrl::fromLocalFile(abs).toString();
     return QJsonObject{
         {QStringLiteral("repo"), p_.repo},
         {QStringLiteral("hasRepo"), hasRepo()},
-        {QStringLiteral("css"), css},
         {QStringLiteral("hasExact"), hasExact()},
         {QStringLiteral("editor"), p_.editor.command},
         {QStringLiteral("uiFont"), QGuiApplication::font().family()},
@@ -313,6 +310,14 @@ void Writer::openUrl(const QString &url) {
 }
 
 // ---- 预览与发布 ----
+
+void Writer::renderPreview(const QString &rel, const QString &text) {
+    if (webDir_.isEmpty())
+        return;
+    QString live = p_.publish.liveUrl;
+    live.remove(QStringLiteral("{route}"));
+    render_->render(webDir_ + QStringLiteral("/node/render.mjs"), p_.repo, live, rel, text);
+}
 
 void Writer::exactStart(const QString &rel, const QString &text) {
     exact_->start(p_, routeOf(p_, rel, text));

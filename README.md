@@ -183,7 +183,11 @@ hxloli-studio --open blog/2026/12/13/01_日报.md
 
 **预览**
 
-- 快速预览 (默认): 同一窗口内渲染, 与编辑器同步滚动; markdown-it, 前置元数据 (标题, 日期, 标签), KaTeX 公式, Prism 代码高亮, `:::tip` 与 `> [!TIP]` 提示块, `##w800##` 图片宽度, 再叠上博客自己的 CSS; 不认识的 MDX 组件显示带名字的占位框, 不会整段乱掉
+- 快速预览 (默认): 同一窗口内只渲染当前这一篇, 和博客上的文章页一样; 与编辑器同步滚动, 编辑后约 0.1 到 0.3 秒重渲
+  - 走博客自己的流水线: 后台一个 node 进程 (`src/write/node/`) 读博客仓库的 `docusaurus.config.ts`, 用博客 `node_modules` 里 Docusaurus 的 mdx-loader 与博客配置的 remark/rehype 插件 (GitHub 提示块, 公式, 引用关系) 编译, 再按 theme-classic 与博客 swizzle 的组件出同样的 DOM: 文章头 (标题, 日期, 阅读时间, 作者), 带锚点的标题, oneDark 代码块 (行号, 语言名, 复制, 同组代码块合成选项卡), 提示块, details, `##w800##` 图片, draw.io 图, 链接, 标签与 "编辑此页"
+  - 样式就是博客线上那份构建出的样式表 (Infima, 主题 CSS 模块, `custom.css`, KaTeX), 下载后缓存在 `~/.cache/hxloli-studio/blog-style/`, 离线时用缓存或仓库里的 `build/`; CSS 模块的类名按 Docusaurus 的规则 (相对路径 + 类名的 xxhash64) 现算, 博客升级主题也对得上
+  - 需要本机有 node, 博客仓库装过依赖 (`npm ci`); 只在浏览器里才出现的部分 (VSCode 风格代码块里的 Monaco, mermaid 图, PPT 嵌入) 用静态版本或占位框
+  - `tools/preview-parity.py` 把几篇文章的预览和线上页面并排截图并算像素差
 - 精确预览: 一键在博客目录跑配置的命令 (默认 `nice -n 19 ionice -c3 npm run start`), 等地址能访问后在右侧打开当前文档的真实页面, 回到快速预览时停掉它; 地址已经能访问 (你自己开着 dev server) 就直接用, 不另起
 
 **发布**
@@ -208,7 +212,6 @@ hxloli-studio --open blog/2026/12/13/01_日报.md
 | `repo` | 博客仓库的本地路径, 由你选择 |
 | `timezone` | 新建时取日期用的时区 (默认 `Asia/Singapore`) |
 | `tree` | 文件树显示的目录 |
-| `css` | 快速预览额外加载的样式 (相对仓库) |
 | `kinds[]` | 内容类型: `label`, 是否问标题 (`askTitle`), 每天只建一篇 (`once`), 目录 `dir` 与文件名 `file` 模板, 前置元数据与正文模板 `template` (`{cursor}` 是光标位置), 图片目录 `assetDir`, 图片文件名 `assetName`, 插入的链接 `link`, 上线路径 `route` |
 | `publish` | `remote`, `base`, 分支名 `branch`, 提交与 PR 标题 `commitTitle` / `prTitle`, PR 正文 `prBody`, 发布前检查 `check` 与要软链进 worktree 的目录 `checkLinks`, 合并方式 `merge` (`auto` / `now` / `manual`) 与 `mergeMethod`, 线上地址 `liveUrl`, 部署工作流 `deployWorkflow` |
 | `exactPreview` | 精确预览的命令 `command`, 端口 `port`, 页面地址 `url` |
