@@ -1,5 +1,6 @@
 #include "update/updater.h"
 
+#include "update/github.h"
 #include "update/installer.h"
 #include "update/version.h"
 
@@ -21,6 +22,7 @@ namespace {
 constexpr qint64 kCheckInterval = 24 * 3600;
 constexpr int kStartupDelayMs = 20000; // 等托盘, 曲库和网络都起来再查
 const QString kSumsName = QStringLiteral("SHA256SUMS");
+const QString kRateLimited = QStringLiteral("GitHub 接口达到访问次数上限 (未登录每小时 60 次)");
 
 } // namespace
 
@@ -93,12 +95,20 @@ void Updater::setAutoInstall(bool on) {
     emit prefsChanged();
 }
 
-QNetworkReply *Updater::get(const QUrl &url) {
+QNetworkRequest Updater::request(const QUrl &url) const {
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("hxloli-studio/") + opt_.currentVersion);
     req.setRawHeader("Accept", "application/vnd.github+json");
     req.setTransferTimeout(30000);
-    return net_->get(req);
+    // token 只发给 Release API, 不跟着下载跳到别的主机
+    const QByteArray token = githubToken();
+    if (url == opt_.releaseUrl && !token.isEmpty())
+        req.setRawHeader("Authorization", "Bearer " + token);
+    return req;
+}
+
+QNetworkReply *Updater::get(const QUrl &url) {
+    return net_->get(request(url));
 }
 
 void Updater::checkOnStartup() {
@@ -122,25 +132,15 @@ void Updater::check() {
 
 void Updater::onRelease(QNetworkReply *reply) {
     reply->deleteLater();
+    if (isRateLimited(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()))
+        return checkWeb();
     if (reply->error() != QNetworkReply::NoError)
         return fail(QStringLiteral("检查更新失败: ") + reply->errorString());
-    prefs_.lastCheck = QDateTime::currentSecsSinceEpoch();
-    emit prefsChanged();
     const QJsonObject rel = QJsonDocument::fromJson(reply->readAll()).object();
     const QString tag = rel.value(QStringLiteral("tag_name")).toString();
-    const auto v = parseVersion(tag);
-    if (!v)
-        return fail(QStringLiteral("Release 的版本号看不懂: ") + tag);
-    latest_ = QStringLiteral("%1.%2.%3").arg(v->major).arg(v->minor).arg(v->patch);
-    if (!v->pre.isEmpty())
-        latest_ += QLatin1Char('-') + v->pre.join(QLatin1Char('.'));
-    notesUrl_ = rel.value(QStringLiteral("html_url")).toString();
-    if (!isNewer(latest_, opt_.currentVersion))
-        return setState(State::Latest, QStringLiteral("已是最新版本 ") + opt_.currentVersion);
-
+    if (!takeTag(tag, rel.value(QStringLiteral("html_url")).toString()))
+        return;
     const QString want = appImageAssetName(latest_);
-    assetUrl_.clear();
-    sumsUrl_.clear();
     for (const QJsonValue &a : rel.value(QStringLiteral("assets")).toArray()) {
         const QJsonObject o = a.toObject();
         const QString name = o.value(QStringLiteral("name")).toString();
@@ -152,6 +152,55 @@ void Updater::onRelease(QNetworkReply *reply) {
             sumsUrl_ = url;
         }
     }
+    offer(tag);
+}
+
+// API 被限流时: 网页的 releases/latest 跳到 releases/tag/<tag>, 资产按固定文件名下载
+void Updater::checkWeb() {
+    const QUrl web = webReleaseUrl(opt_.releaseUrl);
+    if (web.isEmpty())
+        return fail(kRateLimited + QStringLiteral(", 请稍后再试"));
+    reply_ = net_->head(request(web));
+    connect(reply_, &QNetworkReply::finished, this, [this, web, r = reply_.data()] {
+        r->deleteLater();
+        const QString tag = tagFromReleaseUrl(r->url());
+        if (r->error() != QNetworkReply::NoError || tag.isEmpty())
+            return fail(
+                kRateLimited +
+                QStringLiteral(", 改从网页获取也失败 (%1); 请稍后再试, 或设置环境变量 GITHUB_TOKEN")
+                    .arg(r->error() != QNetworkReply::NoError ? r->errorString() : QStringLiteral("没找到版本号")));
+        if (!takeTag(tag, r->url().toString()))
+            return;
+        assetUrl_ = assetDownloadUrl(web, tag, appImageAssetName(latest_));
+        sumsUrl_ = assetDownloadUrl(web, tag, kSumsName);
+        offer(tag);
+    });
+}
+
+bool Updater::takeTag(const QString &tag, const QString &notesUrl) {
+    prefs_.lastCheck = QDateTime::currentSecsSinceEpoch();
+    emit prefsChanged();
+    const auto v = parseVersion(tag);
+    if (!v) {
+        fail(QStringLiteral("Release 的版本号看不懂: ") + tag);
+        return false;
+    }
+    latest_ = QStringLiteral("%1.%2.%3").arg(v->major).arg(v->minor).arg(v->patch);
+    if (!v->pre.isEmpty())
+        latest_ += QLatin1Char('-') + v->pre.join(QLatin1Char('.'));
+    notesUrl_ = notesUrl;
+    if (!isNewer(latest_, opt_.currentVersion)) {
+        setState(State::Latest, QStringLiteral("已是最新版本 ") + opt_.currentVersion);
+        return false;
+    }
+    assetUrl_.clear();
+    sumsUrl_.clear();
+    assetSize_ = -1;
+    return true;
+}
+
+void Updater::offer(const QString &tag) {
+    const QString want = appImageAssetName(latest_);
     if (assetUrl_.isEmpty() || sumsUrl_.isEmpty())
         return fail(QStringLiteral("Release %1 缺少 %2 或 %3").arg(tag, want, kSumsName));
     setState(State::Available, QStringLiteral("发现新版本 ") + latest_);

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 检查更新不再因 GitHub 限流报错 (#26)
+
+- GitHub API 未登录每小时只给 60 次, 超了回 403, 以前显示成 "检查更新失败"; 现在遇到 403 或 429 改走网页的 releases/latest 跳转拿版本号, AppImage 与 `SHA256SUMS` 按固定文件名下载, 校验照旧
+- 设置了 `GITHUB_TOKEN` 或 `GH_TOKEN` 时查 Release 带上 token (只发给 API); 网页也拿不到时提示 "GitHub 接口达到访问次数上限" 和怎么办
+
 ### 预览照博客真实渲染 (#24)
 
 - 快速预览改用博客自己的 Docusaurus 流水线 (配置, mdx-loader, remark/rehype 插件) 渲染当前这一篇, DOM 照 theme-classic 与博客 swizzle 的组件, 样式用博客构建出的样式表; 和线上文章页并排截图, 正文区域像素差在 0.1% 以内
