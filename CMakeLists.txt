@@ -190,6 +190,8 @@ qt_add_qml_module(hxloli-studio
         src/ui/Toast.qml
         src/ui/WritePage.qml
         src/ui/WriteTree.qml
+        src/ui/WriteTools.qml
+        src/ui/MiniPlayer.qml
         src/ui/WriterSettings.qml
         src/ui/NewPostDialog.qml
         src/ui/ConfirmDialog.qml

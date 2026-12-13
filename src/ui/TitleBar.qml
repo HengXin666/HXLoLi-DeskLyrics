@@ -1,5 +1,5 @@
 // 无边窗口的标题栏: 拖动移动, 双击最大化, 右侧最小化 / 最大化 / 关闭 (关闭只是收到托盘);
-// 写作页收起侧栏后, 左边滑出程序图标与返回音乐
+// 写作页收起侧栏后, 左边滑出程序图标与返回音乐, 中间换成写作页给的 tools (状态, 新建, 发布, 更多)
 import QtQuick
 import QtQuick.Layouts
 
@@ -7,6 +7,7 @@ Item {
     id: bar
     required property var window
     property bool writing: false
+    property Component tools: null
     signal back()
     implicitHeight: 44
 
@@ -51,8 +52,15 @@ Item {
                 onClicked: bar.back()
             }
         }
+        Loader {
+            Layout.fillWidth: true
+            visible: bar.writing
+            active: bar.writing && !!bar.tools
+            sourceComponent: bar.tools
+        }
         Text {
             Layout.fillWidth: true
+            visible: !bar.writing
             text: player.current >= 0 ? player.title + (player.artist ? "  ·  " + player.artist : "") : ""
             color: Theme.textFaint
             font.pixelSize: 12

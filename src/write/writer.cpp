@@ -136,6 +136,14 @@ void Writer::setUi(const QString &key, const QJsonValue &v) {
     apply(cfg);
 }
 
+void Writer::setLayout(const QString &key, const QJsonValue &value) {
+    QJsonObject l = layout();
+    if (l.value(key) == value)
+        return;
+    l[key] = value;
+    setUi(QStringLiteral("layout"), l);
+}
+
 void Writer::reload() {
     refreshLook();
     const QJsonObject cfg = loadConfig();

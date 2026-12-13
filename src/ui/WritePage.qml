@@ -1,5 +1,6 @@
-// 写作页: 页头 (新建, 视图开关, VSCode, 专注, 发布), 左边文件树, 中间标签栏与编辑区 (WriteView, 第一次显示时才建), 底部状态;
-// 专注模式由主窗口收起侧栏, 标题栏与播放条, 这里再收起页头, 文件树与标签栏
+// 写作页: 左边文件树 (底部可放迷你播放器), 中间标签栏与编辑区 (WriteView, 第一次显示时才建), 底部状态;
+// 新建文章, 发布与 "更多" 菜单放在标题栏 (WriteTools). 文件树与预览的宽度可拖, 和播放器形态一起记在 write.json;
+// 专注模式由主窗口收起侧栏, 标题栏与播放条, 这里再收起文件树与标签栏
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -12,9 +13,25 @@ Item {
     property bool showTree: true
     property bool showPreview: true
     property bool exactOn: false
+    property real bottomRadius: 0       // 播放条收起后贴着窗口底边, 文件树的左下角跟窗口一样圆
     signal toggleFocus()
     signal openSettings()
     signal pickRepo()
+
+    // full: 主窗口底部的完整播放条; mini: 文件树下方的迷你播放器; hidden: 不显示
+    readonly property string playerMode: writer.layout.player || "full"
+    readonly property int treeWidth: Math.max(160, Math.min(writer.layout.tree || 246, 520, width - 560))
+    readonly property var menuItems: [
+        { id: "daily", text: "新建日报", key: "Ctrl+Alt+D" },
+        { id: "tree", text: "文件树", key: "Ctrl+B", on: showTree },
+        { id: "preview", text: "预览", key: "Ctrl+Shift+V", on: showPreview },
+        { id: "exact", text: "精确预览 (dev server)", on: exactOn },
+        { id: "vscode", text: "在 VSCode 中打开", key: "Ctrl+Alt+O" },
+        { id: "focus", text: "专注模式", key: "F11" },
+        { id: "player-mini", text: "迷你播放器 (左下)", on: playerMode === "mini" },
+        { id: "player-hidden", text: "隐藏播放器", on: playerMode === "hidden" },
+        { id: "settings", text: "写作设置" }
+    ].filter(m => m.id !== "exact" || writer.hasExact)
 
     readonly property var doc: writer.doc
     readonly property bool hasDoc: !!doc.active
@@ -42,8 +59,14 @@ Item {
         writer.command({ type: "save" });
         publishDlg.open();
     }
+    // 再选一次当前形态就回到完整播放条
+    function setPlayer(mode) { writer.setLayout("player", mode === playerMode ? "full" : mode); }
     function run(name) {
         switch (name) {
+        case "exact": toggleExact(); break;
+        case "settings": openSettings(); break;
+        case "player-mini": setPlayer("mini"); break;
+        case "player-hidden": setPlayer("hidden"); break;
         case "daily": newDaily(); break;
         case "new": newArticle(); break;
         case "vscode": writer.command({ type: "vscode" }); break;
@@ -78,37 +101,7 @@ Item {
         anchors.fill: parent
         spacing: 0
 
-        // ---- 页头, 同曲库页 ----
-        RowLayout {
-            visible: !page.focusMode
-            Layout.fillWidth: true
-            Layout.leftMargin: 20
-            Layout.rightMargin: 20
-            Layout.bottomMargin: 10
-            spacing: 8
-            ColumnLayout {
-                spacing: 2
-                Layout.rightMargin: 6
-                Text { text: "写作"; color: Theme.text; font.pixelSize: 22; font.bold: true }
-                Text {
-                    text: writer.profileName + (page.doc.saved ? "  ·  " + page.doc.saved : "")
-                    color: (page.doc.saved || "").startsWith("外部") ? Theme.gold : Theme.textFaint
-                    font.pixelSize: 12
-                }
-            }
-            Item { Layout.fillWidth: true }
-            PillButton { kind: "tint"; icon: Theme.icon.today; text: "新建日报"; tip: "用今天的日期新建或打开日报 (Ctrl+Alt+D)"; onClicked: page.newDaily() }
-            PillButton { icon: Theme.icon.noteAdd; text: "新建文章"; tip: "Ctrl+Alt+N"; onClicked: page.newArticle() }
-            Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 20; Layout.leftMargin: 6; Layout.rightMargin: 6; color: Theme.border }
-            IconButton { path: Theme.icon.sidebar; active: page.showTree; tip: "文件树 (Ctrl+B)"; onClicked: page.run("tree") }
-            IconButton { path: Theme.icon.preview; active: page.showPreview; tip: "预览 (Ctrl+Shift+V)"; onClicked: page.togglePreview() }
-            IconButton { visible: writer.hasExact; path: Theme.icon.globe; active: page.exactOn; tip: page.exactOn ? "回到快速预览" : "精确预览: 在博客 dev server 里看真实页面"; onClicked: page.toggleExact() }
-            IconButton { path: Theme.icon.code; enabled: page.hasDoc; tip: "在 VSCode 中打开 (Ctrl+Alt+O)"; onClicked: page.run("vscode") }
-            IconButton { path: Theme.icon.focus; tip: "专注模式 (F11)"; onClicked: page.toggleFocus() }
-            IconButton { path: Theme.icon.settings; tip: "写作设置"; onClicked: page.openSettings() }
-            PillButton { Layout.leftMargin: 6; kind: "accent"; icon: Theme.icon.publish; text: "发布"; enabled: page.hasDoc; tip: "Ctrl+Alt+P"; onClicked: page.openPublish() }
-        }
-        Rectangle { visible: !page.focusMode; Layout.fillWidth: true; Layout.leftMargin: 20; Layout.rightMargin: 20; height: 1; color: Theme.border }
+        Rectangle { visible: !page.focusMode; Layout.fillWidth: true; height: 1; color: Theme.border }
 
         RowLayout {
             Layout.fillWidth: true
@@ -119,18 +112,64 @@ Item {
             // 底色沿用 VSCode 主题的 sideBar.background, 没有时透明, 同主窗口
             Rectangle {
                 visible: page.showTree && !page.focusMode
-                Layout.preferredWidth: 246
+                Layout.preferredWidth: splitter.dragging ? splitter.width0 : page.treeWidth
                 Layout.fillHeight: true
+                bottomLeftRadius: page.bottomRadius
                 color: writer.look.colors && writer.look.colors["sideBar.background"] ? writer.look.colors["sideBar.background"] : "transparent"
-                WriteTree {
+                ColumnLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.topMargin: 8
-                    active: page.doc.active || ""
-                    onOpenFile: rel => writer.command({ type: "open", rel: rel })
+                    spacing: 0
+                    WriteTree {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.leftMargin: 10
+                        Layout.topMargin: 8
+                        active: page.doc.active || ""
+                        onOpenFile: rel => writer.command({ type: "open", rel: rel })
+                    }
+                    MiniPlayer {
+                        visible: page.playerMode === "mini"
+                        Layout.fillWidth: true
+                        onExpand: writer.setLayout("player", "full")
+                        onHide: writer.setLayout("player", "hidden")
+                    }
                 }
             }
-            Rectangle { visible: page.showTree && !page.focusMode; Layout.preferredWidth: 1; Layout.fillHeight: true; color: Theme.border }
+            // 分隔条: 1px 线, 两侧各 4px 可拖; 松手才写 write.json
+            Rectangle {
+                id: splitter
+                property bool dragging: false
+                property real width0: 0
+                visible: page.showTree && !page.focusMode
+                z: 1
+                Layout.preferredWidth: 1
+                Layout.fillHeight: true
+                color: dragging || grip.containsMouse ? Theme.accent : Theme.border
+                Behavior on color { ColorAnimation { duration: Theme.dur } }
+                MouseArea {
+                    id: grip
+                    property real startX: 0
+                    anchors.fill: parent
+                    anchors.leftMargin: -4
+                    anchors.rightMargin: -4
+                    hoverEnabled: true
+                    cursorShape: Qt.SplitHCursor
+                    onPressed: e => {
+                        startX = mapToItem(page, e.x, 0).x;
+                        splitter.width0 = page.treeWidth;
+                        splitter.dragging = true;
+                    }
+                    onPositionChanged: e => {
+                        if (!splitter.dragging) return;
+                        const w = page.treeWidth + mapToItem(page, e.x, 0).x - startX;
+                        splitter.width0 = Math.round(Math.max(160, Math.min(w, 520, page.width - 560)));
+                    }
+                    onReleased: {
+                        writer.setLayout("tree", splitter.width0);
+                        splitter.dragging = false;
+                    }
+                }
+            }
 
             ColumnLayout {
                 Layout.fillWidth: true

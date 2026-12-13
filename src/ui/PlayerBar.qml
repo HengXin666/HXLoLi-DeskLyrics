@@ -1,9 +1,12 @@
-// 底部播放条: 顶边一整条进度 (横跨窗口, 好拖); 下面是 当前曲目 | 播放控制 | 歌词版本, 桌面歌词, 锁, 音量
+// 底部播放条: 顶边一整条进度 (横跨窗口, 好拖); 下面是 当前曲目 | 播放控制 | 歌词版本, 桌面歌词, 锁, 音量;
+// 写作页里多一个收成迷你播放器的按钮
 import QtQuick
 import QtQuick.Layouts
 
 Item {
     id: pb
+    property bool collapsible: false
+    signal collapse()
     implicitHeight: 92
 
     function fmt(ms) {
@@ -135,6 +138,14 @@ Item {
                 value: player.volume
                 fill: Theme.textDim
                 onMoved: player.volume = value
+            }
+            IconButton {
+                visible: pb.collapsible
+                Layout.leftMargin: 6
+                path: Theme.icon.miniPlayer
+                iconSize: 18
+                tip: "收成左下角的迷你播放器"
+                onClicked: pb.collapse()
             }
         }
     }

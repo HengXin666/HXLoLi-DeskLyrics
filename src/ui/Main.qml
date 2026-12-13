@@ -1,5 +1,6 @@
 // 主窗口: 无边圆角窗口, 自绘标题栏; 左侧曲库与分组 (带封面), 中间曲目列表, 写作页或设置与性能页, 底部播放条.
-// 关窗只是隐藏, 托盘里还在; 进写作页时侧栏带动画收起, 标题栏换成返回音乐; 专注模式再收起标题栏与播放条并全屏
+// 关窗只是隐藏, 托盘里还在; 进写作页时侧栏带动画收起, 标题栏换成返回音乐与写作的按钮, 播放条按写作页的选择
+// 留着, 收成文件树下的迷你播放器或隐藏 (离开写作页恢复); 专注模式再收起标题栏与播放条并全屏
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -237,6 +238,7 @@ ApplicationWindow {
                     visible: !win.focusMode
                     window: win
                     writing: win.page === 2
+                    tools: Component { WriteTools { page: writePage } }
                     Layout.fillWidth: true
                     onBack: win.page = 0
                 }
@@ -362,6 +364,7 @@ ApplicationWindow {
                         id: writePage
                         shown: win.page === 2 && win.visible
                         focusMode: win.focusMode
+                        bottomRadius: playerFrame.shown ? 0 : Math.max(0, win.r - 1)
                         opacity: win.page === 2 ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Theme.durMed } }
                         onToggleFocus: win.toggleFocus()
@@ -371,23 +374,34 @@ ApplicationWindow {
                 }
 
                 // ---- 播放条 ----
+                // 高度动画收起, 内容定高贴顶, 不被挤压
                 Rectangle {
-                    visible: !win.focusMode
+                    id: playerFrame
+                    readonly property bool shown: !win.focusMode && (win.page !== 2 || writePage.playerMode === "full")
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 92
+                    Layout.preferredHeight: shown ? 92 : 0
+                    Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.durMed; easing.type: Easing.OutCubic } }
+                    visible: Layout.preferredHeight > 0
+                    // 进度条压在顶边外 9px, 只在收起的动画里裁掉
+                    clip: Layout.preferredHeight < 92
                     color: Theme.surface0
                     radius: win.r
                     // 只留右下角圆角; 侧栏收起时左下角也圆
                     Rectangle { width: parent.width; height: parent.radius; color: parent.color }
                     Rectangle { width: parent.radius; height: nav.visible ? parent.height : parent.radius; color: parent.color }
                     Rectangle { width: parent.width; height: 1; color: Theme.border }
-                    PlayerBar { anchors.fill: parent }
+                    PlayerBar {
+                        width: parent.width
+                        height: 92
+                        collapsible: win.page === 2
+                        onCollapse: writer.setLayout("player", "mini")
+                    }
                 }
             }
         }
     }
 
-    Toast { id: toast; y: parent.height - height - (win.focusMode ? 48 : 116) }
+    Toast { id: toast; y: parent.height - height - (playerFrame.shown ? 116 : 48) }
 
     // 无边窗口的边缘缩放 (KWin 支持 startSystemResize)
     component Edge: MouseArea {

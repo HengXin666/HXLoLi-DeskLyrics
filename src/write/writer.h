@@ -39,6 +39,8 @@ class Writer : public QObject {
     Q_PROPERTY(QString vscodeStatus READ vscodeStatus NOTIFY configChanged)
     // VSCode 配色主题给文件树用的部分 {theme, type, colors, icons}; 没沿用或没找到时 theme 为空
     Q_PROPERTY(QJsonObject look READ look NOTIFY lookChanged)
+    // 写作页布局 {tree, preview: 像素宽, player: full|mini|hidden}, 记在 write.json 的 ui.layout
+    Q_PROPERTY(QJsonObject layout READ layout NOTIFY configChanged)
     // 网页报上来的: 标签 [{rel, name, dirty}] 与其余编辑状态 {active, saved, words, line, column, conflict, ready};
     // 分开是为了光标移动时标签栏不重建
     Q_PROPERTY(QJsonArray tabs READ tabs NOTIFY tabsChanged)
@@ -78,6 +80,7 @@ public:
     void setVscodeSettings(const QString &path);
     QString vscodeStatus() const;
     QJsonObject look() const;
+    QJsonObject layout() const { return ui().value(QStringLiteral("layout")).toObject(); }
     QJsonArray tabs() const { return tabs_; }
     QJsonObject doc() const { return doc_; }
     QJsonObject exactState() const;
@@ -96,6 +99,8 @@ public:
     // 回到窗口时: write.json 可能在外部改过
     Q_INVOKABLE void reload();
     Q_INVOKABLE void cancelPublish();
+    // 拖完分隔条, 切换播放器形态时调用; 主窗口与网页都用
+    Q_INVOKABLE void setLayout(const QString &key, const QJsonValue &value);
 
     // 给网页
     Q_INVOKABLE QJsonObject config() const { return cfg_; }
