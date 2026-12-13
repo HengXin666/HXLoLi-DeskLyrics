@@ -88,6 +88,8 @@ target_compile_options(hxdl_update PRIVATE -Wall -Wextra)
 
 # 写作页的本机一侧: 文件, 配置, 新建, 发布, 精确预览, snippets, VSCode 编辑器设置与主题; 不依赖 QtWebEngine
 add_library(hxdl_write STATIC
+    src/write/blog_render.cpp
+    src/write/blog_render.h
     src/write/entries.cpp
     src/write/entries.h
     src/write/exact_preview.cpp
@@ -256,7 +258,8 @@ if(HXDL_WRITER)
     set(HXDL_WEB_SRC ${CMAKE_SOURCE_DIR}/src/write/web)
     set(HXDL_WEB_NPM ${CMAKE_BINARY_DIR}/write-npm)
     set(HXDL_WEB_OUT ${CMAKE_BINARY_DIR}/share/hxloli-studio/write)
-    file(GLOB HXDL_WEB_FILES CONFIGURE_DEPENDS ${HXDL_WEB_SRC}/*.html ${HXDL_WEB_SRC}/*.js ${HXDL_WEB_SRC}/*.css)
+    file(GLOB HXDL_WEB_FILES CONFIGURE_DEPENDS ${HXDL_WEB_SRC}/*.html ${HXDL_WEB_SRC}/*.js ${HXDL_WEB_SRC}/*.css
+         ${CMAKE_SOURCE_DIR}/src/write/node/*.mjs)
     add_custom_command(
         OUTPUT ${HXDL_WEB_NPM}/node_modules/.package-lock.json
         COMMAND ${CMAKE_COMMAND} -E make_directory ${HXDL_WEB_NPM}

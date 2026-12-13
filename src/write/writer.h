@@ -1,5 +1,6 @@
 // 写作页的本机一侧: 主窗口 QML 里的 writer, 也经 QWebChannel 以 hx 交给编辑器网页 (web/);
-// 文件, 配置, 新建, 图片, 外部编辑器, 精确预览, 发布, snippets, 编辑器选项; 标签页与光标等编辑状态由网页报上来
+// 文件, 配置, 新建, 图片, 外部编辑器, 快速预览与精确预览, 发布, snippets, 编辑器选项;
+// 标签页与光标等编辑状态由网页报上来
 #pragma once
 
 #include "write/vscode_theme.h"
@@ -12,6 +13,7 @@
 
 namespace hxdl::write {
 
+class BlogRender;
 class ExactPreview;
 class Publisher;
 
@@ -116,6 +118,8 @@ public:
                                       const QString &name);
     Q_INVOKABLE QString openInEditor(const QString &rel, int line, int column);
     Q_INVOKABLE void openUrl(const QString &url);
+    // 快速预览: 交给渲染进程, 结果从 previewEvent 回来
+    Q_INVOKABLE void renderPreview(const QString &rel, const QString &text);
     Q_INVOKABLE void exactStart(const QString &rel, const QString &text);
     Q_INVOKABLE void exactStop();
     Q_INVOKABLE QString exactUrl(const QString &rel, const QString &text) const;
@@ -131,6 +135,7 @@ public:
 signals:
     void request(const QJsonObject &req); // 交给网页: {type: open, rel, line, column} 及 command() 的各种
     void exactChanged(const QJsonObject &state);
+    void previewEvent(const QJsonObject &m); // 渲染进程的输出, 见 write/blog_render.h
     void publishChanged();
     void configChanged();
     void lookChanged();
@@ -152,6 +157,7 @@ private:
     QJsonObject cfg_;
     Profile p_;
     ExactPreview *exact_;
+    BlogRender *render_;
     Publisher *pub_;
     QJsonArray pending_;
     QJsonArray tabs_;

@@ -129,7 +129,6 @@ QJsonObject defaultConfig() {
         {QStringLiteral("repo"), QString()},
         {QStringLiteral("timezone"), QStringLiteral("Asia/Singapore")},
         {QStringLiteral("tree"), QJsonArray{QStringLiteral("blog")}},
-        {QStringLiteral("css"), QJsonArray{QStringLiteral("src/css/custom.css")}},
         {QStringLiteral("kinds"),
          QJsonArray{kindJson(QStringLiteral("daily"), QStringLiteral("日报"), false, true,
                              QStringLiteral("日报 {YYYY}-{MM}-{DD}"), QStringLiteral("{seq}_日报.md"),
@@ -232,7 +231,6 @@ Profile activeProfile(const QJsonObject &cfg) {
         p.repo.clear();
     p.timezone = str(o, "timezone");
     p.tree = strings(o.value(QStringLiteral("tree")));
-    p.css = strings(o.value(QStringLiteral("css")));
     for (const QJsonValue &k : o.value(QStringLiteral("kinds")).toArray())
         p.kinds << parseKind(k.toObject());
 

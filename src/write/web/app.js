@@ -145,6 +145,7 @@ function updateWords() {
 }
 
 // ---------- 预览 ----------
+// 文章交给本机的渲染进程 (博客自己的 Docusaurus 流水线), 编好的 HTML 从 previewEvent 回来再交给预览页
 function previewWin() { return $('previewFrame').contentWindow; }
 
 function renderPreview(jump) {
@@ -152,15 +153,29 @@ function renderPreview(jump) {
   clearTimeout(renderPreview.timer);
   renderPreview.timer = setTimeout(() => {
     const t = S.active;
-    previewWin().postMessage({
-      type: 'render',
-      text: t ? t.model.getValue() : '',
-      base: t ? t.dirUrl : '',
-      css: (S.info && S.info.css) || [],
-      uiFont: (S.info && S.info.uiFont) || '',
-      line: jump && S.editor ? topLine() : 0,
-    }, '*');
+    if (!t) { previewWin().postMessage({ type: 'empty' }, '*'); return; }
+    if (jump && S.editor) S.previewLine = topLine();
+    S.previewBase = t.dirUrl;
+    if (!S.previewShown) previewWin().postMessage({ type: 'status', text: '正在用博客的 Docusaurus 渲染...', uiFont: S.info && S.info.uiFont }, '*');
+    S.hx.renderPreview(t.rel, t.model.getValue());
   }, jump ? 0 : 120);
+}
+
+function onPreviewEvent(m) {
+  const w = previewWin();
+  if (m.type === 'css') {
+    S.previewCss = m.css;
+    w.postMessage({ type: 'css', css: m.css }, '*');
+  } else if (m.type === 'html') {
+    if (!S.active || m.rel !== S.active.rel) return;
+    S.previewShown = true;
+    w.postMessage({ type: 'html', html: m.html, base: S.previewBase, line: S.previewLine || 0 }, '*');
+    S.previewLine = 0;
+  } else if (m.type === 'error' || m.type === 'fatal') {
+    w.postMessage({ type: 'error', error: m.error }, '*');
+  } else if (m.type === 'cssError' && !(S.previewCss || []).length) {
+    w.postMessage({ type: 'status', text: '取不到博客的样式表: ' + m.error }, '*');
+  }
 }
 
 function topLine() {
@@ -170,7 +185,11 @@ function topLine() {
 
 window.addEventListener('message', (e) => {
   const m = e.data || {};
-  if (m.type === 'ready') renderPreview(true);
+  if (m.type === 'ready') {
+    S.previewShown = false;
+    if (S.previewCss) previewWin().postMessage({ type: 'css', css: S.previewCss }, '*');
+    if (S.hx) renderPreview(true);
+  }
   else if (m.type === 'scroll' && S.editor && Date.now() > S.syncLock) {
     S.syncLock = Date.now() + 150;
     S.editor.setScrollTop(S.editor.getTopForLineNumber(m.line));
@@ -248,6 +267,7 @@ async function refreshInfo() {
 // ---------- 启动 ----------
 async function boot(monaco) {
   S.monaco = monaco;
+  S.hx.previewEvent.connect(onPreviewEvent);
   defineTheme(monaco);
   registerMdx(monaco);
   const theme = await applyEditorTheme(monaco);
