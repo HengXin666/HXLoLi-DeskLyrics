@@ -41,6 +41,7 @@ void Tray::rebuildMenu() {
     const auto &cfg = ctl->config();
 
     menu_->addAction(QIcon::fromTheme(QStringLiteral("window")), QStringLiteral("打开播放器"), app_, &App::showMain);
+    menu_->addAction(QIcon::fromTheme(QStringLiteral("document-edit")), QStringLiteral("写作"), app_, &App::openWriter);
     menu_->addAction(QIcon::fromTheme(player->playing() ? QStringLiteral("media-playback-pause")
                                                         : QStringLiteral("media-playback-start")),
                      player->playing() ? QStringLiteral("暂停") : QStringLiteral("播放"), player, &Player::toggle);

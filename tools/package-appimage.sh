@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 打 AppImage: cmake install 到 AppDir, linuxdeploy (+ qt 插件) 收 Qt 与系统库, 补 layer-shell 与 wayland 插件
+# 打 AppImage: cmake install 到 AppDir, linuxdeploy (+ qt 插件) 收 Qt 与系统库, 补 layer-shell, wayland 插件与写作窗口的 QtWebEngine 运行文件
 # 用法: tools/package-appimage.sh   产物在 build/HXLoLi_Music-<版本>-x86_64.AppImage
 # 注意: AppImage 只能在 glibc 不旧于打包机的发行版上运行 (在 Arch 上打的要求较新的系统)
 set -euo pipefail
@@ -9,6 +9,9 @@ BUILD=$ROOT/build
 APPDIR=$BUILD/AppDir
 TOOLS=${HXDL_APPIMAGE_TOOLS:-$HOME/.cache/hx-desk-lyrics-build}
 QT_PLUGINS=$(qtpaths6 --query QT_INSTALL_PLUGINS 2>/dev/null || echo /usr/lib/qt6/plugins)
+QT_LIBEXECS=$(qmake6 -query QT_INSTALL_LIBEXECS 2>/dev/null || echo /usr/lib/qt6)
+QT_DATA=$(qmake6 -query QT_INSTALL_DATA 2>/dev/null || echo /usr/share/qt6)
+QT_TRANSLATIONS=$(qmake6 -query QT_INSTALL_TRANSLATIONS 2>/dev/null || echo /usr/share/qt6/translations)
 
 mkdir -p "$TOOLS"
 for t in linuxdeploy/linuxdeploy linuxdeploy/linuxdeploy-plugin-qt AppImage/appimagetool; do
@@ -31,6 +34,17 @@ for d in wayland-shell-integration/liblayer-shell.so wayland-graphics-integratio
     cp "$QT_PLUGINS/$d" "$APPDIR/usr/plugins/$d"
 done
 
+# 写作窗口 (QtWebEngine): 子进程, 资源包与中英文语言包; 路径由 AppRun 的 QTWEBENGINE_* 变量给出
+WRITER=
+if [ -f "$APPDIR/usr/lib/hx-desk-lyrics/libhxdl-write.so" ]; then
+    install -Dm755 "$QT_LIBEXECS/QtWebEngineProcess" "$APPDIR/usr/libexec/QtWebEngineProcess"
+    mkdir -p "$APPDIR/usr/resources" "$APPDIR/usr/translations/qtwebengine_locales"
+    cp "$QT_DATA"/resources/qtwebengine_resources*.pak "$QT_DATA"/resources/v8_context_snapshot.bin "$APPDIR/usr/resources/"
+    cp "$QT_DATA"/resources/icudtl.dat "$APPDIR/usr/resources/" 2>/dev/null || true
+    cp "$QT_TRANSLATIONS"/qtwebengine_locales/{zh-CN,en-US}.pak "$APPDIR/usr/translations/qtwebengine_locales/"
+    WRITER=1
+fi
+
 export PATH=$TOOLS:$PATH
 export QMAKE=${QMAKE:-qmake6}
 export QML_SOURCES_PATHS=$ROOT/src/ui
@@ -44,8 +58,10 @@ cd "$BUILD"
 LD=("$TOOLS/linuxdeploy-x86_64.AppImage" --appdir "$APPDIR"
     --desktop-file "$APPDIR/usr/share/applications/hx-desk-lyrics.desktop"
     --icon-file "$APPDIR/usr/share/icons/hicolor/256x256/apps/hx-desk-lyrics.png")
+EXTRA=()
+[ -n "$WRITER" ] && EXTRA=(--deploy-deps-only "$APPDIR/usr/lib/hx-desk-lyrics" --deploy-deps-only "$APPDIR/usr/libexec")
 "${LD[@]}" --deploy-deps-only "$APPDIR/usr/plugins/wayland-shell-integration" \
-    --deploy-deps-only "$APPDIR/usr/plugins/wayland-graphics-integration-client" --plugin qt
+    --deploy-deps-only "$APPDIR/usr/plugins/wayland-graphics-integration-client" "${EXTRA[@]}" --plugin qt
 python3 "$ROOT/tools/appimage-prune.py" "$APPDIR"
 rm -f "$APPDIR/AppRun"
 install -m 755 "$ROOT/assets/AppRun" "$APPDIR/AppRun"

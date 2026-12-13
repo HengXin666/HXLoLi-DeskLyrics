@@ -154,6 +154,66 @@ Wayland 的每个 surface 都有一个 **输入区域**, 只有落在区域里�
 - 媒体键 (MPRIS2): 键盘上的播放/暂停, 上一首, 下一首直接可用, 也出现在 Plasma 的媒体小部件与锁屏上
 - 也能接博客网页: 在博客播放器里打开 "桌面歌词", 网页把曲目与进度推给本机浮窗 (`ws://127.0.0.1:47821`)
 
+## 博客写作客户端
+
+同一个程序里的 **写作** 窗口: 打开它, 写一篇日报或文章, 旁边实时预览, 一键发布到博客, 不用开 VSCode; 从托盘菜单 "写作", 主窗口侧栏 "写作", 或命令行打开:
+
+```bash
+hx-desk-lyrics --write                 # 打开写作窗口 (已开着就叫到前面)
+hx-desk-lyrics --new daily             # 新建 (或打开) 今天的日报, 光标落在正文
+hx-desk-lyrics --new article --title 标题
+hx-desk-lyrics --open blog/2026/12/13/01_日报.md
+```
+
+<p align="center"><img src="docs/images/writer.webp" alt="写作窗口: 左侧文件树, 中间编辑器, 右侧预览" width="88%"></p>
+
+写作窗口在自己的进程里按需加载 QtWebEngine, 播放器和桌面歌词不加载它, 也不受它影响
+
+**写**
+
+- Monaco 编辑器 (离线打包, VSCode 的键位), Markdown / MDX 高亮, 左侧内容目录的文件树, 多标签页
+- 停笔约 0.8 秒自动保存到文件本身; 文件在外部 (VSCode, git) 被改过时不覆盖, 由你选载入还是覆盖
+- 粘贴或拖进图片: 按配置存进图片目录 (默认与文档同目录, `HX_<日期>_<时间>.png`), 在光标处插入链接
+- 专注模式 (F11 或 "专注"): 全屏, 只留编辑区, 预览可随时切换, 底部字数, 可选计时
+- "在 VSCode 中打开" (Ctrl+Alt+O): 打开博客的工作区并跳到当前文件与光标所在行; 找不到 `code` 时给出提示
+
+**预览**
+
+- 快速预览 (默认): 同一窗口内渲染, 与编辑器同步滚动; markdown-it, 前置元数据 (标题, 日期, 标签), KaTeX 公式, Prism 代码高亮, `:::tip` 与 `> [!TIP]` 提示块, `##w800##` 图片宽度, 再叠上博客自己的 CSS; 不认识的 MDX 组件显示带名字的占位框, 不会整段乱掉
+- 精确预览: 一键在博客目录跑配置的命令 (默认 `nice -n 19 ionice -c3 npm run start`), 等地址能访问后在右侧打开当前文档的真实页面, 回到快速预览时停掉它; 地址已经能访问 (你自己开着 dev server) 就直接用, 不另起
+
+**发布**
+
+点 "发布" (Ctrl+Alt+P), 在一个独立的 git worktree (`~/.cache/hx-desk-lyrics/write-worktrees/`) 里完成, 不碰你的主检出和它没提交的改动, 也从不推到 main:
+
+1. 拉取 `origin/main`, 建 worktree 与分支 (默认 `post/<日期>-<时间>`)
+2. 复制当前文档和它引用的本地图片; 和 main 相比没有改动就停下
+3. 跑发布前检查 (可选)
+4. 提交, 推送, 用模板生成的标题与正文开 PR
+5. 合并方式可选: 检查全部通过后 squash 合并 (默认), 立即合并, 或只开 PR
+6. 等部署工作流跑完, 给出线上地址; 最后删掉 worktree 和本地分支
+
+勾选 "试运行" 时只做到提交, 推送用 `git push --dry-run`, 只打印将要开的 PR; 需要 `git` 与已登录的 `gh`
+
+**配置**
+
+窗口右上角 ⚙ 打开设置: 选择博客仓库目录, 字号, 换行, 专注计时; 其余配置都在同一页的 JSON 里, 存在 `~/.config/hx-desk-lyrics/write.json`; 一个配置里可以有多个 profile (多个博客), `active` 指定当前用哪个:
+
+| 字段 | 作用 |
+| --- | --- |
+| `repo` | 博客仓库的本地路径, 由你选择 |
+| `timezone` | 新建时取日期用的时区 (默认 `Asia/Singapore`) |
+| `tree` | 文件树显示的目录 |
+| `css` | 快速预览额外加载的样式 (相对仓库) |
+| `kinds[]` | 内容类型: `label`, 是否问标题 (`askTitle`), 每天只建一篇 (`once`), 目录 `dir` 与文件名 `file` 模板, 前置元数据与正文模板 `template` (`{cursor}` 是光标位置), 图片目录 `assetDir`, 图片文件名 `assetName`, 插入的链接 `link`, 上线路径 `route` |
+| `publish` | `remote`, `base`, 分支名 `branch`, 提交与 PR 标题 `commitTitle` / `prTitle`, PR 正文 `prBody`, 发布前检查 `check` 与要软链进 worktree 的目录 `checkLinks`, 合并方式 `merge` (`auto` / `now` / `manual`) 与 `mergeMethod`, 线上地址 `liveUrl`, 部署工作流 `deployWorkflow` |
+| `exactPreview` | 精确预览的命令 `command`, 端口 `port`, 页面地址 `url` |
+| `editor` | 外部编辑器命令 `command` (默认 `code`), 参数模板 `args`, 工作区 `workspace` (空时用仓库里的 `.code-workspace`, 没有就用仓库目录) |
+
+模板里可用的记号: `{YYYY}` `{MM}` `{DD}` `{HH}` `{mm}` `{ss}` `{date}` `{time}` `{title}` `{slug}` (标题转成的文件名) `{seq}` (目录里下一个两位序号) `{kind}`; 发布模板另有 `{action}` (新增 / 更新), `{branch}`, `{file}`, `{route}`; 外部编辑器参数有 `{workspace}` `{repo}` `{file}` `{line}` `{column}`
+
+自带的 HXLoLi profile 照 [HXLoLi](https://github.com/HengXin666/HXLoLi) 现有的写法: 日报与文章都是 `blog/<年>/<月>/<日>/<序号>_<名字>.md`, 前置元数据 `authors` `title` `date` `tags`, 摘要后接 `<!-- truncate -->`, 图片与文档同目录; 提交与 PR 标题 `[docs(blog)]: 新增 日报 2026-12-13`, PR 正文以 `## Why` 开头; 线上地址 `https://km.woa.qzz.io/blog/...`
+
 ## 系统支持
 
 | 环境 | 播放器 | 桌面歌词浮窗 |
@@ -178,11 +238,12 @@ chmod +x HXLoLi_Music-*-x86_64.AppImage
 
 ## 从源码编译
 
-依赖: Qt 6.10+ (Base, Declarative, Wayland, WebSockets, Multimedia, Svg), layer-shell-qt 6, KF6 StatusNotifierItem, TagLib 2, CMake 3.25+, GCC 13+ 或 Clang 17+ (C++20); 以 Arch 为例:
+依赖: Qt 6.10+ (Base, Declarative, Wayland, WebSockets, Multimedia, Svg, WebEngine, WebChannel), layer-shell-qt 6, KF6 StatusNotifierItem, TagLib 2, CMake 3.25+, GCC 13+ 或 Clang 17+ (C++20), 写作窗口另需 Node.js 与 npm (构建时按 `src/write/web/package-lock.json` 取网页依赖); 以 Arch 为例:
 
 ```bash
 sudo pacman -S --needed base-devel cmake ninja git gperf \
     qt6-base qt6-declarative qt6-wayland qt6-websockets qt6-multimedia qt6-multimedia-ffmpeg qt6-svg \
+    qt6-webengine qt6-webchannel nodejs npm \
     layer-shell-qt kstatusnotifieritem extra-cmake-modules taglib
 
 git clone https://github.com/HengXin666/HXLoLi-DeskLyrics && cd HXLoLi-DeskLyrics
@@ -194,6 +255,7 @@ cmake --build build
 ```
 
 - 不给 `HXDL_DEPS_PREFIX` 时用系统的 freetype / harfbuzz / fontconfig, 能跑, 但不保证与博客逐字节一致
+- 不要写作窗口: `-DHXDL_WRITER=OFF`, 就不需要 QtWebEngine 与 npm
 - 打 AppImage: `tools/package-appimage.sh`, 产物在 `build/`; CI 用的是同一套步骤 ([.github/workflows](.github/workflows))
 
 ## 命令行
@@ -205,6 +267,7 @@ hx-desk-lyrics --toggle            # 播放/暂停, 也有 --next --prev --play 
 hx-desk-lyrics --list-outputs      # 列出显示器: 连接器, 厂商型号, EDID 摘要, 几何
 hx-desk-lyrics --pin HDMI-A-3 --anchor bottom --margin 0,80   # 用命令行钉到某块屏
 hx-desk-lyrics --layer overlay     # 放到 Overlay 层, 盖住全屏窗口
+hx-desk-lyrics --write             # 写作窗口, 见上面的 "博客写作客户端"
 ```
 
 遥控命令 (`--toggle` 等) 交给已在运行的实例, 不需要图形会话, 在 tty, ssh, 快捷键脚本里都能用; 完整选项见 `hx-desk-lyrics --help`
@@ -270,8 +333,9 @@ src/sync/       播放时钟 (外推与平滑)
 src/player/     播放器 (QMediaPlayer, FFmpeg 后端)
 src/library/    博客曲库与本地曲库
 src/ui/         QML 主窗口, 性能与缓存统计
+src/write/      写作窗口插件: 配置, 新建, 精确预览, 发布; web/ 是编辑器与预览的网页
 render/         fork 的 libass + renderBlend 原生构建与一致性测试
-tools/          AppImage 打包, 图标生成, 图解生成 (diagrams/)
+tools/          AppImage 打包, 写作网页打包, 图标生成, 图解生成 (diagrams/)
 docs/           技术详解, 设计文档, 发布说明, 图解
 site/           项目主页 (GitHub Pages)
 ```

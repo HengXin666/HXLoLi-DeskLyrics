@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(hx-desk-lyrics VERSION 1.0.1 LANGUAGES C CXX)
+project(hx-desk-lyrics VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -87,6 +87,8 @@ add_executable(hx-desk-lyrics
     src/app/lyrics_session.h
     src/app/tray.cpp
     src/app/tray.h
+    src/app/writer_launch.cpp
+    src/app/writer_launch.h
     src/mpris/mpris.cpp
     src/mpris/mpris.h
     src/mpris/adaptors.cpp
@@ -158,5 +160,58 @@ target_link_options(hx-desk-lyrics PRIVATE -Wl,--exclude-libs,ALL)
 target_compile_definitions(hx-desk-lyrics PRIVATE PROJECT_VERSION="${PROJECT_VERSION}")
 
 install(TARGETS hx-desk-lyrics RUNTIME DESTINATION bin)
+
+# 写作窗口: 插件库 (QtWebEngine) 由 --write 进程按需加载, 主程序不链接它; 网页依赖由 npm 按 package-lock 取, 运行时离线
+option(HXDL_WRITER "build the blog writing window (QtWebEngine plugin + offline web assets)" ON)
+if(HXDL_WRITER)
+    find_package(Qt6 6.10 REQUIRED COMPONENTS WebEngineWidgets WebChannel)
+    find_program(HXDL_NPM npm REQUIRED)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_library(hxdl-write MODULE
+        src/write/bridge.cpp
+        src/write/bridge.h
+        src/write/exact_preview.cpp
+        src/write/exact_preview.h
+        src/write/plugin.cpp
+        src/write/posts.cpp
+        src/write/posts.h
+        src/write/proc.cpp
+        src/write/proc.h
+        src/write/publisher.cpp
+        src/write/publisher.h
+        src/write/write_config.cpp
+        src/write/write_config.h
+        src/write/writer_window.cpp
+        src/write/writer_window.h
+    )
+    set_target_properties(hxdl-write PROPERTIES PREFIX "lib" LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+    target_include_directories(hxdl-write PRIVATE src)
+    target_link_libraries(hxdl-write PRIVATE Qt6::Widgets Qt6::Network Qt6::WebEngineWidgets Qt6::WebChannel)
+    target_compile_options(hxdl-write PRIVATE -Wall -Wextra)
+
+    set(HXDL_WEB_SRC ${CMAKE_SOURCE_DIR}/src/write/web)
+    set(HXDL_WEB_NPM ${CMAKE_BINARY_DIR}/write-npm)
+    set(HXDL_WEB_OUT ${CMAKE_BINARY_DIR}/share/hx-desk-lyrics/write)
+    file(GLOB HXDL_WEB_FILES CONFIGURE_DEPENDS ${HXDL_WEB_SRC}/*.html ${HXDL_WEB_SRC}/*.js ${HXDL_WEB_SRC}/*.css)
+    add_custom_command(
+        OUTPUT ${HXDL_WEB_NPM}/node_modules/.package-lock.json
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${HXDL_WEB_NPM}
+        COMMAND ${CMAKE_COMMAND} -E copy ${HXDL_WEB_SRC}/package.json ${HXDL_WEB_SRC}/package-lock.json ${HXDL_WEB_NPM}
+        COMMAND ${HXDL_NPM} ci --ignore-scripts --no-audit --no-fund --loglevel=error
+        WORKING_DIRECTORY ${HXDL_WEB_NPM}
+        DEPENDS ${HXDL_WEB_SRC}/package.json ${HXDL_WEB_SRC}/package-lock.json
+        COMMENT "npm ci (writer web deps)"
+    )
+    add_custom_command(
+        OUTPUT ${HXDL_WEB_OUT}/index.html
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/stage-write-web.py ${HXDL_WEB_SRC} ${HXDL_WEB_NPM}/node_modules ${HXDL_WEB_OUT}
+        DEPENDS ${HXDL_WEB_NPM}/node_modules/.package-lock.json ${HXDL_WEB_FILES} ${CMAKE_SOURCE_DIR}/tools/stage-write-web.py
+        COMMENT "stage writer web assets"
+    )
+    add_custom_target(hxdl-write-web ALL DEPENDS ${HXDL_WEB_OUT}/index.html)
+    add_dependencies(hxdl-write hxdl-write-web)
+    install(TARGETS hxdl-write LIBRARY DESTINATION lib/hx-desk-lyrics)
+    install(DIRECTORY ${HXDL_WEB_OUT} DESTINATION share/hx-desk-lyrics)
+endif()
 install(FILES assets/hx-desk-lyrics.desktop DESTINATION share/applications)
 install(DIRECTORY assets/icons/hicolor DESTINATION share/icons)

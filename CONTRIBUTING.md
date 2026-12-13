@@ -34,7 +34,7 @@ cmake --build build
 - 编译无警告: `cmake --build build`
 - 单个文件不超过 500 行, 超了按职责拆
 - 空闲时不得有定时器或轮询, 只在内容变化时重绘
-- 每份状态一个所有者: 配置只有 `src/app/config` 写; 窗口不知道歌词来源; 输出匹配不碰窗口
+- 每份状态一个所有者: 配置只有 `src/app/config` 写, 写作配置只有 `src/write/write_config` 写; 窗口不知道歌词来源; 输出匹配不碰窗口
 - `render/` 是与博客逐字节一致的渲染核心, 改它要按 `render/RESULTS.md` 的方法重新比对与博客 wasm 的输出
 - 界面或浮窗的改动请在 PR 里附截图或录屏
 

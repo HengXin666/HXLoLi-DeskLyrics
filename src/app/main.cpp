@@ -1,6 +1,7 @@
-// 入口: 解析命令行, 读配置, 已有实例时把它的窗口叫出来, 否则启动播放器, 浮层与托盘
+// 入口: 解析命令行, 读配置, 已有实例时把它的窗口叫出来, 否则启动播放器, 浮层与托盘; 写作参数另走写作进程
 #include "app/app.h"
 #include "app/cli.h"
+#include "app/writer_launch.h"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -13,6 +14,8 @@ int main(int argc, char *argv[]) {
     if (!qEnvironmentVariableIsSet("QT_FORCE_STDERR_LOGGING"))
         qputenv("QT_FORCE_STDERR_LOGGING", "1");
     qSetMessagePattern(QStringLiteral("%{time hh:mm:ss.zzz} %{message}"));
+    if (hxdl::wantsWriter(argc, argv))
+        return hxdl::runWriter(argc, argv);
     // 遥控命令 (--toggle/--next/--prev/--play/--seek) 只连本地套接字, 不需要图形会话: 从快捷键脚本, tty 或 ssh 里也能用
     for (int i = 1; i < argc; ++i) {
         const QByteArray a(argv[i]);

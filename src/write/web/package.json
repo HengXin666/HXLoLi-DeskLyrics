@@ -1,0 +1,15 @@
+{
+  "name": "hxdl-write-web",
+  "private": true,
+  "description": "写作窗口的离线网页依赖, 由 tools/stage-write-web.py 挑出要打包的文件",
+  "dependencies": {
+    "js-yaml": "4.1.0",
+    "katex": "0.16.22",
+    "markdown-it": "14.1.0",
+    "markdown-it-container": "4.0.0",
+    "markdown-it-texmath": "1.0.0",
+    "monaco-editor": "0.52.2",
+    "prismjs": "1.30.0",
+    "qwebchannel": "6.2.0"
+  }
+}
