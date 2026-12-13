@@ -1,5 +1,5 @@
 // 主窗口: 无边圆角窗口, 自绘标题栏; 左侧曲库与分组 (带封面), 中间曲目列表, 写作页或设置与性能页, 底部播放条.
-// 关窗只是隐藏, 托盘里还在; 写作的专注模式收起侧栏, 标题栏与播放条并全屏
+// 关窗只是隐藏, 托盘里还在; 进写作页时侧栏带动画收起, 标题栏换成返回音乐; 专注模式再收起标题栏与播放条并全屏
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -32,6 +32,8 @@ ApplicationWindow {
     property int page: 0 // 0 曲库, 1 设置与性能, 2 写作
     property bool focusMode: false
     property int visibilityBeforeFocus: Window.Windowed
+    // 写作页与专注模式只留文件树一条侧栏
+    readonly property bool navCollapsed: page === 2 || focusMode
     readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
     readonly property int r: maximized ? 0 : Theme.radiusLg
 
@@ -98,8 +100,13 @@ ApplicationWindow {
 
             // ---- 侧栏 ----
             Rectangle {
-                visible: !win.focusMode
-                Layout.preferredWidth: 236
+                id: nav
+                Layout.preferredWidth: win.navCollapsed ? 0 : 236
+                Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.durMed; easing.type: Easing.OutCubic } }
+                visible: Layout.preferredWidth > 0
+                opacity: win.navCollapsed ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: Theme.durMed } }
+                clip: true
                 Layout.fillHeight: true
                 color: Theme.surface0
                 radius: win.r
@@ -107,10 +114,14 @@ ApplicationWindow {
                 Rectangle { anchors.right: parent.right; width: parent.radius; height: parent.height; color: parent.color }
                 Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.border }
 
+                // 定宽贴右边: 收起时内容整体向左滑出, 不被挤压
                 ColumnLayout {
-                    anchors.fill: parent
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
                     anchors.margins: 14
                     anchors.topMargin: 16
+                    width: 236 - 28
                     spacing: 4
 
                     RowLayout {
@@ -222,7 +233,13 @@ ApplicationWindow {
                 Layout.fillHeight: true
                 spacing: 0
 
-                TitleBar { visible: !win.focusMode; window: win; Layout.fillWidth: true }
+                TitleBar {
+                    visible: !win.focusMode
+                    window: win
+                    writing: win.page === 2
+                    Layout.fillWidth: true
+                    onBack: win.page = 0
+                }
 
                 StackLayout {
                     Layout.fillWidth: true
@@ -360,9 +377,9 @@ ApplicationWindow {
                     Layout.preferredHeight: 92
                     color: Theme.surface0
                     radius: win.r
-                    // 只留右下角圆角
+                    // 只留右下角圆角; 侧栏收起时左下角也圆
                     Rectangle { width: parent.width; height: parent.radius; color: parent.color }
-                    Rectangle { width: parent.radius; height: parent.height; color: parent.color }
+                    Rectangle { width: parent.radius; height: nav.visible ? parent.height : parent.radius; color: parent.color }
                     Rectangle { width: parent.width; height: 1; color: Theme.border }
                     PlayerBar { anchors.fill: parent }
                 }

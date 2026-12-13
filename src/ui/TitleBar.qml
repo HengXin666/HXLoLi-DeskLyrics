@@ -1,10 +1,13 @@
-// 无边窗口的标题栏: 拖动移动, 双击最大化, 右侧最小化 / 最大化 / 关闭 (关闭只是收到托盘)
+// 无边窗口的标题栏: 拖动移动, 双击最大化, 右侧最小化 / 最大化 / 关闭 (关闭只是收到托盘);
+// 写作页收起侧栏后, 左边滑出程序图标与返回音乐
 import QtQuick
 import QtQuick.Layouts
 
 Item {
     id: bar
     required property var window
+    property bool writing: false
+    signal back()
     implicitHeight: 44
 
     DragHandler {
@@ -22,6 +25,32 @@ Item {
         anchors.leftMargin: 14
         anchors.rightMargin: 8
         spacing: 4
+        Row {
+            id: back
+            spacing: 10
+            Layout.preferredWidth: bar.writing ? implicitWidth : 0
+            Layout.rightMargin: bar.writing ? 10 : 0
+            Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.durMed; easing.type: Easing.OutCubic } }
+            clip: true
+            opacity: bar.writing ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.durMed } }
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                source: "qrc:/icons/hxloli-studio.png"
+                sourceSize: Qt.size(56, 56)
+                width: 28
+                height: 28
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: bar.window.openAbout() }
+            }
+            PillButton {
+                anchors.verticalCenter: parent.verticalCenter
+                size: 30
+                icon: Theme.icon.chevronLeft
+                text: "返回音乐"
+                tip: "收起写作, 回到曲库"
+                onClicked: bar.back()
+            }
+        }
         Text {
             Layout.fillWidth: true
             text: player.current >= 0 ? player.title + (player.artist ? "  ·  " + player.artist : "") : ""
