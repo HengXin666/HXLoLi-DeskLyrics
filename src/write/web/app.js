@@ -51,6 +51,7 @@ async function openDoc(rel, line, column) {
     t = { rel, model, mtime: r.mtime, dirUrl: r.dirUrl, dirty: false, view: null, timer: 0 };
     model.onDidChangeContent(() => onEdit(t));
     S.tabs.push(t);
+    gitTrack(t);
   }
   activate(t);
   if (line) {
@@ -334,6 +335,7 @@ async function start() {
   S.hx.configChanged.connect(() => refreshInfo(true));
   S.hx.lookChanged.connect(() => applyEditorTheme(S.monaco));
   S.hx.exactChanged.connect(onExact);
+  wireGit();
   for (const req of await call('takePending')) onRequest(req);
   report({ ready: true });
   window.__hxReady = true;

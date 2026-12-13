@@ -96,6 +96,10 @@ add_library(hxdl_write STATIC
     src/write/entries.h
     src/write/exact_preview.cpp
     src/write/exact_preview.h
+    src/write/git_repo.cpp
+    src/write/git_repo.h
+    src/write/git_status.cpp
+    src/write/git_status.h
     src/write/posts.cpp
     src/write/posts.h
     src/write/proc.cpp
@@ -253,9 +257,13 @@ if(HXDL_TESTS)
     add_executable(test_write_tree tests/test_write_tree.cpp)
     target_link_libraries(test_write_tree PRIVATE hxdl_write Qt6::Test)
     add_test(NAME write_tree COMMAND test_write_tree)
+    add_executable(test_git_status tests/test_git_status.cpp)
+    target_link_libraries(test_git_status PRIVATE hxdl_write Qt6::Test)
+    add_test(NAME git_status COMMAND test_git_status)
     find_program(HXDL_NODE node)
     if(HXDL_NODE)
         add_test(NAME snippets COMMAND ${HXDL_NODE} --test ${CMAKE_SOURCE_DIR}/tests/snippets.test.mjs)
+        add_test(NAME git_diff COMMAND ${HXDL_NODE} --test ${CMAKE_SOURCE_DIR}/tests/git_diff.test.mjs)
     endif()
 endif()
 

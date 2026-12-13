@@ -29,3 +29,9 @@ body.no-preview #preview, body.no-preview #split { display: none; }
 /* 查找框, 悬停说明里的界面文字也用主窗口的字体; 补全列表里是代码, 随编辑器字体 */
 .monaco-editor .find-widget, .monaco-editor .monaco-hover, .monaco-editor .suggest-widget .details {
   font-family: var(--hx-ui-font, sans-serif) !important; }
+/* Git 改动的行槽, 同 VSCode: 新增与修改是竖条, 删除是行下沿的小三角 */
+.monaco-editor .hx-git { margin-left: 4px; }
+.monaco-editor .hx-git-add { border-left: 3px solid var(--git-add); }
+.monaco-editor .hx-git-modify { border-left: 3px solid var(--git-modify); }
+.monaco-editor .hx-git-delete::after { content: ""; position: absolute; left: 0; bottom: -4px; z-index: 1;
+  border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 4px solid var(--git-delete); }

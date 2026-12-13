@@ -15,6 +15,7 @@ namespace hxdl::write {
 
 class BlogRender;
 class ExactPreview;
+class GitRepo;
 class Publisher;
 
 class Writer : public QObject {
@@ -47,6 +48,8 @@ class Writer : public QObject {
     Q_PROPERTY(QJsonObject doc READ doc NOTIFY docChanged)
     Q_PROPERTY(QJsonObject exact READ exactState NOTIFY exactChanged)
     Q_PROPERTY(QJsonObject publishing READ publishState NOTIFY publishChanged)
+    // Git 状态 {files, dirs, under: {rel: 字母}, head, colors: {字母: 颜色}}; 博客目录不是 Git 仓库时没有 files
+    Q_PROPERTY(QJsonObject git READ git NOTIFY gitChanged)
 public:
     explicit Writer(QObject *parent = nullptr);
 
@@ -85,6 +88,7 @@ public:
     QJsonObject doc() const { return doc_; }
     QJsonObject exactState() const;
     QJsonObject publishState() const;
+    QJsonObject git() const;
 
     // 给 QML: 交给网页做的事 ({type: activate|close|reload|overwrite|preview|exact|vscode|publish, ...})
     Q_INVOKABLE void command(const QJsonObject &req) { post(req); }
@@ -117,6 +121,8 @@ public:
     Q_INVOKABLE QJsonObject renameEntry(const QString &rel, const QString &name);
     Q_INVOKABLE QJsonObject removeEntry(const QString &rel);
     Q_INVOKABLE QJsonObject read(const QString &rel) const;
+    // 编辑器行槽对比用: HEAD 里这篇的内容 {text}; 未跟踪或不是 Git 仓库时为空
+    Q_INVOKABLE QJsonObject gitBase(const QString &rel) const;
     Q_INVOKABLE QJsonObject write(const QString &rel, const QString &text, double mtime);
     Q_INVOKABLE QJsonObject stat(const QString &rel) const;
     Q_INVOKABLE QJsonObject saveAsset(const QString &docRel, const QString &base64, const QString &ext,
@@ -144,6 +150,7 @@ signals:
     void publishChanged();
     void configChanged();
     void lookChanged();
+    void gitChanged();
     void tabsChanged();
     void docChanged();
     void toast(const QString &text, bool error);
@@ -157,6 +164,7 @@ private:
     void setUi(const QString &key, const QJsonValue &v);
     void apply(const QJsonObject &cfg);
     void refreshLook();
+    void watchGit();
 
     QString webDir_;
     QJsonObject cfg_;
@@ -164,6 +172,7 @@ private:
     ExactPreview *exact_;
     BlogRender *render_;
     Publisher *pub_;
+    GitRepo *git_;
     QJsonArray pending_;
     QJsonArray tabs_;
     QJsonObject doc_;
