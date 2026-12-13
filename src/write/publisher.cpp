@@ -1,5 +1,7 @@
 #include "write/publisher.h"
 
+#include "app/app_names.h"
+
 #include "write/posts.h"
 #include "write/proc.h"
 
@@ -28,8 +30,8 @@ constexpr int kHeaderMax = 72;
 constexpr int kLogLines = 400;
 
 QString worktreeRoot() {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) +
-           QStringLiteral("/hx-desk-lyrics/write-worktrees");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QLatin1Char('/') + kAppId +
+           QStringLiteral("/write-worktrees");
 }
 
 QString lastLine(const QString &s) {

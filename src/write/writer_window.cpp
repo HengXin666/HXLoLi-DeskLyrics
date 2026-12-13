@@ -1,5 +1,7 @@
 #include "write/writer_window.h"
 
+#include "app/app_names.h"
+
 #include "write/bridge.h"
 
 #include <QCloseEvent>
@@ -19,8 +21,8 @@ namespace hxdl::write {
 QString findWebDir() {
     const QString env = qEnvironmentVariable("HXDL_WRITE_WEB");
     const QString app = QCoreApplication::applicationDirPath();
-    for (const QString &d : {env, app + QStringLiteral("/share/hx-desk-lyrics/write"),
-                             app + QStringLiteral("/../share/hx-desk-lyrics/write")})
+    for (const QString &d : {env, app + QStringLiteral("/share/") + kAppId + QStringLiteral("/write"),
+                             app + QStringLiteral("/../share/") + kAppId + QStringLiteral("/write")})
         if (!d.isEmpty() && QFileInfo::exists(d + QStringLiteral("/index.html")))
             return QDir::cleanPath(d);
     return {};
@@ -28,10 +30,10 @@ QString findWebDir() {
 
 WriterWindow::WriterWindow(const QString &webDir) : bridge_(new Bridge(this, this)) {
     setWindowTitle(QStringLiteral("写作 · ") + QGuiApplication::applicationDisplayName());
-    setWindowIcon(QIcon(QStringLiteral(":/icons/hx-desk-lyrics.png")));
+    setWindowIcon(QIcon(kAppIcon));
     resize(1320, 840);
     // 持久的 profile: 页面用 localStorage 记住打开的标签与布局
-    auto *profile = new QWebEngineProfile(QStringLiteral("hx-desk-lyrics-write"), this);
+    auto *profile = new QWebEngineProfile(kAppId + QStringLiteral("-write"), this);
     auto *page = new QWebEnginePage(profile, this);
     page->setBackgroundColor(QColor(0x12, 0x12, 0x12));
     QWebEngineSettings *s = page->settings();

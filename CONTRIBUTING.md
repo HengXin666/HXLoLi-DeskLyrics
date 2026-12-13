@@ -1,4 +1,4 @@
-# 参与 HXLoLi Music
+# 参与 HXLoLi Studio
 
 谢谢你愿意帮忙! 提 Issue, 修 Bug, 改文档, 在别的 layer-shell 合成器上试一试并反馈, 都很欢迎
 
@@ -19,12 +19,12 @@ git clone https://github.com/HengXin666/JavascriptSubtitlesOctopus ../octopus-fo
 render/deps/build-fork-deps.sh ../octopus-fork ../hxdl-deps     # 只需一次
 cmake -S . -B build -G Ninja -DHXDL_DEPS_PREFIX=$PWD/../hxdl-deps
 cmake --build build
-./build/hx-desk-lyrics
+./build/hxloli-studio
 ```
 
 调试浮窗时有用的东西:
 
-- `hx-desk-lyrics --list-outputs`: 每块屏的连接器, 厂商型号, EDID 摘要, 几何与缩放
+- `hxloli-studio --list-outputs`: 每块屏的连接器, 厂商型号, EDID 摘要, 几何与缩放
 - 日志里 `[window]`, `[ctl]` 开头的行记录 surface 映射, 主屏切换, 匹配打分
 - `WAYLAND_DEBUG=client`: 看 `wl_surface.set_input_region` 确认点击穿透
 

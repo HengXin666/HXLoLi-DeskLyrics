@@ -13,7 +13,7 @@ ApplicationWindow {
     visible: false
     flags: Qt.Window | Qt.FramelessWindowHint
     color: "transparent"
-    title: player.current >= 0 ? player.title + " · HXLoLi Music" : "HXLoLi Music"
+    title: player.current >= 0 ? player.title + " · " + Qt.application.displayName : Qt.application.displayName
     font.family: "Noto Sans CJK SC"
     // Basic 风格的菜单与滚动条按调色板着色, 统一成暗色
     palette.window: Theme.surface0
@@ -83,7 +83,7 @@ ApplicationWindow {
                         Layout.bottomMargin: 14
                         Layout.leftMargin: 4
                         Image {
-                            source: "qrc:/icons/hx-desk-lyrics.png"
+                            source: "qrc:/icons/hxloli-studio.png"
                             sourceSize: Qt.size(76, 76)
                             Layout.preferredWidth: 38
                             Layout.preferredHeight: 38
@@ -91,7 +91,7 @@ ApplicationWindow {
                         }
                         ColumnLayout {
                             spacing: 0
-                            Text { text: "HXLoLi Music"; color: Theme.text; font.pixelSize: 16; font.bold: true }
+                            Text { text: Qt.application.displayName; color: Theme.text; font.pixelSize: 16; font.bold: true }
                             Text { text: "v" + app.version; color: Theme.textFaint; font.pixelSize: 11 }
                         }
                     }

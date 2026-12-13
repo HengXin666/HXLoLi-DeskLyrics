@@ -1,7 +1,9 @@
 #include "app/app.h"
 
+#include "app/app_names.h"
 #include "app/controller.h"
 #include "app/lyrics_session.h"
+#include "app/migrate.h"
 #include "app/tray.h"
 #include "app/writer_launch.h"
 #include "library/library.h"
@@ -22,7 +24,6 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
-#include <QSaveFile>
 #include <QStandardPaths>
 #include <QVariantMap>
 #include <QWindow>
@@ -32,12 +33,7 @@ namespace hxdl {
 namespace {
 
 QString serverName() {
-    return QStringLiteral("hx-desk-lyrics-") + qEnvironmentVariable("USER", QStringLiteral("user"));
-}
-
-QString autostartPath() {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) +
-           QStringLiteral("/autostart/hx-desk-lyrics.desktop");
+    return kAppId + QLatin1Char('-') + qEnvironmentVariable("USER", QStringLiteral("user"));
 }
 
 } // namespace
@@ -45,7 +41,7 @@ QString autostartPath() {
 App::App(AppOptions opt, QObject *parent) : QObject(parent), opt_(std::move(opt)) {
     ctl_ = std::make_unique<Controller>(opt_.overlay);
     const QString cache =
-        QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/hx-desk-lyrics");
+        QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QLatin1Char('/') + kAppId;
     // 网络都不通时的最后来源, 也让本机已有的音频免下载
     QStringList repos;
     for (const char *rel : {"/Loli/code/HXLoLis/blog/HXLoLi-Music", "/Loli/code/HXLoLis/HXLoLi-Music"})
@@ -360,20 +356,10 @@ bool App::autostart() const {
 void App::setAutostart(bool on) {
     if (on == autostart())
         return;
-    if (!on) {
+    if (!on)
         QFile::remove(autostartPath());
-    } else {
-        QDir().mkpath(QFileInfo(autostartPath()).absolutePath());
-        QSaveFile f(autostartPath());
-        if (f.open(QIODevice::WriteOnly)) {
-            f.write(QStringLiteral("[Desktop Entry]\nType=Application\nName=HXLoLi Music\n"
-                                   "Comment=播放器与桌面歌词\nExec=\"%1\" --hidden\nIcon=hx-desk-lyrics\n"
-                                   "X-GNOME-Autostart-enabled=true\n")
-                        .arg(selfExecutable())
-                        .toUtf8());
-            f.commit();
-        }
-    }
+    else
+        writeAutostartEntry(autostartPath());
     emit autostartChanged();
 }
 

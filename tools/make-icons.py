@@ -46,10 +46,10 @@ def main() -> None:
     logo = Image.open(src)
     out = ROOT / "assets/icons"
     for s in SIZES:
-        p = out / f"hicolor/{s}x{s}/apps/hx-desk-lyrics.png"
+        p = out / f"hicolor/{s}x{s}/apps/hxloli-studio.png"
         p.parent.mkdir(parents=True, exist_ok=True)
         build(logo, s).save(p, optimize=True)
-    build(logo, 256).save(out / "hx-desk-lyrics.png", optimize=True)
+    build(logo, 256).save(out / "hxloli-studio.png", optimize=True)
     print(f"icons from {src} -> {out}")
 
 

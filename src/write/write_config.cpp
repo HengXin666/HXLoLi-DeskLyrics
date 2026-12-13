@@ -1,5 +1,7 @@
 #include "write/write_config.h"
 
+#include "app/app_names.h"
+
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -109,8 +111,8 @@ const Kind *Profile::kindOf(const QString &rel) const {
 }
 
 QString configPath() {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) +
-           QStringLiteral("/hx-desk-lyrics/write.json");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QLatin1Char('/') + kAppId +
+           QStringLiteral("/write.json");
 }
 
 QJsonObject defaultConfig() {

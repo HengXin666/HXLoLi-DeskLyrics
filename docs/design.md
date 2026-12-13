@@ -1,6 +1,8 @@
 # HXLoLi 桌面歌词浮层 (KDE Wayland) 设计文档
 
 > 状态: 调研 + 设计, 未写任何代码. 2026-12-12 (Asia/Singapore).
+> 现名 HXLoLi Studio (命令 `hxloli-studio`, 目录 `~/.config/hxloli-studio`, `~/.cache/hxloli-studio`); 下文是立项时的设计, 保留当时的名字
+>
 > 拟定项目名 **HXLoLi-DeskLyrics**, 位置 `~/Loli/code/HXLoLis/blog/HXLoLi-DeskLyrics/` (与搬迁后的 `blog/HXLoLi`, `blog/HXLoLi-Music` 同级), 可执行文件 `hx-desk-lyrics`.
 > pstack: feature 剧本第 1 步 (trace) + 第 2 步 (architect, 两种形状比较后选一种). 实现交给后续 owner.
 

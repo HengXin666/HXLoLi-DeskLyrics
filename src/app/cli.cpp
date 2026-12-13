@@ -1,5 +1,7 @@
 #include "app/cli.h"
 
+#include "app/app_names.h"
+
 #include <QCommandLineParser>
 #include <QGuiApplication>
 #include <QScreen>
@@ -24,14 +26,14 @@ std::optional<QPoint> parsePair(const QString &s) {
 }
 
 void fail(const QString &msg) {
-    std::fprintf(stderr, "hx-desk-lyrics: %s\n", qPrintable(msg));
+    std::fprintf(stderr, "%s: %s\n", qPrintable(kAppId), qPrintable(msg));
 }
 
 } // namespace
 
 std::optional<CliOptions> parseCli(const QStringList &args) {
     QCommandLineParser p;
-    p.setApplicationDescription(QStringLiteral("HXLoLi Music: 播放器与桌面歌词浮层"));
+    p.setApplicationDescription(kDisplayName + QStringLiteral(": 博客写作, 播放器与桌面歌词浮层"));
     p.addHelpOption();
     p.addVersionOption();
     const QCommandLineOption list(QStringLiteral("list-outputs"), QStringLiteral("列出显示器及其身份后退出"));

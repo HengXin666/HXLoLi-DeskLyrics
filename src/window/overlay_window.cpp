@@ -1,5 +1,7 @@
 #include "window/overlay_window.h"
 
+#include "app/app_names.h"
+
 #include <LayerShellQt/Window>
 #include <QMouseEvent>
 #include <QPaintEvent>
@@ -56,7 +58,7 @@ OverlayWindow::OverlayWindow(OverlayHub *hub, QScreen *output) : hub_(hub), outp
     QSurfaceFormat fmt = format();
     fmt.setAlphaBufferSize(8);
     setFormat(fmt);
-    setTitle(QStringLiteral("hx-desk-lyrics"));
+    setTitle(kAppId);
     setFlags(Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus | Qt::WindowStaysOnTopHint);
 }
 
@@ -75,7 +77,7 @@ void OverlayWindow::map() {
     setScreen(output_);
     resize(output_->geometry().size());
     auto *ls = LsWindow::get(this);
-    ls->setScope(QStringLiteral("hx-desk-lyrics"));
+    ls->setScope(kAppId);
     ls->setScreen(output_);
     ls->setLayer(hub_->overlayLayer() ? LsWindow::LayerOverlay : LsWindow::LayerTop);
     ls->setKeyboardInteractivity(LsWindow::KeyboardInteractivityNone);

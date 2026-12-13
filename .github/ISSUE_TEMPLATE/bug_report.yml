@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        谢谢反馈! 先看看 README 的常见问题; 浮窗相关的问题请尽量附上 `hx-desk-lyrics --list-outputs` 的输出
+        谢谢反馈! 先看看 README 的常见问题; 浮窗相关的问题请尽量附上 `hxloli-studio --list-outputs` 的输出
         Thanks for reporting! English is fine
   - type: textarea
     id: what
@@ -27,8 +27,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: HXLoLi Music 版本 / Version
-      description: 关于对话框里能看到, 或运行 `hx-desk-lyrics --version`
+      label: HXLoLi Studio 版本 / Version
+      description: 关于对话框里能看到, 或运行 `hxloli-studio --version`
       placeholder: 1.0.0 (AppImage)
     validations:
       required: true
@@ -76,7 +76,7 @@ body:
     id: outputs
     attributes:
       label: 显示器 / Monitors
-      description: 几块屏, 各自的分辨率与缩放比; 最好直接贴 `hx-desk-lyrics --list-outputs` 的输出
+      description: 几块屏, 各自的分辨率与缩放比; 最好直接贴 `hxloli-studio --list-outputs` 的输出
       render: text
       placeholder: |
         HDMI-A-3 (primary)
@@ -87,7 +87,7 @@ body:
     id: logs
     attributes:
       label: 日志 / Logs
-      description: 在终端里运行 `hx-desk-lyrics`, 贴出出问题前后的输出 (`[window]`, `[ctl]` 开头的行最有用)
+      description: 在终端里运行 `hxloli-studio`, 贴出出问题前后的输出 (`[window]`, `[ctl]` 开头的行最有用)
       render: text
   - type: textarea
     id: extra

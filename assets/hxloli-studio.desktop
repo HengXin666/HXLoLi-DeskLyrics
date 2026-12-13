@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=HXLoLi Studio
+GenericName=博客写作, 音乐播放器与桌面歌词
+Comment=写博客日报与文章并一键发布; 播放博客曲库与本地歌曲, ASS 桌面歌词与博客一致
+Exec=hxloli-studio
+Icon=hxloli-studio
+Categories=AudioVideo;Audio;Player;Office;Qt;
+Keywords=music;lyrics;ass;hxloli;blog;markdown;
+StartupWMClass=hxloli-studio
+StartupNotify=true

@@ -1,5 +1,7 @@
 #include "bridge/bridge_server.h"
 
+#include "app/app_names.h"
+
 #include <QHostAddress>
 #include <QUrl>
 #include <QWebSocket>
@@ -18,8 +20,7 @@ bool originAllowed(const QString &origin) {
 }
 
 BridgeServer::BridgeServer(quint16 port, QObject *parent)
-    : QObject(parent),
-      server_(new QWebSocketServer(QStringLiteral("hx-desk-lyrics"), QWebSocketServer::NonSecureMode, this)) {
+    : QObject(parent), server_(new QWebSocketServer(kAppId, QWebSocketServer::NonSecureMode, this)) {
     if (!server_->listen(QHostAddress::LocalHost, port)) {
         qWarning("[bridge] cannot listen on 127.0.0.1:%u: %s", port, qPrintable(server_->errorString()));
         return;

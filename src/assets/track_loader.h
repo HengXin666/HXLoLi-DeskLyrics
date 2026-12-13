@@ -1,5 +1,5 @@
 // 一份歌词的资源: ASS, 字体 (与博客写进 Worker 的同一组文件), 贴图, 裁剪包围盒.
-// 落盘在 ~/.cache/hx-desk-lyrics: files/<tag>/<仓库相对路径> 存文件, <trackId>/<lyricKey>@<tag>/ 放字体目录与
+// 落盘在 ~/.cache/hxloli-studio: files/<tag>/<仓库相对路径> 存文件, <trackId>/<lyricKey>@<tag>/ 放字体目录与
 // fonts.conf; 已有的文件不再下载
 #pragma once
 

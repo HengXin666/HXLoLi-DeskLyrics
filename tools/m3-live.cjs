@@ -11,7 +11,7 @@ const LOG = process.env.HXDL_OVERLAY_LOG || '/tmp/hxdl-m3.log';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sh = (cmd) => execFileSync('bash', ['-c', `set -a; . /tmp/hxdl-session.env; set +a; ${cmd}`], { encoding: 'utf8' });
-const overlayPid = () => sh('pgrep -x hx-desk-lyrics').trim().split('\n')[0];
+const overlayPid = () => sh('pgrep -x hxloli-studio').trim().split('\n')[0];
 
 async function main() {
   const browser = await chromium.launch({

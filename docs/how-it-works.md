@@ -1,4 +1,4 @@
-# HXLoLi Music 是怎么做出来的
+# HXLoLi Studio 是怎么做出来的
 
 这篇讲桌面歌词浮窗背后的几件事: 怎么在 KDE Wayland 上做出透明, 置顶, 点击穿透的窗口; 怎么让它每次都回到同一块屏; 怎么在多块缩放不同的屏之间实时拖动; 以及怎么做到与博客的 ASS 渲染逐像素一致又不吃 CPU
 
@@ -28,7 +28,7 @@ X11 时代的做法是 `_NET_WM_STATE_ABOVE` 加绝对坐标: 窗口自己说 "�
 | `setKeyboardInteractivity(None)` | 不抢键盘 | 打字时浮窗不会把焦点拿走 |
 | `setActivateOnShow(false)` | 显示时不激活 | 不打断当前窗口 |
 | `setCloseOnDismissed(false)` | 屏幕拔掉时不退出 | 由程序自己在别的屏重建 |
-| `setScope("hx-desk-lyrics")` | 命名空间 | 方便合成器与脚本识别 |
+| `setScope("hxloli-studio")` | 命名空间 | 方便合成器与脚本识别 |
 
 透明: surface 用 ARGB 缓冲 (8 位 alpha), 每次重画先把脏区清成全透明, 没画东西的地方 alpha 为 0; layer surface 不是 `xdg_toplevel`, 合成器不给它加标题栏和边框
 
@@ -68,7 +68,7 @@ X11 时代的做法是 `_NET_WM_STATE_ABOVE` 加绝对坐标: 窗口自己说 "�
 
 命中就 `setScreen()` 到那块屏, 框的位置存的是 **该屏内的逻辑坐标** (相对左上角), 所以另一块屏的位置, 缩放, 排布怎么变都不影响; 没有命中 (那块屏没插) 就收起浮窗, 不乱跳到别的屏, 也不改写记录; 屏幕插回来时自动回去
 
-配置写在 `~/.config/hx-desk-lyrics/config.json`, 用 `QSaveFile` 写临时文件再替换, 不会写坏
+配置写在 `~/.config/hxloli-studio/config.json`, 用 `QSaveFile` 写临时文件再替换, 不会写坏
 
 ## 4. 拖拽与运动: 整屏透明画布 + 输入掩码
 
@@ -122,16 +122,16 @@ libass 的耗时和画布像素数成正比, 嫌高就切到省电档, 约能再
 
 ## 7. 媒体键: MPRIS2
 
-KDE 不把媒体键直接发给窗口, 而是交给会话总线上的 MPRIS2 播放器; 所以播放器在 `/org/mpris/MediaPlayer2` 上导出 `org.mpris.MediaPlayer2` 与 `org.mpris.MediaPlayer2.Player` (`src/mpris/`), 服务名 `org.mpris.MediaPlayer2.hxloli_music`, 被占时加 `.instance<pid>`
+KDE 不把媒体键直接发给窗口, 而是交给会话总线上的 MPRIS2 播放器; 所以播放器在 `/org/mpris/MediaPlayer2` 上导出 `org.mpris.MediaPlayer2` 与 `org.mpris.MediaPlayer2.Player` (`src/mpris/`), 服务名 `org.mpris.MediaPlayer2.hxloli_studio`, 被占时加 `.instance<pid>`
 
 - 播放/暂停, 上一首, 下一首直接调播放器; 停止 = 暂停并回到开头 (播放器没有单独的停止状态); Raise 打开主窗口, Quit 退出
 - 属性变化合成一条 `PropertiesChanged` 只发变了的; `Position` 按规范不发变化, 跳转时发 `Seeked`: 播放器的位置样本偏离按时间外推超过 1 s 就算跳转 (拖进度条, 浮窗的重来, 换歌, 卡顿都能覆盖, 不加定时器)
-- 封面: 本地歌曲的内嵌封面曲库扫描时已写进 `~/.cache/hx-desk-lyrics/covers`, 给 `file://`; 博客曲目给本机仓库的文件或 CDN 的 `https://`
+- 封面: 本地歌曲的内嵌封面曲库扫描时已写进 `~/.cache/hxloli-studio/covers`, 给 `file://`; 博客曲目给本机仓库的文件或 CDN 的 `https://`
 - 博客网页驱动歌词 (ws 47821) 时: 桥接协议只有页面发给浮窗的方向, 页面只认 `status`, 没有遥控页面播放的消息, 所以 MPRIS 只代表本机播放器, 不转发也不镜像网页的状态; 网页里的 `<audio>` 由浏览器自己的 MPRIS (Firefox, Chromium) 接媒体键, Plasma 优先把媒体键给正在播放的那个, 两边各管各的; 再导出一份只读的网页状态会在小部件里多出一个按不动的播放器
 
 ```bash
-qdbus6 org.mpris.MediaPlayer2.hxloli_music /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.PlayPause
-playerctl -p hxloli_music metadata
+qdbus6 org.mpris.MediaPlayer2.hxloli_studio /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.PlayPause
+playerctl -p hxloli_studio metadata
 ```
 
 ## 8. 兼容哪些系统

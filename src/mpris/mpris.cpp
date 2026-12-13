@@ -16,7 +16,7 @@ namespace hxdl {
 namespace {
 
 const QString kObjectPath = QStringLiteral("/org/mpris/MediaPlayer2");
-const QString kService = QStringLiteral("org.mpris.MediaPlayer2.hxloli_music");
+const QString kService = QStringLiteral("org.mpris.MediaPlayer2.hxloli_studio");
 const QString kPlayerIface = QStringLiteral("org.mpris.MediaPlayer2.Player");
 const QString kNoTrack = QStringLiteral("/org/mpris/MediaPlayer2/TrackList/NoTrack");
 // 位置比外推多走或少走这么多才算跳转; 4 Hz 刷新的抖动远小于它

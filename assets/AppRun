@@ -10,4 +10,4 @@ export QT_MEDIA_BACKEND=ffmpeg
 export QTWEBENGINEPROCESS_PATH="$HERE/usr/libexec/QtWebEngineProcess"
 export QTWEBENGINE_RESOURCES_PATH="$HERE/usr/resources"
 export QTWEBENGINE_LOCALES_PATH="$HERE/usr/translations/qtwebengine_locales"
-exec "$HERE/usr/bin/hx-desk-lyrics" "$@"
+exec "$HERE/usr/bin/hxloli-studio" "$@"

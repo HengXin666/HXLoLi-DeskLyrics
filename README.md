@@ -1,37 +1,39 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="HXLoLi Music: KDE Wayland 桌面歌词 + 播放器" width="100%">
+  <img src="docs/images/banner.svg" alt="HXLoLi Studio: 博客写作 + 播放器 + KDE Wayland 桌面歌词" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/HengXin666/HXLoLi-DeskLyrics?style=flat-square&color=ff88ff&label=release"></a>
-  <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/actions/workflows/build.yml"><img alt="build" src="https://img.shields.io/github/actions/workflow/status/HengXin666/HXLoLi-DeskLyrics/build.yml?branch=main&style=flat-square&label=build"></a>
-  <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/actions/workflows/pages.yml"><img alt="pages" src="https://img.shields.io/github/actions/workflow/status/HengXin666/HXLoLi-DeskLyrics/pages.yml?branch=main&style=flat-square&label=pages&color=58c4ff"></a>
+  <a href="https://github.com/HengXin666/HXLoLi-Studio/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/HengXin666/HXLoLi-Studio?style=flat-square&color=ff88ff&label=release"></a>
+  <a href="https://github.com/HengXin666/HXLoLi-Studio/actions/workflows/build.yml"><img alt="build" src="https://img.shields.io/github/actions/workflow/status/HengXin666/HXLoLi-Studio/build.yml?branch=main&style=flat-square&label=build"></a>
+  <a href="https://github.com/HengXin666/HXLoLi-Studio/actions/workflows/pages.yml"><img alt="pages" src="https://img.shields.io/github/actions/workflow/status/HengXin666/HXLoLi-Studio/pages.yml?branch=main&style=flat-square&label=pages&color=58c4ff"></a>
   <a href="./LICENSE"><img alt="license" src="https://img.shields.io/badge/license-Apache--2.0-bc8cff?style=flat-square"></a>
   <img alt="KDE Plasma 6 Wayland" src="https://img.shields.io/badge/KDE%20Plasma-6%20Wayland-1d99f3?style=flat-square&logo=kde&logoColor=white">
   <img alt="C++20 / Qt 6" src="https://img.shields.io/badge/C%2B%2B20-Qt%206.10%2B-41cd52?style=flat-square&logo=qt&logoColor=white">
 </p>
 
 <p align="center">
-  <b>Linux 上的桌面歌词播放器, 歌词和 <a href="https://github.com/HengXin666/HXLoLi">HXLoLi 博客</a>上的 ASS 特效字幕逐像素一致</b><br>
+  <b><a href="https://github.com/HengXin666/HXLoLi">HXLoLi 博客</a>的本地客户端: 写日报与文章并一键发布, 播放博客曲库, 桌面歌词和博客上的 ASS 特效字幕逐像素一致</b><br>
   透明 · 置顶 · 锁定后点击穿透 · 多屏实时拖动 · 重启后回到原来那块显示器<br>
-  <sub>A desktop lyrics player for KDE Plasma 6 Wayland: borderless, transparent, always on top, click-through, and it remembers which monitor it belongs to</sub>
+  <sub>Formerly HXLoLi-DeskLyrics (HXLoLi Music). A blog writing client, music player and desktop lyrics for KDE Plasma 6 Wayland: borderless, transparent, always on top, click-through, and it remembers which monitor it belongs to</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/latest"><b>⬇ 下载 AppImage</b></a> ·
-  <a href="https://hengxin666.github.io/HXLoLi-DeskLyrics/">项目主页</a> ·
+  <a href="https://github.com/HengXin666/HXLoLi-Studio/releases/latest"><b>⬇ 下载 AppImage</b></a> ·
+  <a href="https://hengxin666.github.io/HXLoLi-Studio/">项目主页</a> ·
   <a href="#它是怎么做到的-kde-wayland-上的四个问题">实现原理</a> ·
   <a href="docs/how-it-works.md">技术详解</a> ·
-  <a href="https://github.com/HengXin666/HXLoLi-DeskLyrics/issues">反馈</a>
+  <a href="https://github.com/HengXin666/HXLoLi-Studio/issues">反馈</a>
 </p>
 
 ---
 
 ## 这是什么
 
+> 原名 HXLoLi-DeskLyrics (程序名 HXLoLi Music, 命令 `hx-desk-lyrics`), 1.1.0 起改名 HXLoLi Studio, 命令 `hxloli-studio`; 旧仓库地址会自动跳转, 旧配置与缓存在首次启动时复制过来, 见 [CHANGELOG](CHANGELOG.md)
+
 我 (Heng_Xin) 的博客 HXLoLi 有一个全局音乐播放器, 歌词是 ASS 特效字幕, 用自己 fork 的 [SubtitlesOctopus](https://github.com/HengXin666/JavascriptSubtitlesOctopus) 在浏览器里渲染; 我一直想要它的 **桌面版**: 不开浏览器也能听, 歌词浮在所有窗口上面, 钉在我选的那块显示器上, 并且和网页上看到的一模一样
 
-在 KDE Wayland 上, 这几件 X11 时代顺手就能做的事都变难了: 普通窗口不能指定自己的位置, 不能要求置顶, 新窗口总是出现在鼠标所在的屏, 多屏缩放不同时坐标还会乱; HXLoLi Music 把它们逐个解决了, 下面 [它是怎么做到的](#它是怎么做到的-kde-wayland-上的四个问题) 一节讲清每一步
+在 KDE Wayland 上, 这几件 X11 时代顺手就能做的事都变难了: 普通窗口不能指定自己的位置, 不能要求置顶, 新窗口总是出现在鼠标所在的屏, 多屏缩放不同时坐标还会乱; HXLoLi Studio 把它们逐个解决了, 下面 [它是怎么做到的](#它是怎么做到的-kde-wayland-上的四个问题) 一节讲清每一步
 
 <p align="center"><img src="docs/images/overlay.webp" alt="桌面歌词浮在其它窗口之上" width="72%"></p>
 <p align="center"><sub>桌面歌词: 浮在其它窗口之上, 锁定后鼠标直接点到下面的窗口</sub></p>
@@ -82,7 +84,7 @@ Wayland 的每个 surface 都有一个 **输入区域**, 只有落在区域里�
 
 - 区域为空时给窗口设 `Qt::WindowTransparentForInput`, 否则 `QWindow::setMask()`; QtWayland 把它们变成 `wl_surface.set_input_region`
 - 锁按钮平时不画, 鼠标进到那一小块才出现, 刚锁上和鼠标离开后再留 1.5 s, 交互照搬 [HX-Music](https://github.com/HengXin666/HX-Music) 的 LyricsWindow
-- 想亲眼看: 先退出已在运行的实例, 再 `WAYLAND_DEBUG=client hx-desk-lyrics 2>&1 | grep set_input_region`, 点锁定时能看到区域变化
+- 想亲眼看: 先退出已在运行的实例, 再 `WAYLAND_DEBUG=client hxloli-studio 2>&1 | grep set_input_region`, 点锁定时能看到区域变化
 
 ### 3. 整体无边框, 透明, 置顶: 不是窗口, 是 layer-shell 的一层
 
@@ -99,7 +101,7 @@ Wayland 的每个 surface 都有一个 **输入区域**, 只有落在区域里�
 | `setKeyboardInteractivity` | `None` | 不抢键盘焦点, 打字不受影响 |
 | `setActivateOnShow` | `false` | 出现时不打断当前窗口 |
 | `setCloseOnDismissed` | `false` | 显示器拔掉时不退出, 由程序自己决定去留 |
-| `setScope` | `hx-desk-lyrics` | 让合成器与脚本认得出它 |
+| `setScope` | `hxloli-studio` | 让合成器与脚本认得出它 |
 
 - **无边框**: layer surface 不是 `xdg_toplevel`, 合成器不给它加标题栏和边框; Qt 一侧再加 `FramelessWindowHint` 与 `WindowDoesNotAcceptFocus`
 - **透明**: 窗口格式要 8 位 alpha (ARGB 缓冲), 每次重画先用 `CompositionMode_Source` 把脏区清成全透明, 再画框与歌词; 没画的像素 alpha 为 0, 合成器直接透出下面
@@ -127,8 +129,8 @@ Wayland 的每个 surface 都有一个 **输入区域**, 只有落在区域里�
 
 - 位置存的是 **那块屏内的逻辑坐标** (相对左上角) 加框的宽高, 所以别的屏怎么排, 主屏缩放怎么变都不影响; 分辨率变小时框会被夹回屏内
 - 那块屏不在: 浮窗 **收起**, 不跳到别的屏, 也不改写配置; 插回来时 `screenAdded` 触发重新匹配, 自动回到原位
-- 配置在 `~/.config/hx-desk-lyrics/config.json`, 用 `QSaveFile` 写临时文件再替换, 不会写坏
-- `hx-desk-lyrics --list-outputs` 列出每块屏的连接器, 厂商型号, EDID 摘要与几何
+- 配置在 `~/.config/hxloli-studio/config.json`, 用 `QSaveFile` 写临时文件再替换, 不会写坏
+- `hxloli-studio --list-outputs` 列出每块屏的连接器, 厂商型号, EDID 摘要与几何
 
 更深的细节 (渲染一致性, CPU 策略, 设计取舍) 见 [docs/how-it-works.md](docs/how-it-works.md) 与 [docs/design.md](docs/design.md)
 
@@ -159,10 +161,10 @@ Wayland 的每个 surface 都有一个 **输入区域**, 只有落在区域里�
 同一个程序里的 **写作** 窗口: 打开它, 写一篇日报或文章, 旁边实时预览, 一键发布到博客, 不用开 VSCode; 从托盘菜单 "写作", 主窗口侧栏 "写作", 或命令行打开:
 
 ```bash
-hx-desk-lyrics --write                 # 打开写作窗口 (已开着就叫到前面)
-hx-desk-lyrics --new daily             # 新建 (或打开) 今天的日报, 光标落在正文
-hx-desk-lyrics --new article --title 标题
-hx-desk-lyrics --open blog/2026/12/13/01_日报.md
+hxloli-studio --write                  # 打开写作窗口 (已开着就叫到前面)
+hxloli-studio --new daily              # 新建 (或打开) 今天的日报, 光标落在正文
+hxloli-studio --new article --title 标题
+hxloli-studio --open blog/2026/12/13/01_日报.md
 ```
 
 <p align="center"><img src="docs/images/writer.webp" alt="写作窗口: 左侧文件树, 中间编辑器, 右侧预览" width="88%"></p>
@@ -184,7 +186,7 @@ hx-desk-lyrics --open blog/2026/12/13/01_日报.md
 
 **发布**
 
-点 "发布" (Ctrl+Alt+P), 在一个独立的 git worktree (`~/.cache/hx-desk-lyrics/write-worktrees/`) 里完成, 不碰你的主检出和它没提交的改动, 也从不推到 main:
+点 "发布" (Ctrl+Alt+P), 在一个独立的 git worktree (`~/.cache/hxloli-studio/write-worktrees/`) 里完成, 不碰你的主检出和它没提交的改动, 也从不推到 main:
 
 1. 拉取 `origin/main`, 建 worktree 与分支 (默认 `post/<日期>-<时间>`)
 2. 复制当前文档和它引用的本地图片; 和 main 相比没有改动就停下
@@ -197,7 +199,7 @@ hx-desk-lyrics --open blog/2026/12/13/01_日报.md
 
 **配置**
 
-窗口右上角 ⚙ 打开设置: 选择博客仓库目录, 字号, 换行, 专注计时; 其余配置都在同一页的 JSON 里, 存在 `~/.config/hx-desk-lyrics/write.json`; 一个配置里可以有多个 profile (多个博客), `active` 指定当前用哪个:
+窗口右上角 ⚙ 打开设置: 选择博客仓库目录, 字号, 换行, 专注计时; 其余配置都在同一页的 JSON 里, 存在 `~/.config/hxloli-studio/write.json`; 一个配置里可以有多个 profile (多个博客), `active` 指定当前用哪个:
 
 | 字段 | 作用 |
 | --- | --- |
@@ -227,11 +229,11 @@ AppImage 在最新的 Arch Linux 上打包, 需要 glibc ≥ 2.44 (Arch, CachyOS
 
 ## 安装
 
-**AppImage** (推荐): 从 [Releases](https://github.com/HengXin666/HXLoLi-DeskLyrics/releases/latest) 下载 `HXLoLi_Music-<版本>-x86_64.AppImage`, 可用同页的 `SHA256SUMS` 校验
+**AppImage** (推荐): 从 [Releases](https://github.com/HengXin666/HXLoLi-Studio/releases/latest) 下载 `HXLoLi_Studio-<版本>-x86_64.AppImage`, 可用同页的 `SHA256SUMS` 校验
 
 ```bash
-chmod +x HXLoLi_Music-*-x86_64.AppImage
-./HXLoLi_Music-*-x86_64.AppImage
+chmod +x HXLoLi_Studio-*-x86_64.AppImage
+./HXLoLi_Studio-*-x86_64.AppImage
 ```
 
 第一次打开后, 把歌词框拖到想要的屏和位置, 点锁定即可, 之后每次启动都回到那里; 托盘菜单或设置页里可以开 "登录后自动启动"
@@ -246,12 +248,12 @@ sudo pacman -S --needed base-devel cmake ninja git gperf \
     qt6-webengine qt6-webchannel nodejs npm \
     layer-shell-qt kstatusnotifieritem extra-cmake-modules taglib
 
-git clone https://github.com/HengXin666/HXLoLi-DeskLyrics && cd HXLoLi-DeskLyrics
+git clone https://github.com/HengXin666/HXLoLi-Studio && cd HXLoLi-Studio
 git clone https://github.com/HengXin666/JavascriptSubtitlesOctopus ../octopus-fork
 render/deps/build-fork-deps.sh ../octopus-fork ../hxdl-deps     # 只需一次, 约 2 分钟
 cmake -S . -B build -G Ninja -DHXDL_DEPS_PREFIX=$PWD/../hxdl-deps
 cmake --build build
-./build/hx-desk-lyrics
+./build/hxloli-studio
 ```
 
 - 不给 `HXDL_DEPS_PREFIX` 时用系统的 freetype / harfbuzz / fontconfig, 能跑, 但不保证与博客逐字节一致
@@ -261,16 +263,16 @@ cmake --build build
 ## 命令行
 
 ```bash
-hx-desk-lyrics                     # 启动 (已在运行则叫出主窗口)
-hx-desk-lyrics --hidden            # 只开托盘与浮窗
-hx-desk-lyrics --toggle            # 播放/暂停, 也有 --next --prev --play <序号> --seek <毫秒>
-hx-desk-lyrics --list-outputs      # 列出显示器: 连接器, 厂商型号, EDID 摘要, 几何
-hx-desk-lyrics --pin HDMI-A-3 --anchor bottom --margin 0,80   # 用命令行钉到某块屏
-hx-desk-lyrics --layer overlay     # 放到 Overlay 层, 盖住全屏窗口
-hx-desk-lyrics --write             # 写作窗口, 见上面的 "博客写作客户端"
+hxloli-studio                      # 启动 (已在运行则叫出主窗口)
+hxloli-studio --hidden             # 只开托盘与浮窗
+hxloli-studio --toggle             # 播放/暂停, 也有 --next --prev --play <序号> --seek <毫秒>
+hxloli-studio --list-outputs       # 列出显示器: 连接器, 厂商型号, EDID 摘要, 几何
+hxloli-studio --pin HDMI-A-3 --anchor bottom --margin 0,80    # 用命令行钉到某块屏
+hxloli-studio --layer overlay      # 放到 Overlay 层, 盖住全屏窗口
+hxloli-studio --write              # 写作窗口, 见上面的 "博客写作客户端"
 ```
 
-遥控命令 (`--toggle` 等) 交给已在运行的实例, 不需要图形会话, 在 tty, ssh, 快捷键脚本里都能用; 完整选项见 `hx-desk-lyrics --help`
+遥控命令 (`--toggle` 等) 交给已在运行的实例, 不需要图形会话, 在 tty, ssh, 快捷键脚本里都能用; 完整选项见 `hxloli-studio --help`
 
 ## 常见问题
 
@@ -301,7 +303,7 @@ AppImage 只能在 glibc 不旧于打包机的系统上运行, 打包机是最�
 <details>
 <summary><b>浮窗跑到别的屏了 / 不见了</b></summary>
 
-不见了通常是钉住的那块屏没被认出来 (没插, 或 EDID 与型号都变了): 运行 `hx-desk-lyrics --list-outputs` 看当前的屏, 再用 `--pin <连接器>` 重新钉一次, 或在托盘菜单里换屏; 附上 `--list-outputs` 的输出提 Issue 也行
+不见了通常是钉住的那块屏没被认出来 (没插, 或 EDID 与型号都变了): 运行 `hxloli-studio --list-outputs` 看当前的屏, 再用 `--pin <连接器>` 重新钉一次, 或在托盘菜单里换屏; 附上 `--list-outputs` 的输出提 Issue 也行
 </details>
 
 <details>

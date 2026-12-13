@@ -20,7 +20,7 @@ namespace hxdl {
 
 enum class PlayMode { ListLoop = 0, Single = 1, Shuffle = 2 };
 
-// 写在 ~/.config/hx-desk-lyrics/player.json, 只由 Player 读写
+// 写在 ~/.config/hxloli-studio/player.json, 只由 Player 读写
 struct PlayerPrefs {
     double volume = 0.8;
     PlayMode mode = PlayMode::ListLoop;
