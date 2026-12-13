@@ -4,6 +4,7 @@
 #include "app/lyrics_session.h"
 #include "app/tray.h"
 #include "library/library.h"
+#include "mpris/mpris.h"
 #include "player/player.h"
 #include "ui/cache_info.h"
 #include "ui/perf_monitor.h"
@@ -149,6 +150,9 @@ void App::start() {
     ctl_->start();
     if (opt_.tray)
         tray_ = std::make_unique<Tray>(this);
+    // 媒体键与 Plasma 媒体小部件; 网页驱动歌词时网页的播放由浏览器自己的 MPRIS 管, 这里只代表本机播放器
+    mpris_ =
+        std::make_unique<Mpris>(player_.get(), lib_.get(), Mpris::Hooks{[this] { showMain(); }, [this] { quit(); }});
     lib_->refresh();
     if (!opt_.startHidden)
         showMain();

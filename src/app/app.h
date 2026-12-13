@@ -19,6 +19,7 @@ namespace hxdl {
 class Controller;
 class Library;
 class LyricsSession;
+class Mpris;
 class Player;
 class Tray;
 class TrackModel;
@@ -107,6 +108,7 @@ private:
     std::unique_ptr<Tray> tray_;
     std::unique_ptr<QQmlApplicationEngine> engine_;
     std::unique_ptr<QMenu> songMenu_;
+    std::unique_ptr<Mpris> mpris_; // 最后建, 最先拆: 它引用播放器与曲库
     QLocalServer *server_ = nullptr;
     QString libraryStatus_;
     QString lyricsPhase_;
