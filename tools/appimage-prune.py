@@ -12,7 +12,7 @@ from pathlib import Path
 
 # 留下的图片格式: 封面 jpg/png/webp, 图标 svg
 KEEP_IMAGEFORMATS = {"libqgif.so", "libqico.so", "libqjpeg.so", "libqsvg.so", "libqwebp.so"}
-# 输入法: 搜索框要能打中文
+# 输入法: 输入框要能打中文; 缺哪个就打包失败, 不发打不了中文的包
 KEEP_INPUTCONTEXTS = {"libcomposeplatforminputcontextplugin.so", "libfcitx5platforminputcontextplugin.so",
                       "libibusplatforminputcontextplugin.so"}
 # Main.qml 用到 QtQuick, Controls (Basic), Layouts, Dialogs, Shapes, Window; Dialogs 的 Quick 实现要 Qt.labs.folderlistmodel;
@@ -46,7 +46,11 @@ def main() -> None:
     for p in (plugins / "imageformats").glob("*.so"):
         if p.name not in KEEP_IMAGEFORMATS:
             p.unlink()
-    for p in (plugins / "platforminputcontexts").glob("*.so"):
+    contexts = plugins / "platforminputcontexts"
+    missing = sorted(n for n in KEEP_INPUTCONTEXTS if not (contexts / n).exists())
+    if missing:
+        sys.exit(f"missing input method plugins: {', '.join(missing)} (fcitx5 comes from the fcitx5-qt package)")
+    for p in contexts.glob("*.so"):
         if p.name not in KEEP_INPUTCONTEXTS:
             p.unlink()
     # 只用 FFmpeg 后端; GStreamer 插件会拖进 GTK 一套库, 与系统的混用时在 dlopen 里崩

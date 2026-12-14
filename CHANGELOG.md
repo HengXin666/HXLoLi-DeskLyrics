@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 修复
+
+- AppImage 带上 fcitx5 输入法插件: 之前 Release 包里只有 ibus 与 compose, fcitx5 用户在新建标题, 搜索等输入框里打不了中文 (#50)
+
 ## [1.3.4] - 2026-12-14
 
 ### 写作页图片对齐 VSCode (#46)
