@@ -19,6 +19,17 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: #ececef; ove
 #preview iframe { flex: 1; border: 0; width: 100%; background: var(--bg); }
 body.no-preview #preview, body.no-preview #split { display: none; }
 
+/* 图片标签: 居中, 放不下时可滚动; 透明处画棋盘格, 圆角同博客里的图 */
+body.image-tab #preview, body.image-tab #split { display: none; }
+#imageView { position: relative; flex: 1; min-width: 0; display: flex; overflow: auto; padding: 24px; }
+#imageImg { flex: none; margin: auto; border-radius: 10px; user-select: none;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.06) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+/* 滚动条同预览 (preview.css) */
+#imageView::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+#imageView::-webkit-scrollbar-thumb { background: rgba(74, 68, 82, 0.75); border: 2px solid transparent; background-clip: content-box; border-radius: 5px; }
+#imageView::-webkit-scrollbar-thumb:active { background-color: rgba(90, 83, 99, 0.75); }
+#imageView::-webkit-scrollbar-corner { background: transparent; }
+
 /* Monaco 的滚动条照主窗口 (Basic ScrollBar): 6px 圆角滑块, 两侧各留 2px */
 .monaco-scrollable-element > .scrollbar > .slider { border-radius: 3px; }
 .monaco-scrollable-element > .scrollbar.vertical > .slider { left: 2px !important; }

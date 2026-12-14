@@ -14,6 +14,12 @@ namespace hxdl::write {
 
 namespace {
 
+// 同博客里粘贴的截图: 文件与文章同目录, 链接带 ##w## 定宽, 光标停在描述处
+const QString kAssetName = QStringLiteral("HX_{YYYY}-{MM}-{DD}_{HH}-{mm}-{ss}.{ext}");
+const QString kLink = QStringLiteral("![{cursor} ##w700##]({path})");
+// 配置里是这一条时等同没设, 用 kLink
+const QString kOldLink = QStringLiteral("![{name}]({path})");
+
 constexpr auto kBlogPost = R"(---
 authors: Heng_Xin
 title: {title}
@@ -39,8 +45,8 @@ QJsonObject kindJson(const QString &id, const QString &label, bool askTitle, boo
         {QStringLiteral("file"), file},
         {QStringLiteral("template"), QString::fromUtf8(kBlogPost).replace(QStringLiteral("{tag}"), tag)},
         {QStringLiteral("assetDir"), QString()},
-        {QStringLiteral("assetName"), QStringLiteral("HX_{YYYY}-{MM}-{DD}_{HH}-{mm}-{ss}.{ext}")},
-        {QStringLiteral("link"), QStringLiteral("![{name}]({path})")},
+        {QStringLiteral("assetName"), kAssetName},
+        {QStringLiteral("link"), kLink},
         {QStringLiteral("root"), QStringLiteral("blog")},
         {QStringLiteral("route"), QStringLiteral("/blog/{relNoExt}")},
     };
@@ -76,8 +82,10 @@ Kind parseKind(const QJsonObject &o) {
     k.file = str(o, "file", QStringLiteral("{slug}.md"));
     k.tmpl = str(o, "template", QStringLiteral("---\ntitle: {title}\n---\n\n{cursor}\n"));
     k.assetDir = str(o, "assetDir");
-    k.assetName = str(o, "assetName", QStringLiteral("{YYYY}{MM}{DD}-{HH}{mm}{ss}.{ext}"));
-    k.link = str(o, "link", QStringLiteral("![{name}]({path})"));
+    k.assetName = str(o, "assetName", kAssetName);
+    k.link = str(o, "link", kLink);
+    if (k.link == kOldLink)
+        k.link = kLink;
     k.root = str(o, "root", k.dir.section(QLatin1Char('/'), 0, 0));
     k.route = str(o, "route");
     return k;

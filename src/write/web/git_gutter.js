@@ -51,6 +51,6 @@ function wireGit() {
     const head = (S.hx.git || {}).head;
     if (head === Git.head) return;
     Git.head = head;
-    S.tabs.forEach(gitLoadBase);
+    S.tabs.filter((t) => !t.image).forEach(gitLoadBase);
   });
 }
