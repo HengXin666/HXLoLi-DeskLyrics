@@ -151,7 +151,8 @@ void Library::resolveTag() {
 
 void Library::loadPlaylist() {
     const QString tagDir = remote_.tag.isEmpty() ? QStringLiteral("untagged") : remote_.tag;
-    const QString cached = cacheRoot_ + QStringLiteral("/files/") + tagDir + QStringLiteral("/playlist.json");
+    const QString dir = cacheRoot_ + QStringLiteral("/playlist");
+    const QString cached = dir + QLatin1Char('/') + tagDir + QStringLiteral(".json");
     auto use = [this](const QByteArray &body, const QString &from) {
         remoteTracks_ = parsePlaylist(body);
         qInfo("[library] playlist: %lld tracks (%s)", qlonglong(remoteTracks_.size()), qPrintable(from));
@@ -163,21 +164,22 @@ void Library::loadPlaylist() {
     }
     emit status(QStringLiteral("正在取博客曲库"));
     auto *fetcher = new Fetcher(nam_, remote_.cdn, repoRoots_, this);
-    fetcher->get(QStringLiteral("/playlist.json"), true, [this, fetcher, cached, use](const FetchResult &r) {
+    fetcher->get(QStringLiteral("/playlist.json"), true, [this, fetcher, dir, cached, use](const FetchResult &r) {
         fetcher->deleteLater();
         if (r.ok() && QJsonDocument::fromJson(r.body).isArray()) {
-            if (r.source != QLatin1String("local"))
-                writeAtomic(cached, r.body);
+            // 只留当前 tag 的一份
+            if (r.source != QLatin1String("local") && writeAtomic(cached, r.body))
+                for (const QFileInfo &old : QDir(dir).entryInfoList({QStringLiteral("*.json")}, QDir::Files))
+                    if (old.absoluteFilePath() != QFileInfo(cached).absoluteFilePath())
+                        QFile::remove(old.absoluteFilePath());
             use(r.body, r.source);
             return;
         }
-        // 网络与本机仓库都不行: 用任意一份旧缓存
-        QDir files(cacheRoot_ + QStringLiteral("/files"));
-        const auto dirs = files.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time);
-        for (const QFileInfo &d : dirs) {
-            const QByteArray old = readAll(d.absoluteFilePath() + QStringLiteral("/playlist.json"));
+        // 网络与本机仓库都不行: 用旧 tag 的那份
+        for (const QFileInfo &f : QDir(dir).entryInfoList({QStringLiteral("*.json")}, QDir::Files, QDir::Time)) {
+            const QByteArray old = readAll(f.absoluteFilePath());
             if (QJsonDocument::fromJson(old).isArray()) {
-                use(old, QStringLiteral("stale ") + d.fileName());
+                use(old, QStringLiteral("stale ") + f.completeBaseName());
                 return;
             }
         }

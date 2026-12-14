@@ -27,16 +27,20 @@ QUrl withPath(const QString &base, const QString &rel, const QString &query) {
 Fetcher::Fetcher(QNetworkAccessManager *nam, proto::Cdn cdn, QStringList localRoots, QObject *parent)
     : QObject(parent), nam_(nam), cdn_(std::move(cdn)), localRoots_(std::move(localRoots)) {}
 
-void Fetcher::request(const QUrl &url, const QString &source, std::function<void(FetchResult)> done) {
+void Fetcher::request(const QUrl &url, const QString &source, const QString &etag,
+                      std::function<void(FetchResult)> done) {
     QNetworkRequest req(url);
     req.setTransferTimeout(kTransferTimeoutMs);
     req.setHeader(QNetworkRequest::UserAgentHeader, kAppId);
+    if (!etag.isEmpty())
+        req.setRawHeader("If-None-Match", etag.toUtf8());
     QNetworkReply *reply = nam_->get(req);
     connect(reply, &QNetworkReply::finished, this, [reply, source, done = std::move(done)] {
         reply->deleteLater();
         FetchResult r;
         r.source = source;
         r.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        r.etag = QString::fromUtf8(reply->rawHeader("ETag"));
         if (reply->error() != QNetworkReply::NoError && r.status == 0)
             r.error = reply->errorString();
         else
@@ -59,39 +63,40 @@ bool Fetcher::readLocal(const QString &rel, FetchResult *out) const {
     return false;
 }
 
-void Fetcher::get(const QString &rel, bool fallbackLocal, Done done) {
-    request(
-        withPath(cdn_.origin, rel, cdn_.query), QStringLiteral("cf"), [this, rel, fallbackLocal, done](FetchResult cf) {
-            if (cf.status > 0 && cf.status < 500 && (cf.ok() || !fallbackLocal)) {
-                done(cf);
-                return;
-            }
-            auto local = [this, rel, done](FetchResult last) {
-                FetchResult r;
-                if (readLocal(rel, &r)) {
-                    done(r);
+void Fetcher::get(const QString &rel, bool fallbackLocal, Done done, const QString &etag) {
+    request(withPath(cdn_.origin, rel, cdn_.query), QStringLiteral("cf"), etag,
+            [this, rel, fallbackLocal, etag, done](FetchResult cf) {
+                if (cf.status > 0 && cf.status < 500 && (cf.ok() || cf.notModified() || !fallbackLocal)) {
+                    done(cf);
                     return;
                 }
-                done(last);
-            };
-            // 404 不换节点 (jsDelivr 只托管一部分), 直接查本地
-            if (cf.status == 404 || cdn_.jsdelivr.isEmpty()) {
-                local(cf);
-                return;
-            }
-            qInfo("[fetch] CF %s for %s, trying jsDelivr",
-                  cf.status ? qPrintable(QString::number(cf.status)) : qPrintable(cf.error), qPrintable(rel));
-            request(withPath(cdn_.jsdelivr, rel, QString()), QStringLiteral("jsdelivr"), [local, done](FetchResult js) {
-                if (js.ok())
-                    done(js);
-                else
-                    local(js);
+                auto local = [this, rel, done](FetchResult last) {
+                    FetchResult r;
+                    if (readLocal(rel, &r)) {
+                        done(r);
+                        return;
+                    }
+                    done(last);
+                };
+                // 404 不换节点 (jsDelivr 只托管一部分), 直接查本地
+                if (cf.status == 404 || cdn_.jsdelivr.isEmpty()) {
+                    local(cf);
+                    return;
+                }
+                qInfo("[fetch] CF %s for %s, trying jsDelivr",
+                      cf.status ? qPrintable(QString::number(cf.status)) : qPrintable(cf.error), qPrintable(rel));
+                request(withPath(cdn_.jsdelivr, rel, QString()), QStringLiteral("jsdelivr"), etag,
+                        [local, done](FetchResult js) {
+                            if (js.ok() || js.notModified())
+                                done(js);
+                            else
+                                local(js);
+                        });
             });
-        });
 }
 
 void Fetcher::getUrl(const QString &url, Done done) {
-    request(QUrl(url), QStringLiteral("url"), [done](FetchResult r) { done(r); });
+    request(QUrl(url), QStringLiteral("url"), QString(), [done](FetchResult r) { done(r); });
 }
 
 QByteArray gunzip(const QByteArray &gz, QString *err) {

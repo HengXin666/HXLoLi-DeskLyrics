@@ -13,6 +13,14 @@ constexpr int kGoneIdleMs = 10000;
 constexpr int kLeadMs = 5;
 // 无字幕且播放中时最长睡多久 (时钟样本也会唤醒)
 constexpr int kMaxSleepMs = 5000;
+const proto::Track *loadingOrReady(const TrackState &s) {
+    if (const auto *l = std::get_if<Loading>(&s))
+        return &l->track;
+    if (const auto *r = std::get_if<Ready>(&s))
+        return &r->track;
+    return nullptr;
+}
+
 } // namespace
 
 const char *phaseName(Phase p) {
@@ -56,9 +64,12 @@ LyricsSession::LyricsSession(OverlayHub *window, SessionOptions opt, QObject *pa
     });
 
     connect(&loader_, &TrackLoader::ready, this, [this](const TrackAssets &a) {
-        const auto *l = std::get_if<Loading>(&track_);
-        if (!l || l->track.trackId != a.trackId || l->track.version() != a.version)
+        // 已 Ready 时再来: 后台核对后远端变了, 旧歌词留在屏上, 新的解析完再换
+        const proto::Track *cur = loadingOrReady(track_);
+        if (!cur || cur->trackId != a.trackId || cur->version() != a.version)
             return;
+        if (std::holds_alternative<Ready>(track_))
+            ++loadToken_;
         QMetaObject::invokeMethod(worker_, "loadTrack", Qt::QueuedConnection, Q_ARG(hxdl::TrackAssets, a),
                                   Q_ARG(quint64, loadToken_));
     });
@@ -76,15 +87,15 @@ LyricsSession::LyricsSession(OverlayHub *window, SessionOptions opt, QObject *pa
                                              QStringLiteral("%1 images missing").arg(missing)));
     });
     connect(worker_, &RenderWorker::trackLoaded, this, [this](quint64 token, const EventIndex &idx, double ms) {
-        const auto *l = std::get_if<Loading>(&track_);
-        if (token != loadToken_ || !l)
+        const proto::Track *cur = loadingOrReady(track_);
+        if (token != loadToken_ || !cur)
             return;
         qInfo("[session] track parsed in %.0f ms, %zu events", ms, idx.starts.size());
-        setTrackState(Ready{l->track, idx});
+        setTrackState(Ready{*cur, idx});
     });
     connect(worker_, &RenderWorker::trackFailed, this, [this](quint64 token, const QString &why) {
-        if (const auto *l = std::get_if<Loading>(&track_); l && token == loadToken_)
-            setTrackState(Failed{l->track, why});
+        if (const proto::Track *cur = loadingOrReady(track_); cur && token == loadToken_)
+            setTrackState(Failed{*cur, why});
     });
     connect(worker_, &RenderWorker::frameReady, this, &LyricsSession::onFrame);
     connect(worker_, &RenderWorker::frameStats, this, [this](double blend, double compose, double k) {
