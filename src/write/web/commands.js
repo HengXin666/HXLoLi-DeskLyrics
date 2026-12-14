@@ -18,7 +18,7 @@ function setPreview(on) {
 }
 
 function exactOpen() {
-  if (!S.active) { toast('先打开一篇文档', true); return; }
+  if (!docTab()) { toast('先打开一篇文档', true); return; }
   setPreview(true);
   $('previewFrame').hidden = true;
   $('exactFrame').hidden = false;
@@ -40,7 +40,7 @@ function onExact(st) {
 
 // 切换文档时精确预览跟着走
 window.addEventListener('hx-active', async () => {
-  if ($('exactFrame').hidden || !S.active) return;
+  if ($('exactFrame').hidden || !docTab()) return;
   const url = await call('exactUrl', S.active.rel, S.active.model.getValue());
   call('exactStart', S.active.rel, S.active.model.getValue());
   if ($('exactFrame').src !== url) $('exactFrame').src = url;
@@ -48,7 +48,7 @@ window.addEventListener('hx-active', async () => {
 
 // ---------- VSCode, 发布 ----------
 async function openVscode() {
-  if (!S.active) { toast('先打开一篇文档', true); return; }
+  if (!docTab()) { toast('先打开一篇文档', true); return; }
   await save(S.active);
   const p = S.editor.getPosition() || { lineNumber: 1, column: 1 };
   const err = await call('openInEditor', S.active.rel, p.lineNumber, p.column);
@@ -56,7 +56,7 @@ async function openVscode() {
 }
 
 async function publish(dryRun) {
-  if (!S.active) { toast('先打开一篇文档', true); return; }
+  if (!docTab()) { toast('先打开一篇文档', true); return; }
   await save(S.active);
   call('publish', S.active.rel, dryRun);
 }
@@ -88,7 +88,7 @@ function under(rel, from) { return rel === from || rel.startsWith(from + '/'); }
 function moveTabs(from, to) {
   for (const t of S.tabs.filter((x) => under(x.rel, from))) {
     t.rel = to + t.rel.slice(from.length);
-    gitLoadBase(t);
+    if (t.image) reloadFromDisk(t); else gitLoadBase(t);
   }
   tabsChanged();
 }

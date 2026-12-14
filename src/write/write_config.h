@@ -20,7 +20,7 @@ struct Kind {
     QString tmpl;      // 新文件内容, {cursor} 是光标位置
     QString assetDir;  // 相对文档所在目录, 空为同目录
     QString assetName; // 图片文件名模板, {ext} 是扩展名
-    QString link;      // 插入的链接, {path} 相对文档, {name} 文件名
+    QString link;      // 插入的链接, {path} 相对文档, {name} 文件名, {cursor} 是插入后的光标位置
     QString root;      // 路由从这个目录算起
     QString route;     // {relNoExt} 是相对 root 去掉扩展名的路径, {slug} 是前置元数据的 slug
 };

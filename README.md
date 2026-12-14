@@ -176,7 +176,8 @@ hxloli-studio --open blog/2026/12/13/01_日报.md
 - Monaco 编辑器 (离线打包, VSCode 的键位), Markdown / MDX 高亮, 左侧内容目录的文件树, 多标签页
 - 默认沿用 VSCode 的编辑器设置: 读 `~/.config/Code/User/settings.json` (路径可改, 带注释也行) 里的 `editor.fontFamily` `fontSize` `lineHeight` `fontLigatures` `tabSize` `wordWrap` `cursorStyle` `cursorBlinking` 等, 以及 `[markdown]` 里的覆盖; 没写的项用设置页里的默认值; 设置页 "写作" 里可关
 - 停笔约 0.8 秒自动保存到文件本身; 文件在外部 (VSCode, git) 被改过时不覆盖, 由你选载入还是覆盖
-- 粘贴或拖进图片: 按配置存进图片目录 (默认与文档同目录, `HX_<日期>_<时间>.png`), 在光标处插入链接
+- 粘贴或拖进图片: 按配置存进图片目录 (默认与文档同目录, `HX_<日期>_<时间>.png`, 同 VSCode 里的 `mdTime`), 在光标处插入 `![ ##w700##](HX_...png)`, 光标停在描述处; 快速预览照博客显示
+- 文件树也列出图片 (png, jpg, gif, webp, svg 等), 图标与 Git 状态同文档; 点开是图片标签: 默认适应窗口, 单击在适应与原始大小间切换, Ctrl+滚轮缩放, 状态栏显示尺寸与文件大小
 - 布局: 文件树与预览的宽度拖分隔条调整, 重启后保留; 标题栏只留 "新建文章" "发布", 新建日报, 视图开关, 精确预览, VSCode, 专注与写作设置收在 "更多" 菜单里; 播放条可收成文件树下的迷你播放器或隐藏, 回到曲库时恢复
 - 专注模式 (F11): 全屏, 收起侧栏, 播放条与文件树, 只留编辑区, 预览可随时切换, 底部字数, 可选计时; Esc 或 F11 退出
 - "在 VSCode 中打开" (Ctrl+Alt+O): 打开博客的工作区并跳到当前文件与光标所在行; 找不到 `code` 时给出提示
@@ -213,7 +214,7 @@ hxloli-studio --open blog/2026/12/13/01_日报.md
 | `repo` | 博客仓库的本地路径, 由你选择 |
 | `timezone` | 新建时取日期用的时区 (默认 `Asia/Singapore`) |
 | `tree` | 文件树显示的目录 |
-| `kinds[]` | 内容类型: `label`, 是否问标题 (`askTitle`), 每天只建一篇 (`once`), 目录 `dir` 与文件名 `file` 模板, 前置元数据与正文模板 `template` (`{cursor}` 是光标位置), 图片目录 `assetDir`, 图片文件名 `assetName`, 插入的链接 `link`, 上线路径 `route` |
+| `kinds[]` | 内容类型: `label`, 是否问标题 (`askTitle`), 每天只建一篇 (`once`), 目录 `dir` 与文件名 `file` 模板, 前置元数据与正文模板 `template` (`{cursor}` 是光标位置), 图片目录 `assetDir`, 图片文件名 `assetName`, 插入的链接 `link` (`{path}` 相对文档, `{name}` 文件名, `{cursor}` 插入后的光标位置), 上线路径 `route` |
 | `publish` | `remote`, `base`, 分支名 `branch`, 提交与 PR 标题 `commitTitle` / `prTitle`, PR 正文 `prBody`, 发布前检查 `check` 与要软链进 worktree 的目录 `checkLinks`, 合并方式 `merge` (`auto` / `now` / `manual`) 与 `mergeMethod`, 线上地址 `liveUrl`, 部署工作流 `deployWorkflow` |
 | `exactPreview` | 精确预览的命令 `command`, 端口 `port`, 页面地址 `url` |
 | `snippets` | `builtin` 用不用自带的 HXLoLi snippets, `file` 本 profile 的 snippets 文件 (空为 `~/.config/hxloli-studio/snippets/<id>.code-snippets`), `vscode` 也读 VSCode 用户 snippets, 目录 `vscodeDir` (默认 `~/.config/Code/User/snippets`, 读 `markdown.json`, `mdx.json` 与 scope 含 markdown 或为空的 `*.code-snippets`); 同一前缀以 profile 文件, VSCode, 自带的顺序为准 |

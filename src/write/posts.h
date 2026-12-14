@@ -31,8 +31,9 @@ struct NewPost {
 NewPost createPost(const Profile &p, const QString &kindId, const QString &title);
 
 struct SavedAsset {
-    QString rel;  // 相对仓库
-    QString link; // 插入文档的文本
+    QString rel;     // 相对仓库
+    QString link;    // 插入文档的文本
+    int cursor = -1; // 插入后光标在 link 里的位置, -1 为末尾
     QString error;
 };
 SavedAsset saveAsset(const Profile &p, const QString &docRel, const QByteArray &data, const QString &ext,

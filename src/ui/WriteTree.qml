@@ -1,4 +1,4 @@
-// 写作页左侧的文件树: 配置里的目录, 展开时才列子项 (writer.list), 打开的文档跟着展开并高亮;
+// 写作页左侧的文件树: 配置里的目录, 展开时才列子项 (writer.list, 文档与图片), 打开的文档跟着展开并高亮;
 // 右键新建文件, 新建文件夹, 原地重命名, 删除 (进回收站); 行的颜色与图标沿用 VSCode 主题 (writer.look), 没有时用主窗口配色;
 // Git 状态同 VSCode: 名字上色, 文件右侧字母, 含改动的文件夹带圆点, 被忽略的变暗 (writer.git)
 import QtQuick
@@ -156,6 +156,7 @@ ListView {
     Connections {
         target: writer
         function onConfigChanged() { tree.reload(); if (tree.active !== "") tree.reveal(tree.active); }
+        function onTreeChanged() { tree.reload(); }
     }
 
     OptionMenu {
@@ -199,7 +200,7 @@ ListView {
         dense: true
         indent: depth * 14
         text: name
-        icon: dir ? (open ? Theme.icon.folderOpen : Theme.icon.folder) : Theme.icon.doc
+        icon: dir ? (open ? Theme.icon.folderOpen : Theme.icon.folder) : /\.(md|mdx)$/i.test(name) ? Theme.icon.doc : Theme.icon.image
         iconSource: writer.look.icons ? writer.fileIcon(name, dir, open, depth === 0) : ""
         selected: !dir && rel === tree.active
         editing: renaming

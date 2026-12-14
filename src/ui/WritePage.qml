@@ -231,7 +231,7 @@ Item {
                                     strokeWidth: -1
                                     fillColor: tab.on ? Theme.accent : Theme.textFaint
                                     scale: Qt.size(14 / 24, 14 / 24)
-                                    PathSvg { path: Theme.icon.doc }
+                                    PathSvg { path: tab.modelData.image ? Theme.icon.image : Theme.icon.doc }
                                 }
                             }
                             Text {
@@ -368,6 +368,7 @@ Item {
                         Layout.maximumWidth: 360
                     }
                     FocusTimer { visible: page.focusMode && writer.timer; running: visible }
+                    Text { visible: page.hasDoc && !!page.doc.image; text: page.doc.image || ""; color: Theme.textDim; font.pixelSize: 11; font.features: { "tnum": 1 } }
                     Text { visible: page.hasDoc && page.doc.words >= 0; text: page.doc.words + " 字"; color: Theme.textDim; font.pixelSize: 11 }
                     Text { visible: page.hasDoc && !!page.doc.line; text: "行 " + page.doc.line + ", 列 " + page.doc.column; color: Theme.textFaint; font.pixelSize: 11; font.features: { "tnum": 1 } }
                 }

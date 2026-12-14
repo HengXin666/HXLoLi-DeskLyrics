@@ -153,6 +153,7 @@ signals:
     void gitChanged();
     void tabsChanged();
     void docChanged();
+    void treeChanged(); // 文件树外的写入 (存图) 加了文件
     void toast(const QString &text, bool error);
     void askTitle(const QString &kind); // --new 要标题的类型却没给标题
     void shortcutPressed(const QString &name);

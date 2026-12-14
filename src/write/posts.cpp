@@ -173,6 +173,10 @@ SavedAsset saveAsset(const Profile &p, const QString &docRel, const QByteArray &
     const QString relToDoc = docDir.relativeFilePath(file);
     out.link =
         expand(k->link, {{QStringLiteral("path"), relToDoc}, {QStringLiteral("name"), QFileInfo(file).fileName()}});
+    if (const qsizetype at = out.link.indexOf(kCursor); at >= 0) {
+        out.cursor = int(at);
+        out.link.remove(at, kCursor.size());
+    }
     return out;
 }
 

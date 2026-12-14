@@ -20,7 +20,7 @@ function uiPref(key, fallback) {
 // ---------- 报给主窗口的编辑状态 ----------
 // 标签只在变了时才报, 光标移动只报行列
 function report(extra) {
-  const tabs = S.tabs.map((t) => ({ rel: t.rel, name: t.rel.split('/').pop(), dirty: t.dirty }));
+  const tabs = S.tabs.map((t) => ({ rel: t.rel, name: t.rel.split('/').pop(), dirty: t.dirty, image: !!t.image }));
   const key = JSON.stringify(tabs);
   const msg = Object.assign({ active: S.active ? S.active.rel : '', conflict: !!(S.active && S.active.conflict) }, extra || {});
   if (key !== report.tabs) { report.tabs = key; msg.tabs = tabs; }
@@ -30,13 +30,20 @@ function report(extra) {
 // ---------- 标签页 ----------
 function tabOf(rel) { return S.tabs.find((t) => t.rel === rel); }
 
+// 当前的文档标签; 图片标签不算
+function docTab() { return isImageTab(S.active) ? null : S.active; }
+
 function persistTabs() {
   localStorage.setItem('hx.tabs', JSON.stringify(S.tabs.map((t) => t.rel)));
   localStorage.setItem('hx.active', S.active ? S.active.rel : '');
 }
 
 function tabsChanged() {
+  const image = isImageTab(S.active);
   $('editor').style.visibility = S.active ? 'visible' : 'hidden';
+  $('editor').hidden = image;
+  $('imageView').hidden = !image;
+  document.body.classList.toggle('image-tab', image);
   persistTabs();
   report();
 }
@@ -46,6 +53,11 @@ async function openDoc(rel, line, column) {
   if (!t) {
     const r = await call('read', rel);
     if (r.error) { toast(r.error, true); return; }
+    if (r.image) {
+      S.tabs.push(t = imageTab(rel, r));
+      activate(t);
+      return;
+    }
     const lang = rel.endsWith('.mdx') ? 'mdx' : 'markdown';
     const model = S.monaco.editor.createModel(r.text, lang);
     t = { rel, model, mtime: r.mtime, dirUrl: r.dirUrl, dirty: false, view: null, timer: 0 };
@@ -54,6 +66,7 @@ async function openDoc(rel, line, column) {
     gitTrack(t);
   }
   activate(t);
+  if (t.image) return;
   if (line) {
     S.editor.setPosition({ lineNumber: line, column: column || 1 });
     S.editor.revealLineInCenter(line);
@@ -62,10 +75,19 @@ async function openDoc(rel, line, column) {
 }
 
 function activate(t) {
-  if (S.active && S.active !== t) S.active.view = S.editor.saveViewState();
+  if (docTab() && S.active !== t) S.active.view = S.editor.saveViewState();
   S.active = t;
+  if (t.image) {
+    S.editor.setModel(null);
+    tabsChanged();
+    report({ line: 0, words: -1 });
+    showImage(t);
+    return;
+  }
   S.editor.setModel(t.model);
   if (t.view) S.editor.restoreViewState(t.view);
+  const p = S.editor.getPosition() || { lineNumber: 1, column: 1 };
+  report({ image: '', line: p.lineNumber, column: p.column });
   tabsChanged();
   updateWords();
   renderPreview(true);
@@ -76,7 +98,7 @@ async function closeTab(t) {
   if (t.dirty) await save(t);
   const i = S.tabs.indexOf(t);
   S.tabs.splice(i, 1);
-  t.model.dispose();
+  if (t.model) t.model.dispose();
   if (S.active === t) {
     S.active = null;
     const next = S.tabs[Math.min(i, S.tabs.length - 1)];
@@ -96,6 +118,7 @@ function onEdit(t) {
 }
 
 async function save(t, force = false) {
+  if (t.image) return;
   clearTimeout(t.timer);
   if (!t.dirty && !force) return;
   const r = await call('write', t.rel, t.model.getValue(), force ? 0 : t.mtime);
@@ -114,6 +137,11 @@ async function save(t, force = false) {
 async function reloadFromDisk(t) {
   const r = await call('read', t.rel);
   if (r.error) return;
+  if (t.image) {
+    Object.assign(t, imageTab(t.rel, r), { zoom: t.zoom });
+    if (t === S.active) showImage(t);
+    return;
+  }
   t.reloading = true;
   t.model.pushEditOperations([], [{ range: t.model.getFullModelRange(), text: r.text }], () => null);
   t.reloading = false;
@@ -142,7 +170,7 @@ function countWords(text) {
 }
 
 function updateWords() {
-  report({ words: S.active ? countWords(S.active.model.getValue()) : -1 });
+  report({ words: docTab() ? countWords(S.active.model.getValue()) : -1 });
 }
 
 // ---------- 预览 ----------
@@ -155,6 +183,7 @@ function renderPreview(jump) {
   renderPreview.timer = setTimeout(() => {
     const t = S.active;
     if (!t) { previewWin().postMessage({ type: 'empty' }, '*'); return; }
+    if (t.image) return;
     if (jump && S.editor) S.previewLine = topLine();
     S.previewBase = t.dirUrl;
     if (!S.previewShown) previewWin().postMessage({ type: 'status', text: '正在用博客的 Docusaurus 渲染...', uiFont: S.info && S.info.uiFont }, '*');
@@ -207,22 +236,29 @@ function readBase64(file) {
 }
 
 async function insertImages(files) {
-  const t = S.active;
+  const t = docTab();
   if (!t) return;
   const links = [];
+  let cursor = -1;
   for (const f of files) {
     const ext = (f.name.split('.').pop() || f.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
     const r = await call('saveAsset', t.rel, await readBase64(f), ext, f.name || 'image');
     if (r.error) { toast(r.error, true); return; }
+    if (!links.length && r.cursor >= 0) cursor = r.cursor;
     links.push(r.link);
   }
   const sel = S.editor.getSelection();
+  const at = t.model.getOffsetAt(sel.getStartPosition());
   S.editor.executeEdits('hx-image', [{ range: sel, text: links.join('\n'), forceMoveMarkers: true }]);
+  // 光标停在第一张图的描述处, 接着就能写
+  if (cursor >= 0) S.editor.setPosition(t.model.getPositionAt(at + cursor));
+  S.editor.focus();
   toast('已保存 ' + links.length + ' 张图片');
 }
 
+// 挂在编辑器外层的捕获阶段: Monaco 在编辑器容器上先拦下 paste 并停止传播
 function wireImages() {
-  const el = $('editor');
+  const el = $('center');
   el.addEventListener('paste', (e) => {
     const files = [...(e.clipboardData ? e.clipboardData.files : [])].filter((f) => f.type.startsWith('image/'));
     if (!files.length) return;
@@ -249,7 +285,7 @@ function snippetSuggestOption() {
 
 // 本程序的默认值叠上 VSCode 的编辑器设置 (开了沿用时), 再加写作编辑器自己定的
 async function editorOptions() {
-  const lang = S.active && S.active.rel.endsWith('.mdx') ? 'mdx' : 'markdown';
+  const lang = docTab() && S.active.rel.endsWith('.mdx') ? 'mdx' : 'markdown';
   const o = await call('editorOptions', lang);
   return Object.assign(o, { quickSuggestions: snippetSuggestOption() });
 }
@@ -316,6 +352,7 @@ async function boot(monaco) {
   S.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => S.active && save(S.active, false));
   S.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyW, () => S.active && closeTab(S.active));
   wireImages();
+  wireImageView();
   registerSnippets(monaco);
   wireCommands(monaco);
   window.addEventListener('beforeunload', () => S.tabs.forEach((t) => t.dirty && save(t)));

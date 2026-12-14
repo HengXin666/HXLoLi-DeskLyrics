@@ -20,6 +20,14 @@ bool isDoc(const QFileInfo &f) {
     return s == QLatin1String("md") || s == QLatin1String("mdx");
 }
 
+// 文件树列出, 点开是图片标签
+bool isImage(const QFileInfo &f) {
+    static const QStringList kinds{QStringLiteral("png"),  QStringLiteral("jpg"),  QStringLiteral("jpeg"),
+                                   QStringLiteral("gif"),  QStringLiteral("webp"), QStringLiteral("svg"),
+                                   QStringLiteral("avif"), QStringLiteral("bmp"),  QStringLiteral("ico")};
+    return kinds.contains(f.suffix().toLower());
+}
+
 double mtimeOf(const QString &abs) {
     return double(QFileInfo(abs).lastModified().toMSecsSinceEpoch());
 }
@@ -49,7 +57,7 @@ QJsonArray Writer::list(const QString &rel) const {
     const QFileInfoList entries =
         QDir(abs).entryInfoList(QDir::Dirs | QDir::Files | QDir::NoDotAndDotDot, QDir::DirsFirst | QDir::Name);
     for (const QFileInfo &f : entries) {
-        if (f.isFile() && !isDoc(f))
+        if (f.isFile() && !isDoc(f) && !isImage(f))
             continue;
         out << QJsonObject{{QStringLiteral("name"), f.fileName()},
                            {QStringLiteral("rel"), rel + u'/' + f.fileName()},
@@ -60,6 +68,12 @@ QJsonArray Writer::list(const QString &rel) const {
 
 QJsonObject Writer::read(const QString &rel) const {
     const QString abs = resolveInRepo(p_, rel);
+    const QFileInfo info(abs);
+    if (!abs.isEmpty() && isImage(info) && info.isFile())
+        return {{QStringLiteral("image"), true},
+                {QStringLiteral("url"), QUrl::fromLocalFile(abs).toString()},
+                {QStringLiteral("bytes"), double(info.size())},
+                {QStringLiteral("mtime"), mtimeOf(abs)}};
     QFile f(abs);
     if (abs.isEmpty() || !f.open(QIODevice::ReadOnly))
         return {{QStringLiteral("error"), QStringLiteral("打不开 ") + rel}};
@@ -108,7 +122,9 @@ QJsonObject Writer::saveAsset(const QString &docRel, const QString &base64, cons
     const SavedAsset r = write::saveAsset(p_, docRel, QByteArray::fromBase64(base64.toLatin1()), ext, name);
     if (!r.error.isEmpty())
         return {{QStringLiteral("error"), r.error}};
-    return {{QStringLiteral("rel"), r.rel}, {QStringLiteral("link"), r.link}};
+    git_->refresh();
+    emit treeChanged();
+    return {{QStringLiteral("rel"), r.rel}, {QStringLiteral("link"), r.link}, {QStringLiteral("cursor"), r.cursor}};
 }
 
 QJsonObject Writer::createEntry(const QString &parentRel, const QString &name, bool dir) {
@@ -117,8 +133,8 @@ QJsonObject Writer::createEntry(const QString &parentRel, const QString &name, b
         emit toast(r.error, true);
     else if (!dir && isDoc(QFileInfo(r.rel)))
         post({{QStringLiteral("type"), QStringLiteral("open")}, {QStringLiteral("rel"), r.rel}});
-    else if (!dir)
-        emit toast(QStringLiteral("已新建 %1; 文件树只列 .md 与 .mdx").arg(r.rel), false);
+    else if (!dir && !isImage(QFileInfo(r.rel)))
+        emit toast(QStringLiteral("已新建 %1; 文件树只列文档与图片").arg(r.rel), false);
     git_->refresh();
     return resultOf(r);
 }
