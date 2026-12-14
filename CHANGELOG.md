@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-14
+
+### 写作页图片 (#42)
+
+- 粘贴或拖进图片存成 `HX_YYYY-MM-DD_HH-mm-ss.<ext>`, 与文章同目录; 插入 `![ ##w700##](HX_...png)`, 光标停在描述处; `link` 模板支持 `{cursor}`, 配置里旧的默认链接读到时换新
+- 文件树列出 png, jpg, gif, webp, svg 等图片, 图标走 VSCode 文件图标主题, Git 状态照样上色; 存图后文件树刷新
+- 点图片打开图片标签: 适应窗口与原始大小切换 (以点击处为中心), Ctrl+滚轮缩放, 状态栏显示尺寸, 大小与比例; 标签随会话恢复
+
+### 修复
+
+- 粘贴与拖放图片没有反应: Monaco 在编辑器容器上先拦下 paste 并停止传播, 监听改挂到外层 (#42)
+
 ## [1.3.2] - 2026-12-14
 
 ### 修复
@@ -147,7 +159,8 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.2.0...v1.3.0
