@@ -109,6 +109,8 @@ add_library(hxdl_write STATIC
     src/write/proc.h
     src/write/publisher.cpp
     src/write/publisher.h
+    src/write/relink.cpp
+    src/write/relink.h
     src/write/snippets.cpp
     src/write/snippets.h
     src/write/vscode_settings.cpp
@@ -197,6 +199,7 @@ qt_add_qml_module(hxloli-studio
         src/ui/Toast.qml
         src/ui/WritePage.qml
         src/ui/WriteTree.qml
+        src/ui/ImageHoverCard.qml
         src/ui/WriteTools.qml
         src/ui/MiniPlayer.qml
         src/ui/WriterSettings.qml
@@ -263,6 +266,9 @@ if(HXDL_TESTS)
     add_executable(test_write_assets tests/test_write_assets.cpp)
     target_link_libraries(test_write_assets PRIVATE hxdl_write Qt6::Test)
     add_test(NAME write_assets COMMAND test_write_assets)
+    add_executable(test_write_relink tests/test_write_relink.cpp)
+    target_link_libraries(test_write_relink PRIVATE hxdl_write Qt6::Test)
+    add_test(NAME write_relink COMMAND test_write_relink)
     add_executable(test_git_status tests/test_git_status.cpp)
     target_link_libraries(test_git_status PRIVATE hxdl_write Qt6::Test)
     add_test(NAME git_status COMMAND test_git_status)
@@ -273,6 +279,7 @@ if(HXDL_TESTS)
     if(HXDL_NODE)
         add_test(NAME snippets COMMAND ${HXDL_NODE} --test ${CMAKE_SOURCE_DIR}/tests/snippets.test.mjs)
         add_test(NAME git_diff COMMAND ${HXDL_NODE} --test ${CMAKE_SOURCE_DIR}/tests/git_diff.test.mjs)
+        add_test(NAME link_paths COMMAND ${HXDL_NODE} --test ${CMAKE_SOURCE_DIR}/tests/link_paths.test.mjs)
     endif()
 endif()
 

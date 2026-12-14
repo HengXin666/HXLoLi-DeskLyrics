@@ -144,17 +144,29 @@ QJsonObject monacoOptions(const QJsonObject &settings, const QString &language) 
     return out;
 }
 
-VscodeEditor readVscodeEditor(const QString &path, const QString &language) {
+QJsonObject readVscodeSettings(const QString &path, QString *error) {
     const QString abs = expandHome(path.isEmpty() ? defaultVscodeSettingsPath() : path);
     QFile f(abs);
-    if (!f.exists())
-        return {{}, QStringLiteral("找不到 ") + abs};
-    if (f.size() > kMaxSettingsFile || !f.open(QIODevice::ReadOnly))
-        return {{}, QStringLiteral("读不了 ") + abs};
+    if (!f.exists()) {
+        *error = QStringLiteral("找不到 ") + abs;
+        return {};
+    }
+    if (f.size() > kMaxSettingsFile || !f.open(QIODevice::ReadOnly)) {
+        *error = QStringLiteral("读不了 ") + abs;
+        return {};
+    }
     QString err;
     const QJsonObject settings = parseJsonc(f.readAll(), &err);
     if (!err.isEmpty())
-        return {{}, QStringLiteral("解析失败: ") + err};
+        *error = QStringLiteral("解析失败: ") + err;
+    return settings;
+}
+
+VscodeEditor readVscodeEditor(const QString &path, const QString &language) {
+    QString err;
+    const QJsonObject settings = readVscodeSettings(path, &err);
+    if (!err.isEmpty())
+        return {{}, err};
     return {monacoOptions(settings, language), {}};
 }
 

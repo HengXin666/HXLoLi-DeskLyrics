@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### 写作页图片对齐 VSCode (#46)
+
+- 文件树鼠标停在图片上: 旁边出缩略图与 `宽 × 高 · 大小`, 颜色沿用 VSCode 主题的悬停框
+- 编辑器里鼠标停在图片链接 (`![](...)`, `<img src>`) 上: 悬停框显示图片与尺寸, 同 VSCode 的 Markdown 悬停
+- Ctrl+单击链接: 图片开图片标签, 文档开标签, 网址交给浏览器
+- 在 `](` 与 `<img src="` 里补全路径: 文章同目录及输入的子目录, `../`; 图片排前面, 展开详情带预览 (同 VSCode 的 `markdown.suggest.paths` 与 Markdown All in One)
+- 文件树改名后按 VSCode 的 `markdown.updateLinksOnFileMove.enabled` (`never` 默认 / `prompt` / `always`) 改其它文档里的相对链接, 保留 `./` 前缀, 尖括号与锚点
+
 ## [1.3.3] - 2026-12-14
 
 ### 写作页图片 (#42)

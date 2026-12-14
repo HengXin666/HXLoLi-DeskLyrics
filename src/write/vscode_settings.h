@@ -14,6 +14,9 @@ QJsonObject parseJsonc(const QByteArray &text, QString *error);
 // settings 里 editor.* 与 "[language]" 覆盖中 Monaco 认识的项, 键去掉 editor. 前缀, 点分键拆成嵌套对象
 QJsonObject monacoOptions(const QJsonObject &settings, const QString &language);
 
+// 整份用户设置; path 可带 ~, 空为默认位置; 文件缺失或解析失败时 error 非空并返回空对象
+QJsonObject readVscodeSettings(const QString &path, QString *error);
+
 struct VscodeEditor {
     QJsonObject options; // 空表示没读到
     QString error;       // 文件缺失或解析失败
