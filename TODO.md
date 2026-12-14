@@ -21,7 +21,7 @@
 - 按簇合成 (`render/RESULTS.md` 第 7 节): 与博客 wasm 13/13 逐字节相同; Bravely You 单核 14.9% -> 9.4% (bench)
 - WebSocket 服务 `ws://127.0.0.1:47821`, 协议 v1 (hello/track/state/seek/stop, 回 status), Origin 白名单
 - 播放时钟: 扣掉传输延迟, 单调时钟外推, <40 ms 平滑 500 ms, 否则立即对齐
-- 加载与缓存 `~/.cache/hxloli-studio`: files/<tag>/..., <trackId>/<lyricKey>@<tag>/fonts; CF -> jsDelivr -> 本机仓库; 大 ASS 走 gzip
+- 加载与缓存 `~/.cache/hxloli-studio`: files/<rel> 每个文件一份 (index.json 记 ETag), tracks/<trackId>/<lyricKey>/fonts; 本地有先用, tag 变了后台条件请求核对; CF -> jsDelivr -> 本机仓库; 大 ASS 走 gzip
 - 状态: idle/loading/playing/paused/hidden/error; 暂停, 无字幕, 显示器不在时零唤醒
 - 博客侧: issue #250, PR (feat/desk-lyrics-bridge) 「桌面歌词」开关
 - 实机 (tools/m3-live.cjs): 暂停截图浮层与博客同一帧一致; 漂移 160 个样本 mean |d| 5.1 ms, max 38.2 ms; CPU Bravely 播放 14-21% 单核, 暂停 0.00%

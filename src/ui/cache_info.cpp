@@ -17,7 +17,7 @@ struct Kind {
     const char *hint;
 };
 
-// 缓存根目录的布局见 assets/track_loader.h: files/ 是从曲库下的原文件, 曲目目录放字体与 fonts.conf
+// 缓存根目录的布局见 assets/track_loader.h: files/ 是从曲库下的原文件, tracks/ 放每首歌的字体与 fonts.conf
 constexpr Kind kKinds[] = {
     {"files", "曲库文件", "从博客曲库下载的音频, ASS 与字体, 下次播放会重新下载"},
     {"tracks", "歌词渲染目录", "每首歌的字体目录与 fontconfig 缓存, 删掉后打开时重建"},
@@ -31,7 +31,7 @@ QString kindOf(const QFileInfo &top) {
         return QStringLiteral("files");
     if (n == QLatin1String("covers"))
         return QStringLiteral("covers");
-    if (top.isDir() && QDir(top.filePath()).entryList({QStringLiteral("*@*")}, QDir::Dirs).size() > 0)
+    if (n == QLatin1String("tracks"))
         return QStringLiteral("tracks");
     return QStringLiteral("other");
 }

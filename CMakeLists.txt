@@ -45,6 +45,9 @@ add_library(hxdl_lyrics STATIC
     src/bridge/bridge_server.h
     src/sync/playback_clock.cpp
     src/sync/playback_clock.h
+    src/assets/asset_cache.cpp
+    src/assets/asset_cache.h
+    src/assets/blog_paths.cpp
     src/assets/fetcher.cpp
     src/assets/fetcher.h
     src/assets/track_loader.cpp
@@ -260,6 +263,9 @@ if(HXDL_TESTS)
     add_executable(test_git_status tests/test_git_status.cpp)
     target_link_libraries(test_git_status PRIVATE hxdl_write Qt6::Test)
     add_test(NAME git_status COMMAND test_git_status)
+    add_executable(test_lyric_cache tests/test_lyric_cache.cpp)
+    target_link_libraries(test_lyric_cache PRIVATE hxdl_lyrics Qt6::Test)
+    add_test(NAME lyric_cache COMMAND test_lyric_cache)
     find_program(HXDL_NODE node)
     if(HXDL_NODE)
         add_test(NAME snippets COMMAND ${HXDL_NODE} --test ${CMAKE_SOURCE_DIR}/tests/snippets.test.mjs)

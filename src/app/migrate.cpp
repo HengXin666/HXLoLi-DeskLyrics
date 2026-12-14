@@ -1,6 +1,7 @@
 #include "app/migrate.h"
 
 #include "app/app_names.h"
+#include "assets/asset_cache.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -88,6 +89,16 @@ bool writeAutostartEntry(const QString &path) {
 void migrateLegacyDirs() {
     migrateDir(QStandardPaths::GenericConfigLocation, false);
     migrateDir(QStandardPaths::GenericCacheLocation, true);
+    // 曲库文件曾按 CDN tag 分目录, 每次换 tag 整份重下; 收拢成每个路径一份, 旧名下的 files/ 一并收拢
+    const QString base = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QLatin1Char('/');
+    const QString cache = base + kAppId;
+    const qint64 freed =
+        collapseTagDirs(cache + QStringLiteral("/files"),
+                        {cache + QStringLiteral("/files"), base + kLegacyAppId + QStringLiteral("/files")},
+                        cache + QStringLiteral("/playlist"));
+    removeTaggedTrackDirs(cache);
+    if (freed > 0)
+        qInfo("[app] lyric cache collapsed, %lld MB freed", qlonglong(freed >> 20));
 }
 
 void migrateLegacyAutostart() {

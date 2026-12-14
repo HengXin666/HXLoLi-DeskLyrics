@@ -33,7 +33,7 @@ struct Track {
     QString title;
     QString artist;
     QString assPath; // "/static/music/..ass"
-    QString cdnTag;  // MUSIC_CDN_TAG, 决定缓存版本
+    QString cdnTag;  // MUSIC_CDN_TAG, 变了才向远端核对缓存
     Cdn cdn;
     QStringList fonts;       // 博客实际写进 Worker 的字体, /static/... 相对路径, 按写入顺序
     QString fallbackFontUrl; // 博客 static/music/ass-worker/default.woff2 的绝对地址
@@ -41,7 +41,7 @@ struct Track {
     // 本机歌曲的 ASS 绝对路径 (播放器发, 页面不发); 非空时不取 detail 与字体清单, 用 ASS 同目录的字体
     QString localAss;
 
-    // 缓存目录名与 "是不是同一份歌词" 的判断都用它
+    // "是不是同一份歌词" 的判断用它
     QString version() const { return lyricKey + QLatin1Char('@') + cdnTag; }
     bool sameLyric(const Track &o) const { return trackId == o.trackId && version() == o.version(); }
 };
