@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-14
+
 ### 写作页图片对齐 VSCode (#46)
 
 - 文件树鼠标停在图片上: 旁边出缩略图与 `宽 × 高 · 大小`, 颜色沿用 VSCode 主题的悬停框
@@ -167,7 +169,8 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.4...HEAD
+[1.3.4]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.0...v1.3.1
