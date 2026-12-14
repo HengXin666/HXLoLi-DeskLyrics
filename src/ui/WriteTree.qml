@@ -1,6 +1,7 @@
 // 写作页左侧的文件树: 配置里的目录, 展开时才列子项 (writer.list, 文档与图片), 打开的文档跟着展开并高亮;
 // 右键新建文件, 新建文件夹, 原地重命名, 删除 (进回收站); 行的颜色与图标沿用 VSCode 主题 (writer.look), 没有时用主窗口配色;
-// Git 状态同 VSCode: 名字上色, 文件右侧字母, 含改动的文件夹带圆点, 被忽略的变暗 (writer.git)
+// Git 状态同 VSCode: 名字上色, 文件右侧字母, 含改动的文件夹带圆点, 被忽略的变暗 (writer.git);
+// 悬停图片在右侧出缩略图; 改名后按 VSCode 的 markdown.updateLinksOnFileMove 问要不要改链接
 import QtQuick
 import QtQuick.Controls.Basic
 
@@ -151,12 +152,28 @@ ListView {
             reveal(rel);
     }
 
+    // ---- 悬停图片 ----
+    function isImage(name) { return /\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)$/i.test(name); }
+    function hoverRow(item, rel, on) {
+        if (on)
+            hoverCard.show(rel, item.mapToItem(tree, 0, 0).y, tree.width + 6);
+        else if (hoverCard.rel === rel)
+            hoverCard.hide();
+    }
+    ImageHoverCard { id: hoverCard }
+
     Component.onCompleted: reload()
     onActiveChanged: if (active !== "") reveal(active)
     Connections {
         target: writer
         function onConfigChanged() { tree.reload(); if (tree.active !== "") tree.reveal(tree.active); }
         function onTreeChanged() { tree.reload(); }
+        function onAskRelink(from, to, links, docs) {
+            relinkAsk.from = from;
+            relinkAsk.to = to;
+            relinkAsk.text = docs + " 篇文档里有 " + links + " 处链接指向 " + from + ", 改成指向 " + to + "?";
+            relinkAsk.open();
+        }
     }
 
     OptionMenu {
@@ -182,6 +199,15 @@ ListView {
         confirmText: "移到回收站"
         danger: true
         onConfirmed: { writer.removeEntry(rel); tree.refreshAround(""); }
+    }
+
+    ConfirmDialog {
+        id: relinkAsk
+        property string from: ""
+        property string to: ""
+        title: "更新 Markdown 链接?"
+        confirmText: "更新链接"
+        onConfirmed: writer.relink(from, to)
     }
 
     delegate: NavItem {
@@ -212,7 +238,9 @@ ListView {
         inkSelected: mark !== "" ? markColor : tree.vsColor("list.activeSelectionForeground", Theme.accent)
         badge: mark === "" || mark === "I" ? "" : dir ? "●" : mark
         badgeColor: markColor
+        onHoveredChanged: if (!dir && tree.isImage(name)) tree.hoverRow(item, rel, hovered)
         onClicked: {
+            hoverCard.hide();
             if (!dir)
                 tree.openFile(rel);
             else if (open)

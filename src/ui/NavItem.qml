@@ -25,6 +25,7 @@ Rectangle {
     property color inkHover: Theme.text
     property color inkSelected: Theme.accent
     property color bar: Theme.accent
+    readonly property bool hovered: area.containsMouse
     signal clicked()
     signal menuRequested(real x, real y)
     signal edited(string text)

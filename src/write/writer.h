@@ -121,6 +121,10 @@ public:
     Q_INVOKABLE QJsonObject renameEntry(const QString &rel, const QString &name);
     Q_INVOKABLE QJsonObject removeEntry(const QString &rel);
     Q_INVOKABLE QJsonObject read(const QString &rel) const;
+    // 图片的 {url, width, height, bytes, mtime}; 文件树与编辑器悬停用; 不是图片时为 {error}
+    Q_INVOKABLE QJsonObject imageInfo(const QString &rel) const;
+    // 改名后改其它文档里指向它的链接 (askRelink 问过之后调用)
+    Q_INVOKABLE void relink(const QString &from, const QString &to);
     // 编辑器行槽对比用: HEAD 里这篇的内容 {text}; 未跟踪或不是 Git 仓库时为空
     Q_INVOKABLE QJsonObject gitBase(const QString &rel) const;
     Q_INVOKABLE QJsonObject write(const QString &rel, const QString &text, double mtime);
@@ -156,6 +160,8 @@ signals:
     void treeChanged(); // 文件树外的写入 (存图) 加了文件
     void toast(const QString &text, bool error);
     void askTitle(const QString &kind); // --new 要标题的类型却没给标题
+    // VSCode 的 markdown.updateLinksOnFileMove.enabled 为 prompt 时, 改名后问要不要改 docs 篇文档里的 links 处链接
+    void askRelink(const QString &from, const QString &to, int links, int docs);
     void shortcutPressed(const QString &name);
 
 private:
@@ -166,6 +172,7 @@ private:
     void apply(const QJsonObject &cfg);
     void refreshLook();
     void watchGit();
+    void relinkAfterRename(const QString &from, const QString &to);
 
     QString webDir_;
     QJsonObject cfg_;

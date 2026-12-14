@@ -1,13 +1,16 @@
-// Writer 的文件部分: 文件树列目录, 读写文档, 存图片, 右键菜单的新建, 重命名与删除
+// Writer 的文件部分: 文件树列目录, 读写文档, 存图片, 图片信息, 右键菜单的新建, 重命名 (按 VSCode 设置改链接) 与删除
 #include "write/writer.h"
 
 #include "write/entries.h"
 #include "write/git_repo.h"
 #include "write/posts.h"
+#include "write/relink.h"
+#include "write/vscode_settings.h"
 
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImageReader>
 #include <QSaveFile>
 #include <QUrl>
 
@@ -82,6 +85,19 @@ QJsonObject Writer::read(const QString &rel) const {
             {QStringLiteral("dirUrl"), QUrl::fromLocalFile(QFileInfo(abs).absolutePath() + u'/').toString()}};
 }
 
+QJsonObject Writer::imageInfo(const QString &rel) const {
+    const QString abs = resolveInRepo(p_, rel);
+    const QFileInfo info(abs);
+    if (abs.isEmpty() || !isImage(info) || !info.isFile())
+        return {{QStringLiteral("error"), QStringLiteral("不是图片: ") + rel}};
+    const QSize size = QImageReader(abs).size();
+    return {{QStringLiteral("url"), QUrl::fromLocalFile(abs).toString()},
+            {QStringLiteral("width"), size.isValid() ? size.width() : 0},
+            {QStringLiteral("height"), size.isValid() ? size.height() : 0},
+            {QStringLiteral("bytes"), double(info.size())},
+            {QStringLiteral("mtime"), mtimeOf(abs)}};
+}
+
 QJsonObject Writer::gitBase(const QString &rel) const {
     if (resolveInRepo(p_, rel).isEmpty())
         return {};
@@ -143,12 +159,39 @@ QJsonObject Writer::renameEntry(const QString &rel, const QString &name) {
     const EntryResult r = write::renameEntry(p_, rel, name);
     if (!r.error.isEmpty())
         emit toast(r.error, true);
-    else if (r.rel != rel)
+    else if (r.rel != rel) {
         post({{QStringLiteral("type"), QStringLiteral("moved")},
               {QStringLiteral("from"), rel},
               {QStringLiteral("to"), r.rel}});
+        relinkAfterRename(rel, r.rel);
+    }
     git_->refresh();
     return resultOf(r);
+}
+
+// 同 VSCode 的 markdown.updateLinksOnFileMove.enabled; 没沿用 VSCode 时同它的默认 never
+void Writer::relinkAfterRename(const QString &from, const QString &to) {
+    QString err;
+    const QString mode =
+        followVscode() ? linkUpdateMode(readVscodeSettings(vscodeSettings(), &err)) : QStringLiteral("never");
+    if (mode == QLatin1String("never"))
+        return;
+    const Relink found = relinkMoved(p_, from, to, true);
+    if (!found.links)
+        return;
+    if (mode == QLatin1String("prompt"))
+        emit askRelink(from, to, found.links, int(found.docs.size()));
+    else
+        relink(from, to);
+}
+
+void Writer::relink(const QString &from, const QString &to) {
+    const Relink done = relinkMoved(p_, from, to, false);
+    if (!done.links)
+        return;
+    emit toast(QStringLiteral("已更新 %1 篇文档里的 %2 处链接").arg(done.docs.size()).arg(done.links), false);
+    post({{QStringLiteral("type"), QStringLiteral("refresh")}});
+    git_->refresh();
 }
 
 QJsonObject Writer::removeEntry(const QString &rel) {

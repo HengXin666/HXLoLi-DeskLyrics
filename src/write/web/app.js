@@ -353,6 +353,7 @@ async function boot(monaco) {
   S.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyW, () => S.active && closeTab(S.active));
   wireImages();
   wireImageView();
+  wireImageLinks(monaco);
   registerSnippets(monaco);
   wireCommands(monaco);
   window.addEventListener('beforeunload', () => S.tabs.forEach((t) => t.dirty && save(t)));
