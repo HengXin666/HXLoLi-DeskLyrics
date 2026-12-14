@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-15
+
 ### 修复
 
 - AppImage 带上 fcitx5 输入法插件: 之前 Release 包里只有 ibus 与 compose, fcitx5 用户在新建标题, 搜索等输入框里打不了中文 (#50)
@@ -173,7 +175,8 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.4...HEAD
+[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.5...HEAD
+[1.3.5]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.4...v1.3.5
 [1.3.4]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.1...v1.3.2
