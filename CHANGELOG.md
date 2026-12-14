@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-14
+
+### 修复
+
+- 歌词缓存每个仓库相对路径存一份 `files/<rel>`, 不再按 CDN tag 整份重下; 启动时把旧的 `files/<tag>/` 与旧应用目录收拢过来, 上限 512 MB, 超出从最久没用的删起 (#38)
+- 本地有就直接用, CDN tag 变了才带 `If-None-Match` 在后台核对, 内容真的变了才原子替换并换上新歌词; 核对失败保留旧文件 (#38)
+- 本地没有时网络错误与 5xx 最多试 3 次再报错 (#38)
+
 ## [1.3.1] - 2026-12-14
 
 ### 写作页显示 Git 状态, 同 VSCode (#32)
@@ -139,7 +147,8 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.1.0...v1.2.0
